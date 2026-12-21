@@ -6,6 +6,7 @@ import { withDb } from './db/client';
 import { loggerMiddleware } from './middleware/logger';
 import { errorHandler } from './middleware/error-handler';
 import { clientesRoutes } from './routes/clientes';
+import { despachoRoutes } from './routes/despacho';
 import type { AppContext } from './types/env';
 
 export function createApp() {
@@ -98,6 +99,7 @@ export function createApp() {
   // Dev 2: /api/sync, /api/dispositivos
   // Dev 3: /api/clientes, /api/despacho, /api/distribucion, /api/reportes
   app.route('/api/clientes', clientesRoutes);
+  app.route('/api/despacho/proformas', despachoRoutes);
 
   app.notFound((c) =>
     c.json(
