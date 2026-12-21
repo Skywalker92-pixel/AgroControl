@@ -30,10 +30,10 @@ jobs:
       - name: 1. Checkout de código
         uses: actions/checkout@v4
 
-      - name: 2. Configurar Node.js 20 LTS
+      - name: 2. Configurar Node.js 22 LTS
         uses: actions/setup-node@v4
         with:
-          node-version: 20
+          node-version: 22
           cache: 'npm'
           cache-dependency-path: |
             worker-api/package-lock.json
@@ -50,7 +50,7 @@ jobs:
 
       - name: 4. Instalar dependencias de worker-api (Cloudflare Workers)
         working-directory: worker-api
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: 5. Typecheck estricto de worker-api
         working-directory: worker-api
@@ -62,7 +62,7 @@ jobs:
 
       - name: 7. Instalar dependencias del Frontend
         working-directory: frontend
-        run: npm ci
+        run: npm install --no-audit --no-fund
 
       - name: 8. Typecheck estricto del Frontend
         working-directory: frontend
