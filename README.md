@@ -151,7 +151,24 @@ docker compose -f docker/docker-compose.yml --env-file .env up -d
 - **Módulo Móvil para Vendedores:** `http://localhost/movil`
 - **Healthcheck del Sistema:** `http://localhost/api/health`
 
+
+
+### 5. Apagar y Encender el sistema ##########################
+
+Para **apagar/detener** los contenedores (sin perder datos):
+```bash
+docker compose -f docker/docker-compose.yml down
+```
+
+Para **volver a encender** el sistema en el futuro:
+```bash
+docker compose -f docker/docker-compose.yml --env-file .env up -d
+```
+
 ---
+
+
+
 
 ## 🧪 Calidad de Software Verificada
 
