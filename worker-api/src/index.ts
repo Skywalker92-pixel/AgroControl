@@ -6,6 +6,11 @@ import { withDb } from './db/client';
 import { loggerMiddleware } from './middleware/logger';
 import { errorHandler } from './middleware/error-handler';
 import { clientesRoutes } from './routes/clientes';
+import { despachoRoutes } from './routes/despacho';
+import { vehiculosRoutes } from './routes/vehiculos';
+import { cargasRoutes } from './routes/cargas';
+import { liquidacionesRoutes } from './routes/liquidaciones';
+import { reportesRoutes } from './routes/reportes';
 import { sincronizacionRoutes } from './routes/sincronizacion';
 import type { AppContext } from './types/env';
 
@@ -99,6 +104,11 @@ export function createApp() {
   // Dev 2: /api/sync, /api/dispositivos
   // Dev 3: /api/clientes, /api/despacho, /api/distribucion, /api/reportes
   app.route('/api/clientes', clientesRoutes);
+  app.route('/api/despacho/proformas', despachoRoutes);
+  app.route('/api/distribucion/vehiculos', vehiculosRoutes);
+  app.route('/api/distribucion', cargasRoutes);
+  app.route('/api/distribucion', liquidacionesRoutes);
+  app.route('/api/reportes', reportesRoutes);
   app.route('/api/sync', sincronizacionRoutes);
 
   app.notFound((c) =>
