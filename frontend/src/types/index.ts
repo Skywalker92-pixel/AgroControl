@@ -876,7 +876,7 @@ export interface DetalleOperacionSync {
 
 export interface OperacionSyncLocal {
   id: string; // UUID generado en el móvil para idempotencia
-  tipo_operacion: 'VENTA' | 'COBRO' | 'DEVOLUCION' | 'SOBRANTE' | 'PEDIDO';
+  tipo_operacion: 'VENTA' | 'COBRO' | 'DEVOLUCION' | 'SOBRANTE' | 'PEDIDO' | 'CLIENTE_NUEVO';
   carga_distribucion_id: string;
   cliente_id?: string;
   cliente_nombre?: string;
@@ -904,6 +904,8 @@ export interface RespuestaPushSync {
     motivo_observacion?: string | null;
     ya_procesado: boolean;
     mensaje?: string;
+    cliente_id?: string;
+    cliente_local_id?: string;
   }>;
 }
 

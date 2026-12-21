@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useSearchParams } from 'react-router-dom';
 import { Truck, Smartphone, ShieldCheck, Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
 import { authApi } from '../../api/services';
 import { useAuthStore } from '../../store/authStore';
@@ -7,6 +7,8 @@ import { useMobileStore } from '../../store/mobileStore';
 
 export const MovilLogin: React.FC = () => {
   const navigate = useNavigate();
+  const [searchParams] = useSearchParams();
+  const sesionExpirada = searchParams.get('expired') === '1';
   const { login } = useAuthStore();
   const { codigoDispositivo, vincularTerminal, ejecutarPull } = useMobileStore();
 
@@ -62,6 +64,16 @@ export const MovilLogin: React.FC = () => {
 
       <div className="bg-slate-900 border border-slate-800 rounded-3xl p-6 shadow-2xl">
         <form onSubmit={handleSubmit} className="space-y-4">
+          {sesionExpirada && !error && (
+            <div className="bg-amber-500/20 border border-amber-500/40 rounded-2xl p-3.5 text-xs text-amber-200 flex items-start gap-2.5">
+              <ShieldCheck className="w-4 h-4 shrink-0 text-amber-400 mt-0.5" />
+              <span>
+                Tu sesión expiró. Tus ventas y cola offline siguen resguardadas en este dispositivo;
+                vuelve a iniciar sesión para sincronizar.
+              </span>
+            </div>
+          )}
+
           {error && (
             <div className="bg-rose-500/20 border border-rose-500/40 rounded-2xl p-3.5 text-xs text-rose-300 flex items-start gap-2.5">
               <AlertCircle className="w-4 h-4 shrink-0 text-rose-400 mt-0.5" />

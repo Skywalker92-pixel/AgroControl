@@ -14,8 +14,10 @@ import {
   guardarVentaAtomicaIndexedDB,
   guardarPullIndexedDB,
   actualizarColaIndexedDB,
+  remapearClientesYColaIndexedDB,
   limpiarSincronizadasIndexedDB,
   limpiarCargaActivaIndexedDB,
+  limpiarBaseDatosMovilIndexedDB,
   guardarClienteIndexedDB,
   guardarTerminalInfoIndexedDB,
   migrarDesdeLocalStorageSiExiste,
@@ -85,6 +87,7 @@ interface MobileState {
   }) => Promise<Cliente>;
 
   limpiarHistorialSincronizado: () => Promise<void>;
+  limpiarDatosLocales: () => Promise<void>;
 }
 
 export const useMobileStore = create<MobileState>((set, get) => {
@@ -208,6 +211,8 @@ export const useMobileStore = create<MobileState>((set, get) => {
     },
 
     ejecutarPull: async (forzarCompleto = false) => {
+      if (get().isSyncing) return;
+
       const { ultimaSincronizacion, dispositivoId, codigoDispositivo } = get();
       set({ isSyncing: true, syncError: null });
 
@@ -223,24 +228,48 @@ export const useMobileStore = create<MobileState>((set, get) => {
         );
 
         const nuevasCategorias = forzarCompleto
-          ? respuesta.datos.categorias
+          ? respuesta.datos.categorias.filter((c) => c.activo !== false)
           : mezclarPorId(get().categorias, respuesta.datos.categorias);
 
         const nuevosProductos = forzarCompleto
-          ? respuesta.datos.productos
+          ? respuesta.datos.productos.filter((p) => p.activo !== false)
           : mezclarPorId(get().productos, respuesta.datos.productos);
 
         const nuevasPresentaciones = forzarCompleto
-          ? respuesta.datos.presentaciones
+          ? respuesta.datos.presentaciones.filter((p: any) => p.activo !== false)
           : mezclarPorId(get().presentaciones, respuesta.datos.presentaciones);
 
         const nuevasListas = forzarCompleto
-          ? respuesta.datos.listas_precios
+          ? respuesta.datos.listas_precios.filter((l: any) => l.activo !== false)
           : mezclarPorId(get().listasPrecios, respuesta.datos.listas_precios);
 
-        const nuevosClientes = forzarCompleto
-          ? respuesta.datos.clientes
+        const clientesMezclados = forzarCompleto
+          ? respuesta.datos.clientes.filter((c) => c.activo !== false)
           : mezclarPorId(get().clientes, respuesta.datos.clientes);
+
+        // Propagar precios actualizados desde listas_precios a cada cliente.lista_precio.items
+        const mapaListas = new Map<string, any>(nuevasListas.map((lp: any) => [lp.id, lp]));
+        const nuevosClientes = clientesMezclados.map((cli) => {
+          const lp = mapaListas.get(cli.lista_precio_id);
+          if (!lp) return cli;
+          const items = lp.items ?? lp.precio_producto ?? cli.lista_precio?.items;
+          return {
+            ...cli,
+            lista_precio: {
+              ...(cli.lista_precio ?? {
+                id: lp.id,
+                codigo: lp.codigo,
+                nombre: lp.nombre,
+                activo: lp.activo,
+              }),
+              id: lp.id,
+              codigo: lp.codigo,
+              nombre: lp.nombre,
+              activo: lp.activo,
+              items,
+            },
+          };
+        });
 
         const catalogoActualizado = {
           categorias: nuevasCategorias,
@@ -293,8 +322,28 @@ export const useMobileStore = create<MobileState>((set, get) => {
     },
 
     ejecutarPush: async () => {
+      // Lock de concurrencia para evitar lotes duplicados simultáneos
+      if (get().isSyncing) {
+        return { enviadas: 0, aplicadas: 0, observadas: 0 };
+      }
+
       const { colaOperaciones, dispositivoId, codigoDispositivo } = get();
-      const pendientes = colaOperaciones.filter((op) => op.estado_local === 'PENDIENTE');
+      // Ordenar cronológicamente del más antiguo al más reciente para que
+      // CLIENTE_NUEVO viaje siempre antes que cualquier VENTA asociada.
+      const pendientes = [...colaOperaciones]
+        .filter((op) => op.estado_local === 'PENDIENTE')
+        .sort((a, b) => {
+          const diff =
+            new Date(a.fecha_operacion).getTime() - new Date(b.fecha_operacion).getTime();
+          if (diff !== 0) return diff;
+          if (a.tipo_operacion === 'CLIENTE_NUEVO' && b.tipo_operacion !== 'CLIENTE_NUEVO') {
+            return -1;
+          }
+          if (b.tipo_operacion === 'CLIENTE_NUEVO' && a.tipo_operacion !== 'CLIENTE_NUEVO') {
+            return 1;
+          }
+          return 0;
+        });
 
       if (pendientes.length === 0) {
         return { enviadas: 0, aplicadas: 0, observadas: 0 };
@@ -332,25 +381,45 @@ export const useMobileStore = create<MobileState>((set, get) => {
 
         const res = await syncApi.push(payload, dispositivoId || undefined);
 
-        // Mapear resultados a la cola local
+        // Mapear resultados a la cola local (usando estado más reciente por seguridad)
         const mapaResultados = new Map(res.resultados.map((r) => [r.id, r]));
         const timestampNow = new Date().toISOString();
 
-        // Actualizar clientes locales si el servidor devolvió un ID definitivo
-        let clientesLocales = get().clientes;
-        res.resultados.forEach((r: any) => {
-          if (r.tipo_operacion === 'CLIENTE_NUEVO' && r.cliente_id && r.cliente_local_id) {
-            clientesLocales = clientesLocales.map((c) =>
-              c.id === r.cliente_local_id ? { ...c, id: r.cliente_id } : c,
-            );
+        // Recolectar remapeos cliente_local_id -> cliente_id real
+        const mapaRemapClientes = new Map<string, string>();
+        res.resultados.forEach((r) => {
+          if (
+            r.tipo_operacion === 'CLIENTE_NUEVO' &&
+            r.cliente_id &&
+            r.cliente_local_id &&
+            r.cliente_id !== r.cliente_local_id
+          ) {
+            mapaRemapClientes.set(r.cliente_local_id, r.cliente_id);
           }
         });
 
-        const colaActualizada = colaOperaciones.map((op) => {
+        let clientesLocales = get().clientes;
+        if (mapaRemapClientes.size > 0) {
+          const clientesMap = new Map<string, Cliente>();
+          for (const cli of clientesLocales) {
+            const realId = mapaRemapClientes.get(cli.id);
+            const actualizado = realId ? { ...cli, id: realId } : cli;
+            clientesMap.set(actualizado.id, actualizado);
+          }
+          clientesLocales = Array.from(clientesMap.values());
+        }
+
+        const colaActualizada = get().colaOperaciones.map((op) => {
           const resultado = mapaResultados.get(op.id);
+          const clienteRemapeado =
+            op.cliente_id && mapaRemapClientes.has(op.cliente_id)
+              ? mapaRemapClientes.get(op.cliente_id)
+              : op.cliente_id;
+
           if (resultado) {
             return {
               ...op,
+              cliente_id: clienteRemapeado,
               estado_local:
                 resultado.estado_sync === 'APLICADA'
                   ? ('SINCRONIZADA' as const)
@@ -359,11 +428,27 @@ export const useMobileStore = create<MobileState>((set, get) => {
               fecha_sincronizacion: timestampNow,
             };
           }
+
+          if (clienteRemapeado !== op.cliente_id) {
+            return {
+              ...op,
+              cliente_id: clienteRemapeado,
+            };
+          }
+
           return op;
         });
 
-        // Actualizar cola en IndexedDB (operaciones_pendientes_queue)
-        await actualizarColaIndexedDB(colaActualizada);
+        // Persistir remapeo de clientes + cola en IndexedDB atómicamente
+        if (mapaRemapClientes.size > 0) {
+          const remaps = Array.from(mapaRemapClientes.entries()).map(([localId, realId]) => ({
+            localId,
+            realId,
+          }));
+          await remapearClientesYColaIndexedDB(remaps, clientesLocales, colaActualizada);
+        } else {
+          await actualizarColaIndexedDB(colaActualizada);
+        }
 
         set({
           clientes: clientesLocales,
@@ -385,15 +470,22 @@ export const useMobileStore = create<MobileState>((set, get) => {
     },
 
     sincronizarTodo: async () => {
-      const { ejecutarPush, ejecutarPull } = get();
-      // 1. Enviar transacciones pendientes (push)
-      try {
-        await ejecutarPush();
-      } catch (e) {
-        console.warn('Push no completado, intentando pull:', e);
+      if (get().isSyncing) return;
+
+      // 1. Enviar transacciones pendientes primero (push).
+      // Si falla el push, abortar y NO ejecutar pull encima para evitar
+      // sobrescribir el stock local descontado y causar sobreventa offline.
+      await get().ejecutarPush();
+
+      const quedanPendientes = get().colaOperaciones.some(
+        (op) => op.estado_local === 'PENDIENTE',
+      );
+      if (quedanPendientes) {
+        return;
       }
-      // 2. Descargar actualizaciones maestras (pull)
-      await ejecutarPull();
+
+      // 2. Solo si el push completó sin pendientes, descargar actualizaciones (pull)
+      await get().ejecutarPull();
     },
 
     registrarVentaLocal: async ({
@@ -555,6 +647,27 @@ export const useMobileStore = create<MobileState>((set, get) => {
       );
       set({ colaOperaciones: soloPendientesUObservadas });
     },
+
+    limpiarDatosLocales: async () => {
+      await limpiarBaseDatosMovilIndexedDB();
+      if (typeof window !== 'undefined' && window.localStorage) {
+        localStorage.removeItem('agrocontrol_movil_device_id');
+      }
+      set({
+        dispositivoId: null,
+        dispositivo: null,
+        categorias: [],
+        productos: [],
+        presentaciones: [],
+        listasPrecios: [],
+        clientes: [],
+        cargaActiva: null,
+        ultimaSincronizacion: null,
+        colaOperaciones: [],
+        syncError: null,
+        isLoadedFromDb: false,
+      });
+    },
   };
 });
 
@@ -565,11 +678,18 @@ if (typeof window !== 'undefined') {
   });
 }
 
-// Helper para mezclar arreglos por propiedad id
-function mezclarPorId<T extends { id: string }>(existentes: T[], nuevos: T[]): T[] {
+// Helper para mezclar arreglos por propiedad id, retirando registros desactivados (activo === false)
+function mezclarPorId<T extends { id: string; activo?: boolean }>(
+  existentes: T[],
+  nuevos: T[],
+): T[] {
   const mapa = new Map<string, T>(existentes.map((e) => [e.id, e]));
   for (const n of nuevos) {
-    mapa.set(n.id, n);
+    if (n.activo === false) {
+      mapa.delete(n.id);
+    } else {
+      mapa.set(n.id, n);
+    }
   }
   return Array.from(mapa.values());
 }

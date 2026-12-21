@@ -28,6 +28,7 @@ export const MovilLayout: React.FC = () => {
     setIsOnline,
     sincronizarTodo,
     inicializarTerminal,
+    limpiarDatosLocales,
   } = useMobileStore();
 
   // Escuchar cambios de conectividad de red del navegador
@@ -62,13 +63,20 @@ export const MovilLayout: React.FC = () => {
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
     if (operacionesPendientes.length > 0) {
       const confirmar = window.confirm(
-        `Tiene ${operacionesPendientes.length} operación(es) pendiente(s) de sincronizar en este dispositivo. ¿Está seguro de cerrar sesión?`,
+        `Tiene ${operacionesPendientes.length} operación(es) pendiente(s) de sincronizar en este dispositivo. Si cierra sesión ahora se limpiarán los datos locales (agrocontrol_movil_db) para evitar fuga de datos entre vendedores. Se recomienda sincronizar primero. ¿Está seguro de cerrar sesión de todos modos?`,
       );
       if (!confirmar) return;
     }
+
+    try {
+      await limpiarDatosLocales();
+    } catch (err) {
+      console.error('Error al limpiar IndexedDB al cerrar sesión:', err);
+    }
+
     logout();
     navigate('/movil/login');
   };
