@@ -5,6 +5,7 @@ import { sql } from 'drizzle-orm';
 import { withDb } from './db/client';
 import { loggerMiddleware } from './middleware/logger';
 import { errorHandler } from './middleware/error-handler';
+import { clientesRoutes } from './routes/clientes';
 import type { AppContext } from './types/env';
 
 export function createApp() {
@@ -92,10 +93,11 @@ export function createApp() {
     }
   });
 
-  // 6. Espacio de montaje para verticales (Días 2–4):
+  // 6. Montaje de verticales:
   // Dev 1: /api/auth, /api/usuarios, /api/auditoria, /api/configuracion, /api/almacenes, /api/catalogo, /api/inventario, /api/kardex
   // Dev 2: /api/sync, /api/dispositivos
   // Dev 3: /api/clientes, /api/despacho, /api/distribucion, /api/reportes
+  app.route('/api/clientes', clientesRoutes);
 
   app.notFound((c) =>
     c.json(

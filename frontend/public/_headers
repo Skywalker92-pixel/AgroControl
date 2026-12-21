@@ -1,0 +1,26 @@
+# ==============================================================================
+# AGROCONTROL PRO - CLOUDFLARE PAGES HEADERS (RNF-082, RNF-084)
+# ==============================================================================
+
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Evitar versiones atrapadas de la PWA en celulares de vendedores
+/index.html
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/sw.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/registerSW.js
+  Cache-Control: no-cache, no-store, must-revalidate
+
+/manifest.webmanifest
+  Cache-Control: no-cache, must-revalidate
+
+# Caché largo e inmutable para archivos compilados con hash de Vite
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
