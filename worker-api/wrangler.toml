@@ -12,14 +12,10 @@ JWT_EXPIRES_IN = "8h"
 CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8787"
 DISPATCH_STOCK_DEDUCT_EVENT = "DESPACHADO"
 
-# Descomentar cuando Dev 3 cree los recursos en Cloudflare Dashboard / CLI:
+# Descomentar cuando se cree Hyperdrive / R2 en Cloudflare:
 # [[hyperdrive]]
 # binding = "HYPERDRIVE"
 # id = "REEMPLAZAR_CON_HYPERDRIVE_ID"
-#
-# [[kv_namespaces]]
-# binding = "AGRO_KV"
-# id = "REEMPLAZAR_CON_KV_ID"
 #
 # [[r2_buckets]]
 # binding = "BACKUPS_R2"
@@ -33,6 +29,10 @@ JWT_EXPIRES_IN = "8h"
 CORS_ORIGINS = "https://staging.agrocontrol.pages.dev"
 DISPATCH_STOCK_DEDUCT_EVENT = "DESPACHADO"
 
+[[env.staging.kv_namespaces]]
+binding = "AGRO_KV"
+id = "498d454336e648c695cfb3866963cc36"
+
 [env.production]
 name = "agrocontrol-worker-api-prod"
 [env.production.vars]
@@ -40,3 +40,7 @@ NODE_ENV = "production"
 JWT_EXPIRES_IN = "8h"
 CORS_ORIGINS = "https://agrocontrol.pages.dev"
 DISPATCH_STOCK_DEDUCT_EVENT = "DESPACHADO"
+
+[[env.production.kv_namespaces]]
+binding = "AGRO_KV"
+id = "173b7e753a7a471183f9bd21468e0220"
