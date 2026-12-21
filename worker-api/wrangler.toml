@@ -1,0 +1,42 @@
+name = "agrocontrol-worker-api"
+main = "src/index.ts"
+compatibility_date = "2026-04-01"
+compatibility_flags = ["nodejs_compat"]
+
+[observability]
+enabled = true
+
+[vars]
+NODE_ENV = "development"
+JWT_EXPIRES_IN = "8h"
+CORS_ORIGINS = "http://localhost:5173,http://127.0.0.1:5173,http://localhost:8787"
+DISPATCH_STOCK_DEDUCT_EVENT = "DESPACHADO"
+
+# Descomentar cuando Dev 3 cree los recursos en Cloudflare Dashboard / CLI:
+# [[hyperdrive]]
+# binding = "HYPERDRIVE"
+# id = "REEMPLAZAR_CON_HYPERDRIVE_ID"
+#
+# [[kv_namespaces]]
+# binding = "AGRO_KV"
+# id = "REEMPLAZAR_CON_KV_ID"
+#
+# [[r2_buckets]]
+# binding = "BACKUPS_R2"
+# bucket_name = "agrocontrol-backups"
+
+[env.staging]
+name = "agrocontrol-worker-api-staging"
+[env.staging.vars]
+NODE_ENV = "staging"
+JWT_EXPIRES_IN = "8h"
+CORS_ORIGINS = "https://staging.agrocontrol.pages.dev"
+DISPATCH_STOCK_DEDUCT_EVENT = "DESPACHADO"
+
+[env.production]
+name = "agrocontrol-worker-api-prod"
+[env.production.vars]
+NODE_ENV = "production"
+JWT_EXPIRES_IN = "8h"
+CORS_ORIGINS = "https://agrocontrol.pages.dev"
+DISPATCH_STOCK_DEDUCT_EVENT = "DESPACHADO"

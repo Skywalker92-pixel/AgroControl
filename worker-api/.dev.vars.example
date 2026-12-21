@@ -1,0 +1,5 @@
+# Variables secretas locales para `wrangler dev` (NUNCA subir `.dev.vars` a Git)
+# Copiar este archivo como `.dev.vars` y colocar tus credenciales de tu rama Neon.
+
+DATABASE_URL=postgresql://usuario:password@ep-tu-rama-pooler.us-east-1.aws.neon.tech/neondb?sslmode=require
+JWT_SECRET=reemplazar_por_secreto_aleatorio_de_al_menos_32_caracteres_seguros
