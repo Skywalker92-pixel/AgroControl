@@ -5,9 +5,24 @@ import { sql } from 'drizzle-orm';
 import { withDb } from './db/client';
 import { loggerMiddleware } from './middleware/logger';
 import { errorHandler } from './middleware/error-handler';
+import { createAlmacenesRoutes } from './modules/almacenes/almacenes.routes';
+import type { AlmacenesRepository } from './modules/almacenes/almacenes.repository';
+import { createAuditoriaRoutes } from './modules/auditoria/auditoria.routes';
+import type { AuditoriaRepository } from './modules/auditoria/auditoria.repository';
+import { createAuthRoutes } from './modules/auth/auth.routes';
+import type { AuthRepository } from './modules/auth/auth.repository';
+import { createUsuariosRoutes } from './modules/usuarios/usuarios.routes';
+import type { UsuariosRepository } from './modules/usuarios/usuarios.repository';
 import type { AppContext } from './types/env';
 
-export function createApp() {
+export interface AppDependencies {
+  authRepository?: AuthRepository;
+  usuariosRepository?: UsuariosRepository;
+  auditoriaRepository?: AuditoriaRepository;
+  almacenesRepository?: AlmacenesRepository;
+}
+
+export function createApp(deps: AppDependencies = {}) {
   const app = new Hono<AppContext>();
 
   // 1. Cabeceras de seguridad HTTP (Hono 5 parcheado)
@@ -93,8 +108,13 @@ export function createApp() {
     }
   });
 
-  // 6. Espacio de montaje para verticales (Días 2–4):
-  // Dev 1: /api/auth, /api/usuarios, /api/auditoria, /api/configuracion, /api/almacenes, /api/catalogo, /api/inventario, /api/kardex
+  // 6. Montaje de verticales (Días 2–4):
+  // Dev 1 (Entregable Día 2): /api/auth, /api/usuarios, /api/auditoria, /api/almacenes
+  app.route('/api/auth', createAuthRoutes(deps.authRepository));
+  app.route('/api/usuarios', createUsuariosRoutes(deps.usuariosRepository));
+  app.route('/api/auditoria', createAuditoriaRoutes(deps.auditoriaRepository));
+  app.route('/api/almacenes', createAlmacenesRoutes(deps.almacenesRepository));
+  // Dev 1 (Día 3–4): /api/configuracion, /api/categorias, /api/productos, /api/listas-precio, /api/precios, /api/stock, /api/inventario, /api/kardex
   // Dev 2: /api/sync, /api/dispositivos
   // Dev 3: /api/clientes, /api/despacho, /api/distribucion, /api/reportes
 
