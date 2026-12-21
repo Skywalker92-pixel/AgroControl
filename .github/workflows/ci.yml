@@ -8,7 +8,7 @@ on:
 
 jobs:
   ci-pipeline:
-    name: Build, Lint & Test (PostgreSQL 15 + NestJS + Vite)
+    name: Build, Typecheck & Test (PostgreSQL 15 + Cloudflare Worker + Vite PWA)
     runs-on: ubuntu-latest
 
     services:
@@ -26,13 +26,6 @@ jobs:
           --health-timeout 5s
           --health-retries 5
 
-    env:
-      NODE_ENV: test
-      DATABASE_URL: postgresql://agrocontrol_user:agrocontrol_secret_pass_2026@localhost:5432/agrocontrol_db?schema=public
-      JWT_SECRET: super_seguro_jwt_secret_agrocontrol_2026_pro_token
-      JWT_EXPIRES_IN: 8h
-      PORT: 3000
-
     steps:
       - name: 1. Checkout de código
         uses: actions/checkout@v4
@@ -43,47 +36,38 @@ jobs:
           node-version: 20
           cache: 'npm'
           cache-dependency-path: |
-            backend/package-lock.json
+            worker-api/package-lock.json
             frontend/package-lock.json
 
-      - name: 3. Esperar y ejecutar migraciones y seed inicial en PostgreSQL
+      - name: 3. Validar migraciones SQL (001–006) y seed inicial en PostgreSQL 15
         run: |
-          echo "Aplicando esquema y migraciones ordenadas..."
           for sql in database/migrations/*.sql; do
             echo "Ejecutando migración: $sql"
-            PGPASSWORD=agrocontrol_secret_pass_2026 psql -h localhost -p 5432 -U agrocontrol_user -d agrocontrol_db -f "$sql"
+            PGPASSWORD=agrocontrol_secret_pass_2026 psql -v ON_ERROR_STOP=1 -h localhost -p 5432 -U agrocontrol_user -d agrocontrol_db -f "$sql"
           done
           echo "Ejecutando seed fase 1..."
-          PGPASSWORD=agrocontrol_secret_pass_2026 psql -h localhost -p 5432 -U agrocontrol_user -d agrocontrol_db -f "database/seeds/001_seed_fase1.sql"
+          PGPASSWORD=agrocontrol_secret_pass_2026 psql -v ON_ERROR_STOP=1 -h localhost -p 5432 -U agrocontrol_user -d agrocontrol_db -f "database/seeds/001_seed_fase1.sql"
 
-      - name: 4. Instalar dependencias del Backend
-        working-directory: backend
+      - name: 4. Instalar dependencias de worker-api (Cloudflare Workers)
+        working-directory: worker-api
         run: npm ci
 
-      - name: 5. Generar Prisma Client
-        working-directory: backend
-        run: npx prisma generate
+      - name: 5. Typecheck estricto de worker-api
+        working-directory: worker-api
+        run: npm run typecheck
 
-      - name: 6. Ejecutar Linter del Backend
-        working-directory: backend
-        run: npm run lint
+      - name: 6. Ejecutar pruebas unitarias Vitest de worker-api
+        working-directory: worker-api
+        run: npm test
 
-      - name: 7. Compilar Backend
-        working-directory: backend
-        run: npm run build
-
-      - name: 8. Ejecutar Batería Completa de Pruebas E2E del Backend
-        working-directory: backend
-        run: npm run test:e2e
-
-      - name: 9. Instalar dependencias del Frontend
+      - name: 7. Instalar dependencias del Frontend
         working-directory: frontend
         run: npm ci
 
-      - name: 10. Verificar Tipado Estricto de TypeScript en Frontend (OBS-QA-01)
+      - name: 8. Typecheck estricto del Frontend
         working-directory: frontend
         run: npm run typecheck
 
-      - name: 11. Compilar Frontend (TypeScript + Vite PWA)
+      - name: 9. Compilar Frontend (TypeScript + Vite PWA)
         working-directory: frontend
         run: npm run build
