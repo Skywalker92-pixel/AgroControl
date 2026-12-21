@@ -9,6 +9,7 @@ import { clientesRoutes } from './routes/clientes';
 import { despachoRoutes } from './routes/despacho';
 import { vehiculosRoutes } from './routes/vehiculos';
 import { cargasRoutes } from './routes/cargas';
+import { liquidacionesRoutes } from './routes/liquidaciones';
 import type { AppContext } from './types/env';
 
 export function createApp() {
@@ -104,6 +105,7 @@ export function createApp() {
   app.route('/api/despacho/proformas', despachoRoutes);
   app.route('/api/distribucion/vehiculos', vehiculosRoutes);
   app.route('/api/distribucion', cargasRoutes);
+  app.route('/api/distribucion', liquidacionesRoutes);
 
   app.notFound((c) =>
     c.json(
