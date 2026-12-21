@@ -20,6 +20,53 @@ function getJwtSecretBytes(env: EnvBindings): Uint8Array {
   return new TextEncoder().encode(secret);
 }
 
+const USER_SESSION_CACHE_TTL_SECONDS = 300;
+
+export interface UserSessionCacheEntry {
+  activo: boolean;
+  tv: number;
+  user: AuthUser;
+}
+
+export function userSessionCacheKey(userId: string): string {
+  return `user_tv:${userId}`;
+}
+
+/**
+ * Guarda o actualiza en Cloudflare KV el estado de sesión y token_version del usuario.
+ */
+export async function cacheUserSession(
+  env: EnvBindings,
+  user: AuthUser,
+  activo = true,
+): Promise<void> {
+  if (!env.AGRO_KV) return;
+  try {
+    const entry: UserSessionCacheEntry = {
+      activo,
+      tv: user.token_version,
+      user,
+    };
+    await env.AGRO_KV.put(userSessionCacheKey(user.id), JSON.stringify(entry), {
+      expirationTtl: USER_SESSION_CACHE_TTL_SECONDS,
+    });
+  } catch {
+    // Fallo transitorio en KV no debe interrumpir la operación principal respaldada por Neon
+  }
+}
+
+/**
+ * Elimina de inmediato la sesión cacheada en Cloudflare KV (RNF-010).
+ * Debe invocarse al cambiar/resetear contraseña, cambiar rol o desactivar usuario.
+ */
+export async function invalidateUserSessionCache(
+  env: EnvBindings,
+  userId: string,
+): Promise<void> {
+  if (!env.AGRO_KV) return;
+  await env.AGRO_KV.delete(userSessionCacheKey(userId));
+}
+
 export async function signAccessToken(user: AuthUser, env: EnvBindings): Promise<string> {
   const expiresIn = env.JWT_EXPIRES_IN ?? '8h';
   return new SignJWT({
@@ -67,14 +114,17 @@ export const authMiddleware: MiddlewareHandler<AppContext> = async (c, next) => 
   }
 
   // Verificar estado activo y token_version contra KV (si disponible) o Neon
-  const kvKey = `user_tv:${sub}`;
+  const kvKey = userSessionCacheKey(sub);
   let dbUser: AuthUser | null = null;
 
   if (c.env.AGRO_KV) {
-    const cached = await c.env.AGRO_KV.get<{ activo: boolean; tv: number; user: AuthUser }>(
-      kvKey,
-      'json',
-    );
+    let cached: UserSessionCacheEntry | null = null;
+    try {
+      cached = await c.env.AGRO_KV.get<UserSessionCacheEntry>(kvKey, 'json');
+    } catch {
+      cached = null;
+    }
+
     if (cached) {
       if (!cached.activo || cached.tv !== tokenVersion) {
         throw new AppError(401, 'La sesión fue revocada o la cuenta está inactiva.', 'TOKEN_REVOKED');
@@ -112,13 +162,7 @@ export const authMiddleware: MiddlewareHandler<AppContext> = async (c, next) => 
       token_version: found.tokenVersion,
     };
 
-    if (c.env.AGRO_KV) {
-      await c.env.AGRO_KV.put(
-        kvKey,
-        JSON.stringify({ activo: true, tv: found.tokenVersion, user: dbUser }),
-        { expirationTtl: 300 },
-      );
-    }
+    await cacheUserSession(c.env, dbUser, true);
   }
 
   c.set('user', dbUser);

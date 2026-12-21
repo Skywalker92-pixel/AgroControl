@@ -38,11 +38,12 @@ export function createApp() {
 
     const corsHandler = cors({
       origin: (origin) => {
-        if (!origin) return origin;
-        return allowedOrigins.includes(origin) ? origin : '';
+        if (!origin) return null;
+        return allowedOrigins.includes(origin) ? origin : null;
       },
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization', 'X-Device-Id', 'X-App-Version'],
+      exposeHeaders: ['X-Request-Id'],
       credentials: true,
     });
 
