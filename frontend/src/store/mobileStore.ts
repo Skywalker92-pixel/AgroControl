@@ -331,20 +331,7 @@ export const useMobileStore = create<MobileState>((set, get) => {
       const { colaOperaciones, dispositivoId, codigoDispositivo } = get();
       // Ordenar cronológicamente del más antiguo al más reciente para que
       // CLIENTE_NUEVO viaje siempre antes que cualquier VENTA asociada.
-      const pendientes = [...colaOperaciones]
-        .filter((op) => op.estado_local === 'PENDIENTE')
-        .sort((a, b) => {
-          const diff =
-            new Date(a.fecha_operacion).getTime() - new Date(b.fecha_operacion).getTime();
-          if (diff !== 0) return diff;
-          if (a.tipo_operacion === 'CLIENTE_NUEVO' && b.tipo_operacion !== 'CLIENTE_NUEVO') {
-            return -1;
-          }
-          if (b.tipo_operacion === 'CLIENTE_NUEVO' && a.tipo_operacion !== 'CLIENTE_NUEVO') {
-            return 1;
-          }
-          return 0;
-        });
+      const pendientes = ordenarOperacionesPendientesParaPush(colaOperaciones);
 
       if (pendientes.length === 0) {
         return { enviadas: 0, aplicadas: 0, observadas: 0 };
@@ -706,8 +693,102 @@ if (typeof window !== 'undefined') {
   });
 }
 
+// Helper puro para ordenar la cola pendiente de Push cronológicamente
+// (más antiguo a más reciente, garantizando CLIENTE_NUEVO antes que VENTA)
+export function ordenarOperacionesPendientesParaPush(
+  operaciones: OperacionSyncLocal[],
+): OperacionSyncLocal[] {
+  return [...operaciones]
+    .filter((op) => op.estado_local === 'PENDIENTE')
+    .sort((a, b) => {
+      const diff =
+        new Date(a.fecha_operacion).getTime() - new Date(b.fecha_operacion).getTime();
+      if (diff !== 0) return diff;
+      if (a.tipo_operacion === 'CLIENTE_NUEVO' && b.tipo_operacion !== 'CLIENTE_NUEVO') {
+        return -1;
+      }
+      if (b.tipo_operacion === 'CLIENTE_NUEVO' && a.tipo_operacion !== 'CLIENTE_NUEVO') {
+        return 1;
+      }
+      return 0;
+    });
+}
+
+// Helper puro para resolver precio autorizado sin fallback hardcodeado
+export function resolverPrecioAutorizadoProducto(
+  productoId: string,
+  cliente: Cliente | null,
+  listasPrecios: any[],
+): number | null {
+  if (!cliente) return null;
+
+  const itemsCliente = cliente.lista_precio?.items;
+  if (Array.isArray(itemsCliente)) {
+    const encontrado = itemsCliente.find((ip: any) => ip.producto_id === productoId);
+    if (encontrado && Number.isFinite(Number(encontrado.precio)) && Number(encontrado.precio) > 0) {
+      return Number(encontrado.precio);
+    }
+  }
+
+  const listaStore = listasPrecios.find((lp: any) => lp.id === cliente.lista_precio_id);
+  const itemsLista = listaStore?.items ?? listaStore?.precio_producto;
+  if (Array.isArray(itemsLista)) {
+    const encontrado = itemsLista.find((ip: any) => ip.producto_id === productoId);
+    if (encontrado && Number.isFinite(Number(encontrado.precio)) && Number(encontrado.precio) > 0) {
+      return Number(encontrado.precio);
+    }
+  }
+
+  return null;
+}
+
+// Helper puro para calcular totales de carrito solo con precios autorizados
+export function calcularTotalCarritoAutorizado(
+  lineas: Array<{ producto_id: string; cantidad_total_base: number }>,
+  cliente: Cliente | null,
+  listasPrecios: any[],
+): {
+  total: number;
+  itemsConPrecio: Array<{
+    producto_id: string;
+    cantidad_total_base: number;
+    precio_unitario: number;
+    subtotal: number;
+  }>;
+  productosSinPrecio: string[];
+} {
+  const itemsConPrecio: Array<{
+    producto_id: string;
+    cantidad_total_base: number;
+    precio_unitario: number;
+    subtotal: number;
+  }> = [];
+  const productosSinPrecio: string[] = [];
+
+  for (const linea of lineas) {
+    const precio = resolverPrecioAutorizadoProducto(linea.producto_id, cliente, listasPrecios);
+    if (precio === null) {
+      productosSinPrecio.push(linea.producto_id);
+      continue;
+    }
+    const subtotal = Number((linea.cantidad_total_base * precio).toFixed(2));
+    itemsConPrecio.push({
+      producto_id: linea.producto_id,
+      cantidad_total_base: linea.cantidad_total_base,
+      precio_unitario: precio,
+      subtotal,
+    });
+  }
+
+  const total = Number(
+    itemsConPrecio.reduce((acc, it) => acc + it.subtotal, 0).toFixed(2),
+  );
+
+  return { total, itemsConPrecio, productosSinPrecio };
+}
+
 // Helper para mezclar arreglos por propiedad id, retirando registros desactivados (activo === false)
-function mezclarPorId<T extends { id: string; activo?: boolean }>(
+export function mezclarPorId<T extends { id: string; activo?: boolean }>(
   existentes: T[],
   nuevos: T[],
 ): T[] {

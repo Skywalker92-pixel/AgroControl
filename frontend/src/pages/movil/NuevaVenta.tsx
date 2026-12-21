@@ -21,7 +21,7 @@ import {
   ShieldCheck,
   MessageCircle,
 } from 'lucide-react';
-import { useMobileStore } from '../../store/mobileStore';
+import { useMobileStore, resolverPrecioAutorizadoProducto } from '../../store/mobileStore';
 import { DetalleOperacionSync, OperacionSyncLocal } from '../../types';
 
 export const NuevaVenta: React.FC = () => {
@@ -99,28 +99,8 @@ export const NuevaVenta: React.FC = () => {
 
   // 5. OBTENER PRECIO AUTORIZADO SEGÚN CLIENTE
   // Regla: No editable libremente por el vendedor y sin precio de respaldo hardcodeado
-  const obtenerPrecioProducto = (productoId: string): number | null => {
-    if (!clienteActivo) return null;
-
-    const itemsCliente = clienteActivo.lista_precio?.items;
-    if (Array.isArray(itemsCliente)) {
-      const encontrado = itemsCliente.find((ip: any) => ip.producto_id === productoId);
-      if (encontrado && Number.isFinite(Number(encontrado.precio)) && Number(encontrado.precio) > 0) {
-        return Number(encontrado.precio);
-      }
-    }
-
-    const listaStore = listasPrecios.find((lp: any) => lp.id === clienteActivo.lista_precio_id);
-    const itemsLista = listaStore?.items ?? listaStore?.precio_producto;
-    if (Array.isArray(itemsLista)) {
-      const encontrado = itemsLista.find((ip: any) => ip.producto_id === productoId);
-      if (encontrado && Number.isFinite(Number(encontrado.precio)) && Number(encontrado.precio) > 0) {
-        return Number(encontrado.precio);
-      }
-    }
-
-    return null;
-  };
+  const obtenerPrecioProducto = (productoId: string): number | null =>
+    resolverPrecioAutorizadoProducto(productoId, clienteActivo, listasPrecios);
 
   // Recalcular automáticamente precios del carrito al cambiar de cliente o lista de precios
   useEffect(() => {

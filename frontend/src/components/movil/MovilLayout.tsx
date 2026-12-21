@@ -82,7 +82,7 @@ export const MovilLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col justify-between max-w-md mx-auto shadow-2xl relative select-none">
+    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col justify-between max-w-md mx-auto shadow-2xl relative">
       {/* ========================================================================= */}
       {/* 1. CABECERA MÓVIL PERMANENTE CON INDICADOR DE SINCRONIZACIÓN               */}
       {/* ========================================================================= */}
