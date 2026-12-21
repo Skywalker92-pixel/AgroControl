@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { AccionAuditoria } from '../../lib/auditoria';
+import { pgUuidSchema } from '../../middleware/validate';
 
 export const ACCIONES_AUDITORIA = [
   'INSERT',
@@ -25,8 +26,8 @@ const optionalIsoDateSchema = z
 export const consultarAuditoriaQuerySchema = z.object({
   entidad: z.string().trim().min(1).max(50).optional(),
   accion: z.enum(ACCIONES_AUDITORIA, { error: 'Acción de auditoría inválida.' }).optional(),
-  usuario_id: z.string().uuid('usuario_id debe ser un UUID válido.').optional(),
-  registro_id: z.string().uuid('registro_id debe ser un UUID válido.').optional(),
+  usuario_id: pgUuidSchema('usuario_id debe ser un UUID válido.').optional(),
+  registro_id: pgUuidSchema('registro_id debe ser un UUID válido.').optional(),
   desde: optionalIsoDateSchema,
   hasta: optionalIsoDateSchema,
   page: z.coerce

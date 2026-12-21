@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { pgUuidSchema } from '../../middleware/validate';
 
 export const TIPOS_UBICACION_ALMACEN_CREACION = ['ALMACEN', 'ZONA'] as const;
 export const TIPOS_UBICACION_TODOS = ['ALMACEN', 'ZONA', 'BODEGA_MOVIL'] as const;
@@ -7,13 +8,13 @@ export type TipoUbicacion = (typeof TIPOS_UBICACION_TODOS)[number];
 
 const optionalUuidPreprocessor = z.preprocess(
   (val) => (typeof val === 'string' && val.trim() === '' ? undefined : val),
-  z.string().uuid('El identificador padre debe ser un UUID válido.').nullable().optional(),
+  pgUuidSchema('El identificador padre debe ser un UUID válido.').nullable().optional(),
 );
 
 export const listarAlmacenesQuerySchema = z.object({
   tipo: z.enum(TIPOS_UBICACION_TODOS, { error: 'Tipo de ubicación inválido.' }).optional(),
-  padreId: z.string().uuid('padreId debe ser un UUID válido.').optional(),
-  padre_id: z.string().uuid('padre_id debe ser un UUID válido.').optional(),
+  padreId: pgUuidSchema('padreId debe ser un UUID válido.').optional(),
+  padre_id: pgUuidSchema('padre_id debe ser un UUID válido.').optional(),
   soloActivos: z.enum(['true', 'false']).optional(),
 });
 

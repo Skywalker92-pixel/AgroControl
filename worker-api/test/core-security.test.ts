@@ -11,6 +11,7 @@ import {
 } from '../src/middleware/auth';
 import { errorHandler } from '../src/middleware/error-handler';
 import { extractClientIp } from '../src/middleware/logger';
+import { parseUuidParam } from '../src/middleware/validate';
 import { ROLES, type AppContext, type AuthUser, type EnvBindings } from '../src/types/env';
 
 function createMockKv() {
@@ -228,5 +229,12 @@ describe('Bloque A — Seguridad Base, JWT + KV Revocation, RBAC y CORS', () => 
       'X-Forwarded-For': '10.0.0.1, 1.2.3.4',
     });
     expect(extractClientIp(headers)).toBe('190.236.45.12');
+  });
+
+  it('acepta UUIDs hexadecimales de PostgreSQL (incluidos los UUIDs sintéticos de los seeds) y rechaza valores inválidos', () => {
+    expect(parseUuidParam('e0000000-0000-0000-0000-000000000001')).toBe(
+      'e0000000-0000-0000-0000-000000000001',
+    );
+    expect(() => parseUuidParam('no-es-un-uuid')).toThrow();
   });
 });

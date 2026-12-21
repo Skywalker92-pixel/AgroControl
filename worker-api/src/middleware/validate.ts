@@ -2,7 +2,13 @@ import { z } from 'zod';
 import type { Context } from 'hono';
 import { AppError } from './error-handler';
 
-const uuidSchema = z.string().uuid('Identificador UUID inválido.');
+export const PG_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+export function pgUuidSchema(message = 'Identificador UUID inválido.') {
+  return z.string().trim().regex(PG_UUID_REGEX, message);
+}
+
+const uuidSchema = pgUuidSchema();
 
 export function parseUuidParam(value: string | undefined, paramName = 'id'): string {
   const result = uuidSchema.safeParse(value);
