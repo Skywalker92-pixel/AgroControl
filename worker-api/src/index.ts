@@ -7,6 +7,8 @@ import { loggerMiddleware } from './middleware/logger';
 import { errorHandler } from './middleware/error-handler';
 import { clientesRoutes } from './routes/clientes';
 import { despachoRoutes } from './routes/despacho';
+import { vehiculosRoutes } from './routes/vehiculos';
+import { cargasRoutes } from './routes/cargas';
 import type { AppContext } from './types/env';
 
 export function createApp() {
@@ -100,6 +102,8 @@ export function createApp() {
   // Dev 3: /api/clientes, /api/despacho, /api/distribucion, /api/reportes
   app.route('/api/clientes', clientesRoutes);
   app.route('/api/despacho/proformas', despachoRoutes);
+  app.route('/api/distribucion/vehiculos', vehiculosRoutes);
+  app.route('/api/distribucion', cargasRoutes);
 
   app.notFound((c) =>
     c.json(
