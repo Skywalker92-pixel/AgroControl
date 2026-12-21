@@ -39,6 +39,12 @@ export const OperacionesObservadas: React.FC = () => {
 
   // Estados de datos
   const [operaciones, setOperaciones] = useState<OperacionObservadaItem[]>([]);
+  const [resumenBackend, setResumenBackend] = useState<{
+    total_observadas?: number;
+    total_aprobadas?: number;
+    total_rechazadas?: number;
+    latencia_promedio_minutos?: number;
+  } | null>(null);
   const [almacenes, setAlmacenes] = useState<Ubicacion[]>([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -73,6 +79,7 @@ export const OperacionesObservadas: React.FC = () => {
         estado_sync: filtroEstado,
       });
       setOperaciones(data.items);
+      setResumenBackend(data.resumen ?? null);
     } catch (err: any) {
       setError(
         err.response?.data?.message ||
@@ -115,19 +122,11 @@ export const OperacionesObservadas: React.FC = () => {
     });
   }, [operaciones, busqueda]);
 
-  // Contadores
-  const totalObservadas = useMemo(
-    () => operaciones.filter((o) => o.estado_sync === 'OBSERVADA').length,
-    [operaciones],
-  );
-  const totalAprobadas = useMemo(
-    () => operaciones.filter((o) => o.estado_sync === 'RESUELTA_APROBADA').length,
-    [operaciones],
-  );
-  const totalRechazadas = useMemo(
-    () => operaciones.filter((o) => o.estado_sync === 'RESUELTA_RECHAZADA').length,
-    [operaciones],
-  );
+  // Contadores KPI desde data.resumen del backend (sin recalcular sobre el array filtrado)
+  const totalObservadas = resumenBackend?.total_observadas ?? 0;
+  const totalAprobadas = resumenBackend?.total_aprobadas ?? 0;
+  const totalRechazadas = resumenBackend?.total_rechazadas ?? 0;
+  const latenciaPromedioMinutos = resumenBackend?.latencia_promedio_minutos ?? 0;
 
   // Manejador de resolución
   const handleEjecutarResolucion = async () => {
@@ -177,7 +176,7 @@ export const OperacionesObservadas: React.FC = () => {
       link.click();
       link.parentNode?.removeChild(link);
     } catch (e: any) {
-      alert('Error al exportar reporte CSV: ' + e.message);
+      setError('Error al exportar reporte CSV: ' + (e.response?.data?.message || e.message));
     }
   };
 
@@ -257,7 +256,7 @@ export const OperacionesObservadas: React.FC = () => {
               Observadas Pendientes
             </span>
             <span className="text-2xl font-black text-amber-600">
-              {filtroEstado === 'OBSERVADA' ? operaciones.length : totalObservadas}
+              {totalObservadas}
             </span>
           </div>
         </div>
@@ -271,7 +270,7 @@ export const OperacionesObservadas: React.FC = () => {
               Resueltas Aprobadas
             </span>
             <span className="text-2xl font-black text-emerald-600">
-              {filtroEstado === 'RESUELTA_APROBADA' ? operaciones.length : totalAprobadas}
+              {totalAprobadas}
             </span>
           </div>
         </div>
@@ -285,7 +284,7 @@ export const OperacionesObservadas: React.FC = () => {
               Resueltas Rechazadas
             </span>
             <span className="text-2xl font-black text-slate-700">
-              {filtroEstado === 'RESUELTA_RECHAZADA' ? operaciones.length : totalRechazadas}
+              {totalRechazadas}
             </span>
           </div>
         </div>
@@ -299,14 +298,7 @@ export const OperacionesObservadas: React.FC = () => {
               Latencia Móvil Promedio
             </span>
             <span className="text-2xl font-black text-blue-600">
-              {operaciones.length > 0
-                ? (
-                    operaciones.reduce(
-                      (acc, o) => acc + (o.latencia_minutos || 0),
-                      0,
-                    ) / operaciones.length
-                  ).toFixed(1)
-                : '0.0'}{' '}
+              {Number(latenciaPromedioMinutos).toFixed(1)}{' '}
               <span className="text-xs font-semibold text-slate-400">min</span>
             </span>
           </div>
@@ -478,7 +470,7 @@ export const OperacionesObservadas: React.FC = () => {
                           S/ {totalOp.toFixed(2)}
                         </span>
                         <p className="text-[10px] text-slate-400">
-                          {op.datos?.metadatos?.metodo_pago || 'VENTA'}
+                          {op.datos?.metodo_pago || op.datos?.metadatos?.metodo_pago || op.tipo_operacion}
                         </p>
                       </td>
 
@@ -626,13 +618,13 @@ export const OperacionesObservadas: React.FC = () => {
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-100">
-                    {(operacionSeleccionada.datos?.detalles || []).map((d: any, idx: number) => (
+                    {(operacionSeleccionada.datos?.items || operacionSeleccionada.datos?.detalles || []).map((d: any, idx: number) => (
                       <tr key={idx} className="hover:bg-slate-50/50">
                         <td className="py-2 px-3 font-semibold text-slate-800">
                           {d.producto_nombre || d.producto_id}
                         </td>
                         <td className="py-2 px-3 text-center font-bold text-slate-900">
-                          {d.cantidad} un
+                          {d.cantidad_base ?? d.cantidad} un
                         </td>
                         <td className="py-2 px-3 text-right text-slate-600">
                           S/ {Number(d.precio_unitario || 0).toFixed(2)}

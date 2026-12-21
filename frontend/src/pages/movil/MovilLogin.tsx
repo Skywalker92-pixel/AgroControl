@@ -12,8 +12,9 @@ export const MovilLogin: React.FC = () => {
   const { login } = useAuthStore();
   const { codigoDispositivo, vincularTerminal, ejecutarPull } = useMobileStore();
 
-  const [username, setUsername] = useState('vendedor1');
-  const [password, setPassword] = useState('AgroControl2026*');
+  const isDev = import.meta.env.DEV;
+  const [username, setUsername] = useState(isDev ? 'vendedor1' : '');
+  const [password, setPassword] = useState(isDev ? 'AgroControl2026*' : '');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -138,18 +139,20 @@ export const MovilLogin: React.FC = () => {
           </button>
         </form>
 
-        <div className="mt-5 pt-4 border-t border-slate-800/80 text-center">
-          <button
-            type="button"
-            onClick={() => {
-              setUsername('vendedor1');
-              setPassword('AgroControl2026*');
-            }}
-            className="text-xs text-slate-400 hover:text-emerald-400 font-medium underline"
-          >
-            Usar cuenta de demostración: vendedor1
-          </button>
-        </div>
+        {isDev && (
+          <div className="mt-5 pt-4 border-t border-slate-800/80 text-center">
+            <button
+              type="button"
+              onClick={() => {
+                setUsername('vendedor1');
+                setPassword('AgroControl2026*');
+              }}
+              className="text-xs text-slate-400 hover:text-emerald-400 font-medium underline"
+            >
+              Usar cuenta de demostración: vendedor1
+            </button>
+          </div>
+        )}
       </div>
 
       <div className="text-center mt-6">

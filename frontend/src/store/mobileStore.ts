@@ -88,6 +88,7 @@ interface MobileState {
 
   limpiarHistorialSincronizado: () => Promise<void>;
   limpiarDatosLocales: () => Promise<void>;
+  reintentarOperacionFallida: (operacionId?: string) => Promise<void>;
 }
 
 export const useMobileStore = create<MobileState>((set, get) => {
@@ -667,6 +668,33 @@ export const useMobileStore = create<MobileState>((set, get) => {
         syncError: null,
         isLoadedFromDb: false,
       });
+    },
+
+    reintentarOperacionFallida: async (operacionId?: string) => {
+      const { colaOperaciones, ejecutarPush } = get();
+      const tieneFallidas = colaOperaciones.some(
+        (op) =>
+          (operacionId ? op.id === operacionId : true) &&
+          op.estado_local === 'ERROR',
+      );
+
+      if (tieneFallidas) {
+        const colaReencolada = colaOperaciones.map((op) => {
+          if ((operacionId ? op.id === operacionId : true) && op.estado_local === 'ERROR') {
+            return {
+              ...op,
+              estado_local: 'PENDIENTE' as const,
+              motivo_observacion: null,
+            };
+          }
+          return op;
+        });
+
+        await actualizarColaIndexedDB(colaReencolada);
+        set({ colaOperaciones: colaReencolada, syncError: null });
+      }
+
+      await ejecutarPush();
     },
   };
 });

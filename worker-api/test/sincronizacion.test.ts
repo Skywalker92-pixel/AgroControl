@@ -3,10 +3,14 @@ import { createApp } from '../src/index';
 import { signAccessToken } from '../src/middleware/auth';
 import {
   actualizarEstadoDispositivoSchema,
+  clienteNuevoDatosSchema,
   compararVersionesSemver,
   listarDispositivosQuerySchema,
   registrarDispositivoSchema,
+  resolverOperacionObservadaSchema,
   sincronizacionPullQuerySchema,
+  sincronizacionPushSchema,
+  validarDocumentoClienteMovil,
 } from '../src/routes/sincronizacion';
 import { ROLES, type AuthUser, type EnvBindings } from '../src/types/env';
 
@@ -413,5 +417,306 @@ describe('Seguridad HTTP (Auth 401, RBAC 403 y UUID inválido 400) en /api/sync'
     expect(res.status).toBe(400);
     const body = (await res.json()) as { code: string };
     expect(body.code).toBe('VALIDATION_ERROR');
+  });
+});
+
+describe('Bloque 2: Validación de POST /api/sync/push, CLIENTE_NUEVO y Operaciones Observadas', () => {
+  const VALID_OP_ID = 'f0000000-0000-0000-0000-000000000001';
+  const VALID_CARGA_ID = 'c0000000-0000-0000-0000-000000000001';
+  const VALID_PROD_ID = 'a0000000-0000-0000-0000-000000000001';
+  const VALID_CLIENTE_ID = 'b0000000-0000-0000-0000-000000000001';
+
+  it('valida CLIENTE_NUEVO con DNI (8 dígitos) y RUC (11 dígitos) usando uuidCustomSchema', () => {
+    expect(validarDocumentoClienteMovil('DNI', '12345678')).toBeNull();
+    expect(validarDocumentoClienteMovil('DNI', '1234567')).not.toBeNull();
+    expect(validarDocumentoClienteMovil('DNI', '1234567A')).not.toBeNull();
+
+    expect(validarDocumentoClienteMovil('RUC', '20608945123')).toBeNull();
+    expect(validarDocumentoClienteMovil('RUC', '2060894512')).not.toBeNull();
+    expect(validarDocumentoClienteMovil('RUC', '2060894512X')).not.toBeNull();
+
+    expect(
+      clienteNuevoDatosSchema.safeParse({
+        cliente_local_id: VALID_CLIENTE_ID,
+        tipo_documento: 'DNI',
+        numero_documento: '45678912',
+        razon_social: 'Fundo Los Olivos',
+        lista_precio_id: VALID_CARGA_ID,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      clienteNuevoDatosSchema.safeParse({
+        tipo_documento: 'RUC',
+        numero_documento: '20608945123',
+        razon_social: 'Agrícola del Valle S.A.C.',
+      }).success,
+    ).toBe(true);
+
+    expect(
+      clienteNuevoDatosSchema.safeParse({
+        tipo_documento: 'DNI',
+        numero_documento: '1234',
+        razon_social: 'Documento Corto',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      clienteNuevoDatosSchema.safeParse({
+        cliente_local_id: 'no-es-uuid',
+        tipo_documento: 'DNI',
+        numero_documento: '12345678',
+        razon_social: 'Cliente UUID Malo',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('rechaza lote de operaciones con más de 100 elementos en sincronizacionPushSchema', () => {
+    const ops101 = Array.from({ length: 101 }, (_, idx) => ({
+      id: `f0000000-0000-0000-0000-${String(idx + 1).padStart(12, '0')}`,
+      tipo_operacion: 'COBRO' as const,
+      fecha_operacion: '2026-12-21T14:00:00.000Z',
+      total: 10,
+    }));
+
+    const parsed = sincronizacionPushSchema.safeParse({ operaciones: ops101 });
+    expect(parsed.success).toBe(false);
+
+    const parsed100 = sincronizacionPushSchema.safeParse({ operaciones: ops101.slice(0, 100) });
+    expect(parsed100.success).toBe(true);
+  });
+
+  it('rechaza POST /api/sync/push sin token JWT con 401', async () => {
+    const app = createApp();
+    const res = await app.request(
+      '/api/sync/push',
+      {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ operaciones: [] }),
+      },
+      baseEnv,
+    );
+    expect(res.status).toBe(401);
+  });
+
+  it('rechaza POST /api/sync/push con lote > 100 devolviendo 400 VALIDATION_ERROR', async () => {
+    const app = createApp();
+    const envWithKv: EnvBindings = { ...baseEnv, AGRO_KV: createMockKv(vendedorUser) };
+    const token = await signAccessToken(vendedorUser, envWithKv);
+
+    const ops101 = Array.from({ length: 101 }, (_, idx) => ({
+      id: `f0000000-0000-0000-0000-${String(idx + 1).padStart(12, '0')}`,
+      tipo_operacion: 'COBRO',
+      fecha_operacion: '2026-12-21T14:00:00.000Z',
+      total: 10,
+    }));
+
+    const res = await app.request(
+      '/api/sync/push',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'X-Device-Id': VALID_DEVICE_ID,
+          'X-App-Version': '1.0.0',
+        },
+        body: JSON.stringify({ operaciones: ops101 }),
+      },
+      envWithKv,
+    );
+
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { code: string };
+    expect(body.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rechaza POST /api/sync/push con UUID inválido en operación o producto (400 VALIDATION_ERROR)', async () => {
+    const app = createApp();
+    const envWithKv: EnvBindings = { ...baseEnv, AGRO_KV: createMockKv(vendedorUser) };
+    const token = await signAccessToken(vendedorUser, envWithKv);
+
+    const res = await app.request(
+      '/api/sync/push',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'X-Device-Id': VALID_DEVICE_ID,
+          'X-App-Version': '1.0.0',
+        },
+        body: JSON.stringify({
+          operaciones: [
+            {
+              id: 'uuid-invalido',
+              tipo_operacion: 'VENTA',
+              carga_distribucion_id: VALID_CARGA_ID,
+              cliente_id: VALID_CLIENTE_ID,
+              fecha_operacion: '2026-12-21T14:00:00.000Z',
+              total: 50,
+              detalles: [
+                {
+                  producto_id: VALID_PROD_ID,
+                  cantidad: 2,
+                  precio_unitario: 25,
+                },
+              ],
+            },
+          ],
+        }),
+      },
+      envWithKv,
+    );
+
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { code: string };
+    expect(body.code).toBe('VALIDATION_ERROR');
+  });
+
+  it('rechaza POST /api/sync/push con versión de app obsoleta (426 UPGRADE_REQUIRED)', async () => {
+    const app = createApp();
+    const envWithKv: EnvBindings = { ...baseEnv, AGRO_KV: createMockKv(vendedorUser) };
+    const token = await signAccessToken(vendedorUser, envWithKv);
+
+    const res = await app.request(
+      '/api/sync/push',
+      {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+          'X-Device-Id': VALID_DEVICE_ID,
+          'X-App-Version': '0.9.0',
+        },
+        body: JSON.stringify({ operaciones: [] }),
+      },
+      envWithKv,
+    );
+
+    expect(res.status).toBe(426);
+    const body = (await res.json()) as { code: string };
+    expect(body.code).toBe('UPGRADE_REQUIRED');
+  });
+
+  it('valida resolverOperacionObservadaSchema con nota mínima y UUID de almacén', () => {
+    expect(
+      resolverOperacionObservadaSchema.safeParse({
+        accion: 'APROBAR',
+        nota_resolucion: 'Venta verificada con el cliente',
+        almacen_regularizacion_id: VALID_CARGA_ID,
+      }).success,
+    ).toBe(true);
+
+    expect(
+      resolverOperacionObservadaSchema.safeParse({
+        accion: 'RECHAZAR',
+        nota_resolucion: 'abc',
+      }).success,
+    ).toBe(false);
+
+    expect(
+      resolverOperacionObservadaSchema.safeParse({
+        accion: 'APROBAR',
+        nota_resolucion: 'Justificación válida',
+        almacen_regularizacion_id: 'almacen-invalido',
+      }).success,
+    ).toBe(false);
+  });
+
+  it('impide que VENDEDOR consulte o resuelva operaciones observadas (403 Forbidden)', async () => {
+    const app = createApp();
+    const envWithKv: EnvBindings = { ...baseEnv, AGRO_KV: createMockKv(vendedorUser) };
+    const token = await signAccessToken(vendedorUser, envWithKv);
+
+    const listRes = await app.request(
+      '/api/sync/operaciones-observadas',
+      { headers: { Authorization: `Bearer ${token}` } },
+      envWithKv,
+    );
+    expect(listRes.status).toBe(403);
+
+    const resolveRes = await app.request(
+      `/api/sync/operaciones-observadas/${VALID_OP_ID}/resolver`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          accion: 'RECHAZAR',
+          nota_resolucion: 'Intento no autorizado de vendedor',
+        }),
+      },
+      envWithKv,
+    );
+    expect(resolveRes.status).toBe(403);
+  });
+
+  it('impide que OPERADOR_ALMACEN resuelva operaciones observadas (403 Forbidden)', async () => {
+    const app = createApp();
+    const envWithKv: EnvBindings = { ...baseEnv, AGRO_KV: createMockKv(operadorUser) };
+    const token = await signAccessToken(operadorUser, envWithKv);
+
+    const resolveRes = await app.request(
+      `/api/sync/operaciones-observadas/${VALID_OP_ID}/resolver`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          accion: 'APROBAR',
+          nota_resolucion: 'Intento no autorizado de operador',
+        }),
+      },
+      envWithKv,
+    );
+    expect(resolveRes.status).toBe(403);
+  });
+
+  it('rechaza PATCH /api/sync/operaciones-observadas/:id/resolver con UUID inválido (400 INVALID_UUID)', async () => {
+    const app = createApp();
+    const envWithKv: EnvBindings = { ...baseEnv, AGRO_KV: createMockKv(adminUser) };
+    const token = await signAccessToken(adminUser, envWithKv);
+
+    const res = await app.request(
+      '/api/sync/operaciones-observadas/no-es-uuid/resolver',
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({
+          accion: 'RECHAZAR',
+          nota_resolucion: 'Justificación válida de rechazo',
+        }),
+      },
+      envWithKv,
+    );
+
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { code: string };
+    expect(body.code).toBe('INVALID_UUID');
+  });
+
+  it('rechaza GET /api/sync/operaciones-observadas/:id con UUID inválido (400 INVALID_UUID)', async () => {
+    const app = createApp();
+    const envWithKv: EnvBindings = { ...baseEnv, AGRO_KV: createMockKv(adminUser) };
+    const token = await signAccessToken(adminUser, envWithKv);
+
+    const res = await app.request(
+      '/api/sync/operaciones-observadas/no-es-uuid',
+      { headers: { Authorization: `Bearer ${token}` } },
+      envWithKv,
+    );
+
+    expect(res.status).toBe(400);
+    const body = (await res.json()) as { code: string };
+    expect(body.code).toBe('INVALID_UUID');
   });
 });

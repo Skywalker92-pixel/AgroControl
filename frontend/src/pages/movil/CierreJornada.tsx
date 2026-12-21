@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   CheckCircle,
@@ -25,8 +25,9 @@ export const CierreJornada: React.FC = () => {
     isOnline,
     isSyncing,
     sincronizarTodo,
-    ultimaSincronizacion,
   } = useMobileStore();
+  const [errorSync, setErrorSync] = useState<string | null>(null);
+  const [mensajeSync, setMensajeSync] = useState<string | null>(null);
 
   if (!cargaActiva) {
     return (
@@ -48,43 +49,50 @@ export const CierreJornada: React.FC = () => {
     );
   }
 
-  // Operaciones de la jornada actual
-  const operacionesJornada = colaOperaciones.filter(
-    (op) => op.carga_distribucion_id === cargaActiva.id,
+  // Ventas de la jornada actual (excluir CLIENTE_NUEVO del contador de ventas)
+  const ventasJornada = colaOperaciones.filter(
+    (op) =>
+      op.carga_distribucion_id === cargaActiva.id &&
+      op.tipo_operacion !== 'CLIENTE_NUEVO',
   );
 
-  // Totales financieros
-  const totalVendido = operacionesJornada.reduce((acc, op) => acc + op.total, 0);
+  // Totales financieros (solo sobre ventas de la jornada)
+  const totalVendido = ventasJornada.reduce((acc, op) => acc + op.total, 0);
 
-  const totalEfectivo = operacionesJornada
+  const totalEfectivo = ventasJornada
     .filter((op) => op.metodo_pago === 'EFECTIVO')
     .reduce((acc, op) => acc + (op.monto_cobrado || 0), 0);
 
-  const totalDigital = operacionesJornada
+  const totalDigital = ventasJornada
     .filter((op) => Boolean(op.metodo_pago && ['YAPE', 'PLIN', 'TRANSFERENCIA'].includes(op.metodo_pago)))
     .reduce((acc, op) => acc + (op.monto_cobrado || 0), 0);
 
-  const totalPendiente = operacionesJornada
+  const totalPendiente = ventasJornada
     .filter((op) => op.metodo_pago === 'PENDIENTE')
     .reduce((acc, op) => acc + (op.total - (op.monto_cobrado || 0)), 0);
 
-  // Estados de sincronización
-  const totalOperaciones = operacionesJornada.length;
-  const operacionesPendientesSync = operacionesJornada.filter(
-    (op) => op.estado_local === 'PENDIENTE',
+  // Estados de sincronización de ventas
+  const totalOperaciones = ventasJornada.length;
+  const operacionesPendientesSync = ventasJornada.filter(
+    (op) => op.estado_local === 'PENDIENTE' || op.estado_local === 'ERROR',
   ).length;
-  const operacionesSincronizadas = operacionesJornada.filter(
+  const operacionesSincronizadas = ventasJornada.filter(
     (op) => op.estado_local === 'SINCRONIZADA',
   ).length;
-  const operacionesObservadas = operacionesJornada.filter(
+  const operacionesObservadas = ventasJornada.filter(
     (op) => op.estado_local === 'OBSERVADA',
   ).length;
 
   const handleSincronizar = async () => {
+    setErrorSync(null);
+    setMensajeSync(null);
     try {
       await sincronizarTodo();
+      setMensajeSync('Sincronización completada correctamente con el servidor central.');
     } catch (e: any) {
-      alert(`Error de sincronización: ${e.message}`);
+      setErrorSync(
+        e.response?.data?.message || e.message || 'No se pudo completar la sincronización.',
+      );
     }
   };
 
@@ -258,6 +266,21 @@ export const CierreJornada: React.FC = () => {
             <span className="text-[10px] text-slate-400 font-semibold">Observadas</span>
           </div>
         </div>
+
+        {/* Feedback visual de sincronización en pantalla */}
+        {errorSync && (
+          <div className="p-2.5 bg-rose-500/15 border border-rose-500/40 rounded-xl flex items-center gap-2 text-rose-300 text-xs">
+            <AlertCircle className="w-4 h-4 shrink-0 text-rose-400" />
+            <span>{errorSync}</span>
+          </div>
+        )}
+
+        {mensajeSync && (
+          <div className="p-2.5 bg-emerald-500/15 border border-emerald-500/40 rounded-xl flex items-center gap-2 text-emerald-300 text-xs">
+            <CheckCircle className="w-4 h-4 shrink-0 text-emerald-400" />
+            <span>{mensajeSync}</span>
+          </div>
+        )}
 
         {/* Botón Acción Sincronizar */}
         <button

@@ -12,8 +12,8 @@ import {
   WifiOff,
   ChevronDown,
   ChevronUp,
-  FileText,
-  DollarSign,
+  UserPlus,
+  RotateCw,
 } from 'lucide-react';
 import { useMobileStore } from '../../store/mobileStore';
 import { OperacionSyncLocal } from '../../types';
@@ -32,17 +32,29 @@ export const ColaSincronizacion: React.FC = () => {
     ejecutarPush,
     sincronizarTodo,
     limpiarHistorialSincronizado,
+    reintentarOperacionFallida,
   } = useMobileStore();
 
   const [filtroEstado, setFiltroEstado] = useState<
-    'TODAS' | 'PENDIENTE' | 'SINCRONIZADA' | 'OBSERVADA'
+    'TODAS' | 'PENDIENTE' | 'SINCRONIZADA' | 'OBSERVADA' | 'ERROR'
   >('TODAS');
   const [expandidaId, setExpandidaId] = useState<string | null>(null);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
 
   const pendientes = colaOperaciones.filter((op) => op.estado_local === 'PENDIENTE');
+  const fallidas = colaOperaciones.filter((op) => op.estado_local === 'ERROR');
   const sincronizadas = colaOperaciones.filter((op) => op.estado_local === 'SINCRONIZADA');
   const observadas = colaOperaciones.filter((op) => op.estado_local === 'OBSERVADA');
+
+  const handleReintentarFallida = async (operacionId?: string) => {
+    setMensajeExito(null);
+    try {
+      await reintentarOperacionFallida(operacionId);
+      setMensajeExito('Reintento de sincronización completado.');
+    } catch {
+      // Error manejado por syncError en el store
+    }
+  };
 
   const operacionesFiltradas = colaOperaciones.filter((op) => {
     if (filtroEstado === 'TODAS') return true;
@@ -127,9 +139,21 @@ export const ColaSincronizacion: React.FC = () => {
 
       {/* Alertas */}
       {syncError && (
-        <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-center gap-2 text-rose-300 text-xs">
-          <AlertTriangle className="w-4 h-4 shrink-0" />
-          <span>{syncError}</span>
+        <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-center justify-between gap-2 text-rose-300 text-xs">
+          <div className="flex items-center gap-2 min-w-0">
+            <AlertTriangle className="w-4 h-4 shrink-0" />
+            <span className="truncate">{syncError}</span>
+          </div>
+          {isOnline && (pendientes.length > 0 || fallidas.length > 0) && (
+            <button
+              onClick={() => handleReintentarFallida()}
+              disabled={isSyncing}
+              className="shrink-0 px-2.5 py-1 bg-rose-600/80 hover:bg-rose-500 text-white rounded-lg text-[10px] font-black flex items-center gap-1"
+            >
+              <RotateCw className="w-3 h-3" />
+              Reintentar
+            </button>
+          )}
         </div>
       )}
 
@@ -158,17 +182,19 @@ export const ColaSincronizacion: React.FC = () => {
         </button>
 
         <button
-          onClick={handlePush}
-          disabled={isSyncing || !isOnline || pendientes.length === 0}
+          onClick={fallidas.length > 0 ? () => handleReintentarFallida() : handlePush}
+          disabled={isSyncing || !isOnline || (pendientes.length === 0 && fallidas.length === 0)}
           className="bg-emerald-950/60 hover:bg-emerald-900/60 disabled:opacity-40 border border-emerald-800/80 p-3 rounded-xl text-left space-y-1 active:scale-95 transition-all"
         >
           <div className="flex items-center justify-between text-emerald-400">
             <Send className={`w-5 h-5 ${isSyncing ? 'animate-spin' : ''}`} />
             <span className="text-[10px] font-black uppercase tracking-wider">
-              {pendientes.length} PUSH
+              {pendientes.length + fallidas.length} PUSH
             </span>
           </div>
-          <p className="text-xs font-black text-white">Enviar Ventas</p>
+          <p className="text-xs font-black text-white">
+            {fallidas.length > 0 ? 'Reintentar Envíos' : 'Enviar Pendientes'}
+          </p>
           <span className="text-[10px] text-emerald-300 block">Subir cola a central</span>
         </button>
       </div>
@@ -244,6 +270,18 @@ export const ColaSincronizacion: React.FC = () => {
           >
             Obs ({observadas.length})
           </button>
+          {fallidas.length > 0 && (
+            <button
+              onClick={() => setFiltroEstado('ERROR')}
+              className={`flex-1 py-1.5 rounded-lg font-bold transition-all ${
+                filtroEstado === 'ERROR'
+                  ? 'bg-rose-600/30 text-rose-200 border border-rose-500/50 shadow'
+                  : 'text-rose-400 hover:text-rose-200'
+              }`}
+            >
+              Err ({fallidas.length})
+            </button>
+          )}
         </div>
 
         {/* Lista de Operaciones */}
@@ -257,6 +295,11 @@ export const ColaSincronizacion: React.FC = () => {
         ) : (
           operacionesFiltradas.map((op) => {
             const isExpanded = expandidaId === op.id;
+            const esClienteNuevo = op.tipo_operacion === 'CLIENTE_NUEVO';
+            const datosCli = (op as any).payload || (op as any).datos || {};
+            const tituloOperacion = esClienteNuevo
+              ? datosCli.razon_social || op.cliente_nombre || 'Nuevo Cliente en Ruta'
+              : op.cliente_nombre || 'Venta en Ruta';
 
             return (
               <div
@@ -264,7 +307,7 @@ export const ColaSincronizacion: React.FC = () => {
                 className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-3.5 space-y-2 shadow-md"
               >
                 <div className="flex items-center justify-between">
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-1.5 flex-wrap">
                     {op.estado_local === 'PENDIENTE' && (
                       <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
                         <Clock className="w-3 h-3" /> PENDIENTE
@@ -280,6 +323,16 @@ export const ColaSincronizacion: React.FC = () => {
                         <AlertTriangle className="w-3 h-3" /> OBSERVADA
                       </span>
                     )}
+                    {op.estado_local === 'ERROR' && (
+                      <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600/30 text-rose-200 border border-rose-500/50">
+                        <AlertTriangle className="w-3 h-3" /> FALLIDA
+                      </span>
+                    )}
+                    {esClienteNuevo && (
+                      <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                        <UserPlus className="w-3 h-3" /> CLIENTE NUEVO
+                      </span>
+                    )}
                     <span className="text-[10px] text-slate-400 font-mono">
                       {new Date(op.fecha_operacion).toLocaleTimeString('es-PE', {
                         hour: '2-digit',
@@ -288,37 +341,60 @@ export const ColaSincronizacion: React.FC = () => {
                     </span>
                   </div>
 
-                  <span className="text-xs font-black text-emerald-400">
-                    S/ {op.total.toFixed(2)}
-                  </span>
+                  {!esClienteNuevo && (
+                    <span className="text-xs font-black text-emerald-400">
+                      S/ {op.total.toFixed(2)}
+                    </span>
+                  )}
                 </div>
 
                 <div className="flex items-center justify-between pt-1">
                   <div className="min-w-0 pr-2">
                     <h4 className="font-extrabold text-xs text-white truncate">
-                      {op.cliente_nombre}
+                      {tituloOperacion}
                     </h4>
-                    <span className="text-[10px] text-slate-400">
-                      Pago: <strong className="text-slate-300">{op.metodo_pago}</strong> • {op.detalles.length} ítems
-                    </span>
+                    {esClienteNuevo ? (
+                      <span className="text-[10px] text-slate-400 font-mono">
+                        {datosCli.tipo_documento || 'DOC'}: {datosCli.numero_documento || '-'}
+                        {datosCli.direccion ? ` • ${datosCli.direccion}` : ''}
+                      </span>
+                    ) : (
+                      <span className="text-[10px] text-slate-400">
+                        Pago: <strong className="text-slate-300">{op.metodo_pago || 'EFECTIVO'}</strong> • {(op.detalles || []).length} ítems
+                      </span>
+                    )}
                   </div>
 
-                  <button
-                    onClick={() => setExpandidaId(isExpanded ? null : op.id)}
-                    className="p-1 rounded-lg bg-slate-700/60 text-slate-300"
-                  >
-                    {isExpanded ? (
-                      <ChevronUp className="w-4 h-4" />
-                    ) : (
-                      <ChevronDown className="w-4 h-4" />
+                  <div className="flex items-center gap-1.5">
+                    {(op.estado_local === 'ERROR' || (op.estado_local === 'PENDIENTE' && Boolean(syncError))) && isOnline && (
+                      <button
+                        onClick={() => handleReintentarFallida(op.id)}
+                        disabled={isSyncing}
+                        className="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-bold flex items-center gap-1 disabled:opacity-40"
+                        title="Reintentar envío de esta operación"
+                      >
+                        <RotateCw className="w-3 h-3" />
+                        <span>Reintentar</span>
+                      </button>
                     )}
-                  </button>
+
+                    <button
+                      onClick={() => setExpandidaId(isExpanded ? null : op.id)}
+                      className="p-1 rounded-lg bg-slate-700/60 text-slate-300"
+                    >
+                      {isExpanded ? (
+                        <ChevronUp className="w-4 h-4" />
+                      ) : (
+                        <ChevronDown className="w-4 h-4" />
+                      )}
+                    </button>
+                  </div>
                 </div>
 
-                {/* Motivo de Observación si falló en servidor */}
-                {op.estado_local === 'OBSERVADA' && op.motivo_observacion && (
+                {/* Motivo de Observación o Error si falló en servidor */}
+                {(op.estado_local === 'OBSERVADA' || op.estado_local === 'ERROR') && op.motivo_observacion && (
                   <div className="p-2 bg-rose-950/50 border border-rose-800/60 rounded-xl text-[11px] text-rose-300">
-                    <strong>Motivo de rechazo central:</strong> {op.motivo_observacion}
+                    <strong>Motivo:</strong> {op.motivo_observacion}
                   </div>
                 )}
 
@@ -328,18 +404,37 @@ export const ColaSincronizacion: React.FC = () => {
                     <p className="text-[10px] text-slate-400 font-mono truncate">
                       UUID: {op.id}
                     </p>
-                    <div className="space-y-1 pt-1">
-                      {op.detalles.map((d, i) => (
-                        <div key={i} className="flex justify-between text-slate-300">
-                          <span className="truncate pr-2">
-                            {d.cantidad} un x {d.producto_nombre}
-                          </span>
-                          <span className="font-bold shrink-0">
-                            S/ {d.subtotal.toFixed(2)}
-                          </span>
-                        </div>
-                      ))}
-                    </div>
+                    {esClienteNuevo ? (
+                      <div className="space-y-1 pt-1 text-slate-300">
+                        <p>
+                          <span className="text-slate-400">Documento:</span>{' '}
+                          {datosCli.tipo_documento || 'DNI'} {datosCli.numero_documento || '-'}
+                        </p>
+                        {datosCli.telefono && (
+                          <p>
+                            <span className="text-slate-400">Teléfono:</span> {datosCli.telefono}
+                          </p>
+                        )}
+                        {datosCli.direccion && (
+                          <p>
+                            <span className="text-slate-400">Dirección:</span> {datosCli.direccion}
+                          </p>
+                        )}
+                      </div>
+                    ) : (
+                      <div className="space-y-1 pt-1">
+                        {(op.detalles || []).map((d, i) => (
+                          <div key={i} className="flex justify-between text-slate-300">
+                            <span className="truncate pr-2">
+                              {d.cantidad} un x {d.producto_nombre}
+                            </span>
+                            <span className="font-bold shrink-0">
+                              S/ {d.subtotal.toFixed(2)}
+                            </span>
+                          </div>
+                        ))}
+                      </div>
+                    )}
                     {op.observaciones && (
                       <p className="text-[10px] text-slate-400 pt-1 italic">
                         Obs: "{op.observaciones}"

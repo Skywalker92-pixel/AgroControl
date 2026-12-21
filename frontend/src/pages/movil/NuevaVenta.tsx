@@ -19,6 +19,7 @@ import {
   FileText,
   ChevronRight,
   ShieldCheck,
+  MessageCircle,
 } from 'lucide-react';
 import { useMobileStore } from '../../store/mobileStore';
 import { DetalleOperacionSync, OperacionSyncLocal } from '../../types';
@@ -30,9 +31,9 @@ export const NuevaVenta: React.FC = () => {
 
   const {
     clientes,
+    listasPrecios,
     cargaActiva,
     registrarVentaLocal,
-    isSyncing,
   } = useMobileStore();
 
   // 1. ESTADO: Cliente seleccionado
@@ -69,6 +70,7 @@ export const NuevaVenta: React.FC = () => {
   const [guardando, setGuardando] = useState(false);
   const [errorVenta, setErrorVenta] = useState<string | null>(null);
   const [ventaConfirmada, setVentaConfirmada] = useState<OperacionSyncLocal | null>(null);
+  const [vueltoConfirmado, setVueltoConfirmado] = useState<number>(0);
 
   // Si cambia el preselectedClienteId en la URL, actualizar estado
   useEffect(() => {
@@ -96,31 +98,73 @@ export const NuevaVenta: React.FC = () => {
   }, [clientes, busquedaCliente]);
 
   // 5. OBTENER PRECIO AUTORIZADO SEGÚN CLIENTE
-  // Regla: No editable libremente por el vendedor (SKILL 2 Secc 4 y 7)
-  const obtenerPrecioProducto = (productoId: string, precioBase: number): number => {
-    if (!clienteActivo || !clienteActivo.lista_precio || !clienteActivo.lista_precio.items) {
-      return precioBase;
+  // Regla: No editable libremente por el vendedor y sin precio de respaldo hardcodeado
+  const obtenerPrecioProducto = (productoId: string): number | null => {
+    if (!clienteActivo) return null;
+
+    const itemsCliente = clienteActivo.lista_precio?.items;
+    if (Array.isArray(itemsCliente)) {
+      const encontrado = itemsCliente.find((ip: any) => ip.producto_id === productoId);
+      if (encontrado && Number.isFinite(Number(encontrado.precio)) && Number(encontrado.precio) > 0) {
+        return Number(encontrado.precio);
+      }
     }
-    const itemPrecio = clienteActivo.lista_precio.items.find(
-      (ip: any) => ip.producto_id === productoId,
-    );
-    return itemPrecio ? Number(itemPrecio.precio) : precioBase;
+
+    const listaStore = listasPrecios.find((lp: any) => lp.id === clienteActivo.lista_precio_id);
+    const itemsLista = listaStore?.items ?? listaStore?.precio_producto;
+    if (Array.isArray(itemsLista)) {
+      const encontrado = itemsLista.find((ip: any) => ip.producto_id === productoId);
+      if (encontrado && Number.isFinite(Number(encontrado.precio)) && Number(encontrado.precio) > 0) {
+        return Number(encontrado.precio);
+      }
+    }
+
+    return null;
   };
+
+  // Recalcular automáticamente precios del carrito al cambiar de cliente o lista de precios
+  useEffect(() => {
+    setCarrito((prev) => {
+      const entries = Object.entries(prev);
+      if (entries.length === 0) return prev;
+
+      const actualizado: { [productoId: string]: LineaCarrito } = {};
+      const sinPrecioNombres: string[] = [];
+
+      for (const [prodId, linea] of entries) {
+        const nuevoPrecio = obtenerPrecioProducto(prodId);
+        if (nuevoPrecio === null) {
+          sinPrecioNombres.push(linea.producto_nombre);
+          continue;
+        }
+        actualizado[prodId] = {
+          ...linea,
+          precio_unitario: nuevoPrecio,
+          subtotal: Number((linea.cantidad_total_base * nuevoPrecio).toFixed(2)),
+        };
+      }
+
+      if (sinPrecioNombres.length > 0 && clienteActivo) {
+        setErrorVenta(
+          `Se retiraron del carrito por no tener precio asignado para ${clienteActivo.razon_social}: ${sinPrecioNombres.join(', ')}.`,
+        );
+      }
+
+      return actualizado;
+    });
+  }, [clienteActivo, listasPrecios]);
 
   // 6. PRODUCTOS DISPONIBLES EN BODEGA MÓVIL
   const itemsEnCarga = useMemo(() => {
     if (!cargaActiva || !cargaActiva.items) return [];
     return cargaActiva.items.map((item) => {
-      const precioAutorizado = obtenerPrecioProducto(
-        item.producto_id,
-        item.precio_referencial || 10,
-      );
+      const precioAutorizado = obtenerPrecioProducto(item.producto_id);
       return {
         ...item,
         precio_autorizado: precioAutorizado,
       };
     });
-  }, [cargaActiva, clienteActivo]);
+  }, [cargaActiva, clienteActivo, listasPrecios]);
 
   // Manejador de incremento / decremento
   const actualizarCantidad = (
@@ -129,15 +173,29 @@ export const NuevaVenta: React.FC = () => {
     delta: number,
   ) => {
     setErrorVenta(null);
+
+    if (delta > 0 && !clienteActivo) {
+      setErrorVenta('Seleccione primero un cliente para aplicar su lista de precios autorizada.');
+      return;
+    }
+
+    if (delta > 0 && itemCarga.precio_autorizado === null) {
+      setErrorVenta(
+        `No se puede agregar '${itemCarga.producto_nombre}': no tiene precio asignado en la lista de precios de ${clienteActivo?.razon_social ?? 'este cliente'}.`,
+      );
+      return;
+    }
+
+    const precioEfectivo = itemCarga.precio_autorizado ?? carrito[itemCarga.producto_id]?.precio_unitario ?? 0;
     const id = itemCarga.producto_id;
     const factor = itemCarga.presentacion_factor || itemCarga.factor_conversion || 1;
     const current = carrito[id] || {
       producto_id: itemCarga.producto_id,
       producto_nombre: itemCarga.producto_nombre,
-      presentacion_id: itemCarga.presentacion_id,
-      presentacion_nombre: itemCarga.presentacion_nombre,
+      presentacion_id: itemCarga.presentacion_id ?? undefined,
+      presentacion_nombre: itemCarga.presentacion_nombre ?? undefined,
       factor_conversion: factor,
-      precio_unitario: itemCarga.precio_autorizado,
+      precio_unitario: precioEfectivo,
       cantidad_cajas: 0,
       cantidad_sueltas: 0,
       cantidad_total_base: 0,
@@ -168,11 +226,12 @@ export const NuevaVenta: React.FC = () => {
       delete nuevoCarrito[id];
       setCarrito(nuevoCarrito);
     } else {
-      const subtotal = Number((totalBase * itemCarga.precio_autorizado).toFixed(2));
+      const subtotal = Number((totalBase * precioEfectivo).toFixed(2));
       setCarrito({
         ...carrito,
         [id]: {
           ...current,
+          precio_unitario: precioEfectivo,
           cantidad_cajas: newCajas,
           cantidad_sueltas: newSueltas,
           cantidad_total_base: totalBase,
@@ -189,11 +248,24 @@ export const NuevaVenta: React.FC = () => {
   );
   const totalUnidades = lineasCarrito.reduce((acc, l) => acc + l.cantidad_total_base, 0);
 
-  // Vuelto calculado para efectivo
-  const montoRecibidoNum = parseFloat(montoRecibido) || totalVenta;
+  // Vuelto / faltante calculado para efectivo
+  const tieneMontoRecibido = montoRecibido.trim() !== '';
+  const montoRecibidoParsed = tieneMontoRecibido ? Number(montoRecibido) : totalVenta;
+  const efectivoValido =
+    metodoPago !== 'EFECTIVO' ||
+    (Number.isFinite(montoRecibidoParsed) && montoRecibidoParsed >= totalVenta);
   const vuelto =
-    metodoPago === 'EFECTIVO' && montoRecibidoNum >= totalVenta
-      ? Number((montoRecibidoNum - totalVenta).toFixed(2))
+    metodoPago === 'EFECTIVO' &&
+    Number.isFinite(montoRecibidoParsed) &&
+    montoRecibidoParsed > totalVenta
+      ? Number((montoRecibidoParsed - totalVenta).toFixed(2))
+      : 0;
+  const faltanteEfectivo =
+    metodoPago === 'EFECTIVO' &&
+    tieneMontoRecibido &&
+    Number.isFinite(montoRecibidoParsed) &&
+    montoRecibidoParsed < totalVenta
+      ? Number((totalVenta - montoRecibidoParsed).toFixed(2))
       : 0;
 
   // 7. CONFIRMACIÓN Y SALVAGUARDA DE LA VENTA OFFLINE
@@ -208,6 +280,12 @@ export const NuevaVenta: React.FC = () => {
     }
     if (!cargaActiva) {
       setErrorVenta('No existe una carga de vehículo activa para registrar operaciones.');
+      return;
+    }
+    if (metodoPago === 'EFECTIVO' && !efectivoValido) {
+      setErrorVenta(
+        `El monto recibido en efectivo (S/ ${Number.isFinite(montoRecibidoParsed) ? montoRecibidoParsed.toFixed(2) : '0.00'}) es menor al total a cobrar (S/ ${totalVenta.toFixed(2)}).`,
+      );
       return;
     }
 
@@ -225,12 +303,8 @@ export const NuevaVenta: React.FC = () => {
         subtotal: l.subtotal,
       }));
 
-      const montoCobrado =
-        metodoPago === 'PENDIENTE'
-          ? 0
-          : metodoPago === 'EFECTIVO'
-          ? totalVenta
-          : totalVenta;
+      const montoCobrado = metodoPago === 'PENDIENTE' ? 0 : totalVenta;
+      const vueltoCalculado = vuelto;
 
       const operacionCreada = await registrarVentaLocal({
         clienteId: clienteActivo.id,
@@ -242,6 +316,7 @@ export const NuevaVenta: React.FC = () => {
       });
 
       // Limpiar formulario y desplegar comprobante digital
+      setVueltoConfirmado(vueltoCalculado);
       setVentaConfirmada(operacionCreada);
       setCarrito({});
       setObservaciones('');
@@ -251,6 +326,39 @@ export const NuevaVenta: React.FC = () => {
     } finally {
       setGuardando(false);
     }
+  };
+
+  const handleCompartirWhatsApp = () => {
+    if (!ventaConfirmada) return;
+    const fechaFormateada = new Date(ventaConfirmada.fecha_operacion).toLocaleString('es-PE', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    });
+    const lineasDetalle = ventaConfirmada.detalles
+      .map(
+        (d) =>
+          `• ${d.cantidad} x ${d.producto_nombre} (S/ ${d.precio_unitario.toFixed(2)}) = S/ ${d.subtotal.toFixed(2)}`,
+      )
+      .join('\n');
+
+    const texto = [
+      '*AGROCONTROL PRO — TICKET DE VENTA*',
+      `Fecha: ${fechaFormateada}`,
+      `Ticket: ${ventaConfirmada.id.substring(0, 8).toUpperCase()}`,
+      `Cliente: ${ventaConfirmada.cliente_nombre || 'Cliente'}`,
+      `Pago: ${ventaConfirmada.metodo_pago || 'EFECTIVO'}`,
+      '--------------------------------',
+      lineasDetalle,
+      '--------------------------------',
+      `*TOTAL: S/ ${ventaConfirmada.total.toFixed(2)}*`,
+      `Cobrado: S/ ${(ventaConfirmada.monto_cobrado || 0).toFixed(2)}`,
+      ...(vueltoConfirmado > 0 ? [`Vuelto: S/ ${vueltoConfirmado.toFixed(2)}`] : []),
+      ...(ventaConfirmada.observaciones ? [`Obs: ${ventaConfirmada.observaciones}`] : []),
+      '¡Gracias por su compra!',
+    ].join('\n');
+
+    const url = `https://wa.me/?text=${encodeURIComponent(texto)}`;
+    window.open(url, '_blank', 'noopener,noreferrer');
   };
 
   // =========================================================================
@@ -319,22 +427,33 @@ export const NuevaVenta: React.FC = () => {
           </div>
 
           {/* Botones de Acción */}
-          <div className="grid grid-cols-2 gap-2 pt-2">
+          <div className="space-y-2 pt-2">
             <button
-              onClick={() => {
-                setVentaConfirmada(null);
-                setClienteSeleccionadoId('');
-              }}
-              className="py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold active:scale-95 transition-all shadow-lg shadow-emerald-950"
+              onClick={handleCompartirWhatsApp}
+              className="w-full py-3 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 rounded-xl text-xs font-black flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg"
             >
-              Nueva Venta
+              <MessageCircle className="w-4 h-4" />
+              <span>Compartir Ticket por WhatsApp</span>
             </button>
-            <button
-              onClick={() => navigate('/movil/sincronizacion')}
-              className="py-3 px-4 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-xs font-bold active:scale-95 transition-all"
-            >
-              Ver en Cola
-            </button>
+
+            <div className="grid grid-cols-2 gap-2">
+              <button
+                onClick={() => {
+                  setVentaConfirmada(null);
+                  setVueltoConfirmado(0);
+                  setClienteSeleccionadoId('');
+                }}
+                className="py-3 px-4 bg-emerald-600 hover:bg-emerald-500 text-white rounded-xl text-xs font-bold active:scale-95 transition-all shadow-lg shadow-emerald-950"
+              >
+                Nueva Venta
+              </button>
+              <button
+                onClick={() => navigate('/movil/sincronizacion')}
+                className="py-3 px-4 bg-slate-700 hover:bg-slate-600 text-slate-200 rounded-xl text-xs font-bold active:scale-95 transition-all"
+              >
+                Ver en Cola
+              </button>
+            </div>
           </div>
         </div>
       </div>
@@ -454,10 +573,18 @@ export const NuevaVenta: React.FC = () => {
                   </div>
 
                   <div className="text-right shrink-0">
-                    <span className="text-sm font-black text-emerald-400">
-                      S/ {item.precio_autorizado.toFixed(2)}
-                    </span>
-                    <p className="text-[9px] text-slate-500">c/unidad base</p>
+                    {item.precio_autorizado !== null ? (
+                      <>
+                        <span className="text-sm font-black text-emerald-400">
+                          S/ {item.precio_autorizado.toFixed(2)}
+                        </span>
+                        <p className="text-[9px] text-slate-500">c/unidad base</p>
+                      </>
+                    ) : (
+                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 block">
+                        {clienteActivo ? 'Sin precio asignado' : 'Elige cliente'}
+                      </span>
+                    )}
                   </div>
                 </div>
 
@@ -484,7 +611,7 @@ export const NuevaVenta: React.FC = () => {
                         </button>
                         <button
                           onClick={() => actualizarCantidad(item, 'cajas', 1)}
-                          disabled={stockRestante < factor}
+                          disabled={stockRestante < factor || item.precio_autorizado === null}
                           className="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-30 text-white flex items-center justify-center font-bold active:scale-90"
                         >
                           <Plus className="w-4 h-4" />
@@ -513,7 +640,7 @@ export const NuevaVenta: React.FC = () => {
                       </button>
                       <button
                         onClick={() => actualizarCantidad(item, 'sueltas', 1)}
-                        disabled={stockRestante <= 0}
+                        disabled={stockRestante <= 0 || item.precio_autorizado === null}
                         className="w-8 h-8 rounded-lg bg-emerald-600 hover:bg-emerald-500 disabled:opacity-30 text-white flex items-center justify-center font-bold active:scale-90"
                       >
                         <Plus className="w-4 h-4" />
@@ -600,6 +727,15 @@ export const NuevaVenta: React.FC = () => {
                   </span>
                 </div>
               )}
+
+              {faltanteEfectivo > 0 && (
+                <div className="flex justify-between items-center pt-2 border-t border-slate-800 text-xs">
+                  <span className="text-rose-300 font-bold">Falta cubrir en efectivo:</span>
+                  <span className="text-rose-400 font-black text-sm">
+                    S/ {faltanteEfectivo.toFixed(2)}
+                  </span>
+                </div>
+              )}
             </div>
           )}
 
@@ -636,7 +772,7 @@ export const NuevaVenta: React.FC = () => {
 
             <button
               onClick={handleConfirmarVenta}
-              disabled={guardando || !clienteActivo}
+              disabled={guardando || !clienteActivo || !efectivoValido}
               className="bg-emerald-600 hover:bg-emerald-500 disabled:opacity-40 text-white font-extrabold px-5 py-3 rounded-xl text-xs flex items-center gap-2 shadow-lg shadow-emerald-950 active:scale-95 transition-all"
             >
               <CheckCircle2 className="w-4 h-4" />
