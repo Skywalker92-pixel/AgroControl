@@ -1,4 +1,5 @@
 import React, { useEffect, useState, useMemo } from 'react';
+import { toast } from 'sonner';
 import {
   Truck,
   Plus,
@@ -468,12 +469,27 @@ export const Distribucion: React.FC = () => {
   // ============================================================================
   const handleAbrirModalLiquidar = async (carga: CargaDistribucion) => {
     try {
-      const c = await distribucionApi.buscarCargaPorId(carga.id);
+      const [c, prep] = await Promise.all([
+        distribucionApi.buscarCargaPorId(carga.id),
+        liquidacionesApi.preparar(carga.id).catch(() => null),
+      ]);
       setCargaALiquidar(c);
 
-      // Precargar los ítems en el formulario comparativo
+      const prepMap = new Map((prep?.items || []).map((it) => [it.producto_id, it]));
+
+      // Precargar ítems usando ventas ya sincronizadas desde la App Móvil (cero doble descuento)
       const itemsForm = (c.carga_detalle || []).map((det) => {
         const cantCargada = Number(det.cantidad_total_base);
+        const sugerido = prepMap.get(det.producto_id);
+        const cantVendida =
+          prep && prep.operaciones_sync_aplicadas > 0 && sugerido
+            ? sugerido.cantidad_vendida_sugerida
+            : cantCargada;
+        const cantRetornada =
+          prep && prep.operaciones_sync_aplicadas > 0 && sugerido
+            ? sugerido.cantidad_retornada_sugerida
+            : 0;
+        const precioUnit = sugerido?.precio_unitario_sugerido ?? 0;
         return {
           producto_id: det.producto_id,
           producto_nombre: det.producto.nombre,
@@ -482,21 +498,29 @@ export const Distribucion: React.FC = () => {
           presentacion_id: det.presentacion_id,
           presentacion_nombre: det.presentacion?.nombre,
           cantidad_cargada: cantCargada,
-          // Por defecto inicializamos con todo vendido (o editable por el operador)
-          cantidad_vendida: cantCargada,
-          cantidad_retornada: 0,
-          diferencia: 0,
+          cantidad_vendida: cantVendida,
+          cantidad_retornada: cantRetornada,
+          diferencia: Number((cantCargada - (cantVendida + cantRetornada)).toFixed(3)),
           justificacion: '',
-          precio_unitario: 0,
-          subtotal: 0,
+          precio_unitario: precioUnit,
+          subtotal: Number((cantVendida * precioUnit).toFixed(2)),
         };
       });
 
       setItemsLiquidacionForm(itemsForm);
-      setTotalCobradoInput('0');
+      setTotalCobradoInput(
+        prep && prep.total_cobrado_sugerido > 0 ? String(prep.total_cobrado_sugerido) : '0',
+      );
       setObsLiquidacionInput('');
       setModalLiquidarOpen(true);
+
+      if (prep && prep.operaciones_sync_aplicadas > 0) {
+        toast.info(
+          `Se precargaron ${prep.operaciones_sync_aplicadas} venta(s) sincronizada(s) desde la App Móvil.`,
+        );
+      }
     } catch (err: any) {
+      toast.error('Error al inicializar la liquidación de la carga seleccionada.');
       setFeedback({
         tipo: 'error',
         texto: 'Error al inicializar la liquidación de la carga seleccionada.',

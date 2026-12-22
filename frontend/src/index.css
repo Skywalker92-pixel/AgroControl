@@ -8,16 +8,17 @@
   }
 }
 
-/* Estilos de impresión para la Orden de Despacho y Acta de Liquidación */
+/* Estilos de impresión para Orden de Despacho, Acta de Liquidación y Reportes */
 @media print {
   body * {
     visibility: hidden;
   }
   #seccion-impresion-orden, #seccion-impresion-orden *,
-  #seccion-impresion-acta, #seccion-impresion-acta * {
+  #seccion-impresion-acta, #seccion-impresion-acta *,
+  #seccion-impresion-reporte, #seccion-impresion-reporte * {
     visibility: visible;
   }
-  #seccion-impresion-orden, #seccion-impresion-acta {
+  #seccion-impresion-orden, #seccion-impresion-acta, #seccion-impresion-reporte {
     position: absolute;
     left: 0;
     top: 0;

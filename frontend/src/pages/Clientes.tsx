@@ -3,16 +3,33 @@ import {
   Users,
   Plus,
   Search,
-  CheckCircle2,
-  AlertCircle,
   X,
   Phone,
   MapPin,
-  Tag,
+  Pencil,
+  Power,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { clientesApi, catalogoApi } from '../api/services';
+import { Pagination } from '../components/Pagination';
 import { Cliente } from '../types';
 import { useAuthStore } from '../store/authStore';
+
+const POR_PAGINA = 15;
+
+function validarDocumentoCliente(tipo: string, numero: string): string | null {
+  const limpio = numero.trim();
+  if (tipo === 'DNI' && !/^\d{8}$/.test(limpio)) {
+    return 'El DNI debe tener exactamente 8 dígitos numéricos.';
+  }
+  if (tipo === 'RUC' && !/^\d{11}$/.test(limpio)) {
+    return 'El RUC debe tener exactamente 11 dígitos numéricos.';
+  }
+  if (tipo === 'CE' && !/^[A-Za-z0-9]{6,12}$/.test(limpio)) {
+    return 'El Carnet de Extranjería (CE) debe tener entre 6 y 12 caracteres alfanuméricos.';
+  }
+  return null;
+}
 
 export const Clientes: React.FC = () => {
   const usuario = useAuthStore((state) => state.usuario);
@@ -20,13 +37,19 @@ export const Clientes: React.FC = () => {
     usuario?.rol === 'ADMINISTRADOR_PROPIETARIO' ||
     usuario?.rol === 'ADMINISTRADOR_SECUNDARIO' ||
     usuario?.rol === 'VENDEDOR';
+  const puedeEditarCliente =
+    usuario?.rol === 'ADMINISTRADOR_PROPIETARIO' ||
+    usuario?.rol === 'ADMINISTRADOR_SECUNDARIO';
 
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [listasPrecio, setListasPrecio] = useState<any[]>([]);
   const [busqueda, setBusqueda] = useState('');
+  const [pagina, setPagina] = useState(1);
   const [isLoading, setIsLoading] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
-  const [modalNuevo, setModalNuevo] = useState(false);
+  const [modalAbierto, setModalAbierto] = useState(false);
+  const [clienteEditando, setClienteEditando] = useState<Cliente | null>(null);
   const [formCliente, setFormCliente] = useState({
     tipo_documento: 'RUC',
     numero_documento: '',
@@ -36,8 +59,6 @@ export const Clientes: React.FC = () => {
     email: '',
     lista_precio_id: '',
   });
-
-  const [feedback, setFeedback] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
 
   const cargarDatos = async () => {
     setIsLoading(true);
@@ -53,6 +74,7 @@ export const Clientes: React.FC = () => {
       }
     } catch (err) {
       console.error('Error al cargar clientes:', err);
+      toast.error('No se pudo cargar el directorio de clientes.');
     } finally {
       setIsLoading(false);
     }
@@ -62,45 +84,99 @@ export const Clientes: React.FC = () => {
     cargarDatos();
   }, []);
 
-  const handleCrearCliente = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setFeedback(null);
+  const abrirModalCrear = () => {
+    setClienteEditando(null);
+    setFormCliente({
+      tipo_documento: 'RUC',
+      numero_documento: '',
+      razon_social: '',
+      direccion: '',
+      telefono: '',
+      email: '',
+      lista_precio_id: listasPrecio[0]?.id || '',
+    });
+    setModalAbierto(true);
+  };
 
+  const abrirModalEditar = (c: Cliente) => {
+    setClienteEditando(c);
+    setFormCliente({
+      tipo_documento: c.tipo_documento,
+      numero_documento: c.numero_documento,
+      razon_social: c.razon_social,
+      direccion: c.direccion || '',
+      telefono: c.telefono || '',
+      email: c.email || '',
+      lista_precio_id: c.lista_precio_id,
+    });
+    setModalAbierto(true);
+  };
+
+  const handleGuardarCliente = async (e: React.FormEvent) => {
+    e.preventDefault();
+    const errorDoc = validarDocumentoCliente(
+      formCliente.tipo_documento,
+      formCliente.numero_documento,
+    );
+    if (errorDoc) {
+      toast.error(errorDoc);
+      return;
+    }
+
+    setIsSubmitting(true);
     try {
-      await clientesApi.crear({
+      const payload = {
         tipo_documento: formCliente.tipo_documento,
         numero_documento: formCliente.numero_documento.trim(),
         razon_social: formCliente.razon_social.trim(),
-        direccion: formCliente.direccion.trim() || undefined,
-        telefono: formCliente.telefono.trim() || undefined,
-        email: formCliente.email.trim() || undefined,
+        direccion: formCliente.direccion.trim() || null,
+        telefono: formCliente.telefono.trim() || null,
+        email: formCliente.email.trim() || null,
         lista_precio_id: formCliente.lista_precio_id,
-      });
+      };
 
-      setFeedback({ tipo: 'ok', texto: 'Cliente registrado exitosamente.' });
-      setModalNuevo(false);
-      setFormCliente({
-        tipo_documento: 'RUC',
-        numero_documento: '',
-        razon_social: '',
-        direccion: '',
-        telefono: '',
-        email: '',
-        lista_precio_id: listasPrecio[0]?.id || '',
-      });
-      cargarDatos();
+      if (clienteEditando) {
+        await clientesApi.actualizar(clienteEditando.id, payload);
+        toast.success('Cliente actualizado exitosamente.');
+      } else {
+        await clientesApi.crear(payload);
+        toast.success('Cliente registrado exitosamente.');
+      }
+
+      setModalAbierto(false);
+      setClienteEditando(null);
+      await cargarDatos();
     } catch (err: any) {
-      setFeedback({
-        tipo: 'error',
-        texto: err.response?.data?.message || 'Error al registrar cliente.',
-      });
+      toast.error(err.response?.data?.message || 'Error al guardar cliente.');
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleAlternarEstado = async (c: Cliente) => {
+    try {
+      await clientesApi.actualizar(c.id, { activo: !c.activo });
+      toast.success(
+        c.activo
+          ? `Cliente "${c.razon_social}" desactivado.`
+          : `Cliente "${c.razon_social}" reactivado.`,
+      );
+      await cargarDatos();
+    } catch (err: any) {
+      toast.error(err.response?.data?.message || 'No se pudo cambiar el estado del cliente.');
     }
   };
 
   const clientesFiltrados = clientes.filter(
     (c) =>
       c.razon_social.toLowerCase().includes(busqueda.toLowerCase()) ||
-      c.numero_documento.toLowerCase().includes(busqueda.toLowerCase()),
+      c.numero_documento.toLowerCase().includes(busqueda.toLowerCase()) ||
+      (c.telefono || '').toLowerCase().includes(busqueda.toLowerCase()),
+  );
+
+  const clientesPaginados = clientesFiltrados.slice(
+    (pagina - 1) * POR_PAGINA,
+    pagina * POR_PAGINA,
   );
 
   return (
@@ -113,16 +189,13 @@ export const Clientes: React.FC = () => {
             Directorio de Clientes
           </h1>
           <p className="text-xs text-slate-500 mt-0.5">
-            Registro y asignación de tipo de cliente / lista de precios (Mayorista o Minorista)
+            Registro, edición y asignación de lista de precios (Mayorista o Minorista)
           </p>
         </div>
 
         {puedeCrearCliente && (
           <button
-            onClick={() => {
-              setModalNuevo(true);
-              setFeedback(null);
-            }}
+            onClick={abrirModalCrear}
             className="px-4 py-2 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs flex items-center gap-2 shadow-sm transition-all"
           >
             <Plus className="w-4 h-4" />
@@ -131,31 +204,17 @@ export const Clientes: React.FC = () => {
         )}
       </div>
 
-      {feedback && (
-        <div
-          className={`p-3.5 rounded-lg text-xs font-semibold flex items-center gap-2 ${
-            feedback.tipo === 'ok'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
-          }`}
-        >
-          {feedback.tipo === 'ok' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          ) : (
-            <AlertCircle className="w-4 h-4 text-rose-600" />
-          )}
-          <span>{feedback.texto}</span>
-        </div>
-      )}
-
       {/* Búsqueda */}
       <div className="bg-white p-3.5 rounded-xl border border-slate-200 shadow-sm flex items-center gap-3">
         <Search className="w-4 h-4 text-slate-400" />
         <input
           type="text"
-          placeholder="Buscar por RUC/DNI o Razón Social..."
+          placeholder="Buscar por RUC/DNI, Razón Social o teléfono..."
           value={busqueda}
-          onChange={(e) => setBusqueda(e.target.value)}
+          onChange={(e) => {
+            setBusqueda(e.target.value);
+            setPagina(1);
+          }}
           className="w-full text-xs text-slate-800 focus:outline-none"
         />
       </div>
@@ -171,24 +230,26 @@ export const Clientes: React.FC = () => {
                 <th className="px-4 py-3">Lista de Precios</th>
                 <th className="px-4 py-3">Contacto</th>
                 <th className="px-4 py-3">Dirección</th>
+                <th className="px-4 py-3 text-center">Estado</th>
+                {puedeEditarCliente && <th className="px-4 py-3 text-right">Acciones</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {isLoading ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan={puedeEditarCliente ? 7 : 6} className="px-4 py-8 text-center text-slate-400">
                     Cargando clientes...
                   </td>
                 </tr>
-              ) : clientesFiltrados.length === 0 ? (
+              ) : clientesPaginados.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="px-4 py-8 text-center text-slate-400">
+                  <td colSpan={puedeEditarCliente ? 7 : 6} className="px-4 py-8 text-center text-slate-400">
                     No se encontraron clientes registrados.
                   </td>
                 </tr>
               ) : (
-                clientesFiltrados.map((c) => (
-                  <tr key={c.id} className="hover:bg-slate-50">
+                clientesPaginados.map((c) => (
+                  <tr key={c.id} className={`hover:bg-slate-50 ${!c.activo ? 'opacity-60' : ''}`}>
                     <td className="px-4 py-3 font-mono font-bold text-slate-900 whitespace-nowrap">
                       <span className="text-[10px] text-slate-400 block font-sans">
                         {c.tipo_documento}
@@ -229,25 +290,78 @@ export const Clientes: React.FC = () => {
                         '-'
                       )}
                     </td>
+                    <td className="px-4 py-3 text-center">
+                      <span
+                        className={`px-2 py-0.5 rounded-full text-[10px] font-bold ${
+                          c.activo
+                            ? 'bg-emerald-100 text-emerald-800'
+                            : 'bg-slate-200 text-slate-600'
+                        }`}
+                      >
+                        {c.activo ? 'ACTIVO' : 'INACTIVO'}
+                      </span>
+                    </td>
+                    {puedeEditarCliente && (
+                      <td className="px-4 py-3 text-right whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1.5">
+                          <button
+                            type="button"
+                            onClick={() => abrirModalEditar(c)}
+                            title="Editar cliente"
+                            className="p-1.5 rounded-lg border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900"
+                          >
+                            <Pencil className="w-3.5 h-3.5" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => handleAlternarEstado(c)}
+                            title={c.activo ? 'Desactivar cliente' : 'Reactivar cliente'}
+                            className={`p-1.5 rounded-lg border ${
+                              c.activo
+                                ? 'border-rose-200 text-rose-600 hover:bg-rose-50'
+                                : 'border-emerald-200 text-emerald-600 hover:bg-emerald-50'
+                            }`}
+                          >
+                            <Power className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </td>
+                    )}
                   </tr>
                 ))
               )}
             </tbody>
           </table>
         </div>
+        <Pagination
+          paginaActual={pagina}
+          totalRegistros={clientesFiltrados.length}
+          porPagina={POR_PAGINA}
+          onCambiarPagina={setPagina}
+        />
       </div>
 
-      {/* MODAL: Nuevo Cliente */}
-      {modalNuevo && (
-        <div className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
+      {/* MODAL: Crear / Editar Cliente */}
+      {modalAbierto && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+        >
           <div className="bg-white rounded-xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden">
             <div className="flex justify-between items-center px-5 py-4 border-b border-slate-100 bg-slate-50">
-              <h3 className="font-bold text-slate-800 text-sm">Registrar Nuevo Cliente</h3>
-              <button onClick={() => setModalNuevo(false)}>
+              <h3 className="font-bold text-slate-800 text-sm">
+                {clienteEditando ? 'Editar Cliente' : 'Registrar Nuevo Cliente'}
+              </h3>
+              <button
+                type="button"
+                aria-label="Cerrar modal"
+                onClick={() => setModalAbierto(false)}
+              >
                 <X className="w-4 h-4 text-slate-400" />
               </button>
             </div>
-            <form onSubmit={handleCrearCliente} className="p-5 space-y-3 text-xs">
+            <form onSubmit={handleGuardarCliente} className="p-5 space-y-3 text-xs">
               <div className="grid grid-cols-3 gap-2">
                 <div>
                   <label className="block text-slate-700 font-semibold mb-1">
@@ -260,8 +374,8 @@ export const Clientes: React.FC = () => {
                     }
                     className="w-full p-2 border border-slate-300 rounded bg-white font-bold"
                   >
-                    <option value="RUC">RUC</option>
-                    <option value="DNI">DNI</option>
+                    <option value="RUC">RUC (11)</option>
+                    <option value="DNI">DNI (8)</option>
                     <option value="CE">CE</option>
                   </select>
                 </div>
@@ -272,7 +386,8 @@ export const Clientes: React.FC = () => {
                   <input
                     type="text"
                     required
-                    placeholder="ej. 20123456789"
+                    maxLength={formCliente.tipo_documento === 'DNI' ? 8 : formCliente.tipo_documento === 'RUC' ? 11 : 12}
+                    placeholder={formCliente.tipo_documento === 'DNI' ? '8 dígitos' : '11 dígitos'}
                     value={formCliente.numero_documento}
                     onChange={(e) =>
                       setFormCliente({ ...formCliente, numero_documento: e.target.value })
@@ -370,16 +485,21 @@ export const Clientes: React.FC = () => {
               <div className="pt-3 border-t border-slate-100 flex justify-end gap-2">
                 <button
                   type="button"
-                  onClick={() => setModalNuevo(false)}
+                  onClick={() => setModalAbierto(false)}
                   className="px-3 py-1.5 border border-slate-300 rounded text-slate-600 hover:bg-slate-50"
                 >
                   Cancelar
                 </button>
                 <button
                   type="submit"
-                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded shadow"
+                  disabled={isSubmitting}
+                  className="px-4 py-1.5 bg-emerald-600 hover:bg-emerald-700 disabled:opacity-50 text-white font-bold rounded shadow"
                 >
-                  Guardar Cliente
+                  {isSubmitting
+                    ? 'Guardando...'
+                    : clienteEditando
+                      ? 'Actualizar Cliente'
+                      : 'Guardar Cliente'}
                 </button>
               </div>
             </form>
