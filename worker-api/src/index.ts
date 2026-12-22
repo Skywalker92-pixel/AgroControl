@@ -5,21 +5,18 @@ import { sql } from 'drizzle-orm';
 import { withDb } from './db/client';
 import { loggerMiddleware } from './middleware/logger';
 import { errorHandler } from './middleware/error-handler';
-import { createAlmacenesRoutes } from './modules/almacenes/almacenes.routes';
-import type { AlmacenesRepository } from './modules/almacenes/almacenes.repository';
-import { createAuditoriaRoutes } from './modules/auditoria/auditoria.routes';
-import type { AuditoriaRepository } from './modules/auditoria/auditoria.repository';
-import { createAuthRoutes } from './modules/auth/auth.routes';
-import type { AuthRepository } from './modules/auth/auth.repository';
-import { createUsuariosRoutes } from './modules/usuarios/usuarios.routes';
-import type { UsuariosRepository } from './modules/usuarios/usuarios.repository';
+import { almacenesRoutes, createAlmacenesRoutes, type AlmacenesStore } from './routes/almacenes';
+import { auditoriaRoutes, createAuditoriaRoutes, type AuditoriaStore } from './routes/auditoria';
+import { authRoutes, createAuthRoutes, type AuthStore } from './routes/auth';
+import { clientesRoutes } from './routes/clientes';
+import { createUsuariosRoutes, usuariosRoutes, type UsuariosStore } from './routes/usuarios';
 import type { AppContext } from './types/env';
 
 export interface AppDependencies {
-  authRepository?: AuthRepository;
-  usuariosRepository?: UsuariosRepository;
-  auditoriaRepository?: AuditoriaRepository;
-  almacenesRepository?: AlmacenesRepository;
+  authStore?: AuthStore;
+  usuariosStore?: UsuariosStore;
+  auditoriaStore?: AuditoriaStore;
+  almacenesStore?: AlmacenesStore;
 }
 
 export function createApp(deps: AppDependencies = {}) {
@@ -58,7 +55,7 @@ export function createApp(deps: AppDependencies = {}) {
       },
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization', 'X-Device-Id', 'X-App-Version'],
-      exposeHeaders: ['X-Request-Id'],
+      exposeHeaders: ['X-Request-Id', 'X-Total-Count', 'X-Page', 'X-Limit'],
       credentials: true,
     });
 
@@ -108,15 +105,24 @@ export function createApp(deps: AppDependencies = {}) {
     }
   });
 
-  // 6. Montaje de verticales (Días 2–4):
-  // Dev 1 (Entregable Día 2): /api/auth, /api/usuarios, /api/auditoria, /api/almacenes
-  app.route('/api/auth', createAuthRoutes(deps.authRepository));
-  app.route('/api/usuarios', createUsuariosRoutes(deps.usuariosRepository));
-  app.route('/api/auditoria', createAuditoriaRoutes(deps.auditoriaRepository));
-  app.route('/api/almacenes', createAlmacenesRoutes(deps.almacenesRepository));
-  // Dev 1 (Día 3–4): /api/configuracion, /api/categorias, /api/productos, /api/listas-precio, /api/precios, /api/stock, /api/inventario, /api/kardex
+  // 6. Montaje de verticales:
+  // Dev 1: /api/auth, /api/usuarios, /api/auditoria, /api/configuracion, /api/almacenes, /api/catalogo, /api/inventario, /api/kardex
+  app.route('/api/auth', deps.authStore ? createAuthRoutes(deps.authStore) : authRoutes);
+  app.route(
+    '/api/usuarios',
+    deps.usuariosStore ? createUsuariosRoutes(deps.usuariosStore) : usuariosRoutes,
+  );
+  app.route(
+    '/api/auditoria',
+    deps.auditoriaStore ? createAuditoriaRoutes(deps.auditoriaStore) : auditoriaRoutes,
+  );
+  app.route(
+    '/api/almacenes',
+    deps.almacenesStore ? createAlmacenesRoutes(deps.almacenesStore) : almacenesRoutes,
+  );
   // Dev 2: /api/sync, /api/dispositivos
   // Dev 3: /api/clientes, /api/despacho, /api/distribucion, /api/reportes
+  app.route('/api/clientes', clientesRoutes);
 
   app.notFound((c) =>
     c.json(

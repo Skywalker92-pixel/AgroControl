@@ -1,4 +1,3 @@
-import { sql, type SQL } from 'drizzle-orm';
 import {
   pgTable,
   uuid,
@@ -11,7 +10,6 @@ import {
   timestamp,
   jsonb,
   primaryKey,
-  unique,
 } from 'drizzle-orm/pg-core';
 
 // 1. categoria
@@ -41,19 +39,15 @@ export const producto = pgTable('producto', {
 });
 
 // 3. presentacion
-export const presentacion = pgTable(
-  'presentacion',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    productoId: uuid('producto_id').notNull().references(() => producto.id),
-    nombre: varchar('nombre', { length: 50 }).notNull(),
-    factor: numeric('factor', { precision: 12, scale: 3 }).notNull(),
-    activo: boolean('activo').notNull().default(true),
-    creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
-    actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [unique('uq_producto_presentacion').on(table.productoId, table.nombre)],
-);
+export const presentacion = pgTable('presentacion', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  productoId: uuid('producto_id').notNull().references(() => producto.id),
+  nombre: varchar('nombre', { length: 50 }).notNull(),
+  factor: numeric('factor', { precision: 12, scale: 3 }).notNull(),
+  activo: boolean('activo').notNull().default(true),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
 
 // 4. usuario
 export const usuario = pgTable('usuario', {
@@ -111,37 +105,29 @@ export const listaPrecio = pgTable('lista_precio', {
 });
 
 // 8. precio_producto
-export const precioProducto = pgTable(
-  'precio_producto',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    listaPrecioId: uuid('lista_precio_id').notNull().references(() => listaPrecio.id),
-    productoId: uuid('producto_id').notNull().references(() => producto.id),
-    precio: numeric('precio', { precision: 14, scale: 4 }).notNull(),
-    creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
-    actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [unique('uq_lista_producto').on(table.listaPrecioId, table.productoId)],
-);
+export const precioProducto = pgTable('precio_producto', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  listaPrecioId: uuid('lista_precio_id').notNull().references(() => listaPrecio.id),
+  productoId: uuid('producto_id').notNull().references(() => producto.id),
+  precio: numeric('precio', { precision: 14, scale: 4 }).notNull(),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
 
 // 9. cliente
-export const cliente = pgTable(
-  'cliente',
-  {
-    id: uuid('id').defaultRandom().primaryKey(),
-    tipoDocumento: varchar('tipo_documento', { length: 10 }).notNull().default('DNI'),
-    numeroDocumento: varchar('numero_documento', { length: 20 }).notNull(),
-    razonSocial: varchar('razon_social', { length: 200 }).notNull(),
-    direccion: varchar('direccion', { length: 250 }),
-    telefono: varchar('telefono', { length: 30 }),
-    email: varchar('email', { length: 100 }),
-    listaPrecioId: uuid('lista_precio_id').notNull().references(() => listaPrecio.id),
-    activo: boolean('activo').notNull().default(true),
-    creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
-    actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
-  },
-  (table) => [unique('uq_cliente_doc').on(table.tipoDocumento, table.numeroDocumento)],
-);
+export const cliente = pgTable('cliente', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  tipoDocumento: varchar('tipo_documento', { length: 10 }).notNull().default('DNI'),
+  numeroDocumento: varchar('numero_documento', { length: 20 }).notNull(),
+  razonSocial: varchar('razon_social', { length: 200 }).notNull(),
+  direccion: varchar('direccion', { length: 250 }),
+  telefono: varchar('telefono', { length: 30 }),
+  email: varchar('email', { length: 100 }),
+  listaPrecioId: uuid('lista_precio_id').notNull().references(() => listaPrecio.id),
+  activo: boolean('activo').notNull().default(true),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+  actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
+});
 
 // 10. stock_saldo
 export const stockSaldo = pgTable(
@@ -151,9 +137,6 @@ export const stockSaldo = pgTable(
     ubicacionId: uuid('ubicacion_id').notNull().references(() => ubicacion.id),
     cantidadFisica: numeric('cantidad_fisica', { precision: 14, scale: 3 }).notNull().default('0'),
     cantidadReservada: numeric('cantidad_reservada', { precision: 14, scale: 3 }).notNull().default('0'),
-    cantidadDisponible: numeric('cantidad_disponible', { precision: 14, scale: 3 }).generatedAlwaysAs(
-      (): SQL => sql`${stockSaldo.cantidadFisica} - ${stockSaldo.cantidadReservada}`,
-    ),
     actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [primaryKey({ columns: [table.productoId, table.ubicacionId] })],

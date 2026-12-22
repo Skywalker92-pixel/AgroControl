@@ -2,16 +2,19 @@ import { z } from 'zod';
 import type { Context } from 'hono';
 import { AppError } from './error-handler';
 
-export const PG_UUID_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const UUID_HEX_REGEX = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
-export function pgUuidSchema(message = 'Identificador UUID inválido.') {
-  return z.string().trim().regex(PG_UUID_REGEX, message);
-}
-
-const uuidSchema = pgUuidSchema();
+/**
+ * Valida formato UUID hexadecimal estándar de PostgreSQL (8-4-4-4-12),
+ * compatible tanto con UUIDs v4 generados por gen_random_uuid() como con los UUIDs del seed.
+ */
+export const uuidCustomSchema = z
+  .string()
+  .trim()
+  .regex(UUID_HEX_REGEX, 'Identificador UUID inválido.');
 
 export function parseUuidParam(value: string | undefined, paramName = 'id'): string {
-  const result = uuidSchema.safeParse(value);
+  const result = uuidCustomSchema.safeParse(value);
   if (!result.success) {
     throw new AppError(400, `El parámetro '${paramName}' debe ser un UUID válido.`, 'INVALID_UUID');
   }
