@@ -8,8 +8,13 @@ import { errorHandler } from './middleware/error-handler';
 import { almacenesRoutes, createAlmacenesRoutes, type AlmacenesStore } from './routes/almacenes';
 import { auditoriaRoutes, createAuditoriaRoutes, type AuditoriaStore } from './routes/auditoria';
 import { authRoutes, createAuthRoutes, type AuthStore } from './routes/auth';
+import { cargasRoutes } from './routes/cargas';
 import { clientesRoutes } from './routes/clientes';
+import { despachoRoutes } from './routes/despacho';
+import { liquidacionesRoutes } from './routes/liquidaciones';
+import { reportesRoutes } from './routes/reportes';
 import { createUsuariosRoutes, usuariosRoutes, type UsuariosStore } from './routes/usuarios';
+import { vehiculosRoutes } from './routes/vehiculos';
 import type { AppContext } from './types/env';
 
 export interface AppDependencies {
@@ -120,9 +125,16 @@ export function createApp(deps: AppDependencies = {}) {
     '/api/almacenes',
     deps.almacenesStore ? createAlmacenesRoutes(deps.almacenesStore) : almacenesRoutes,
   );
+
   // Dev 2: /api/sync, /api/dispositivos
+
   // Dev 3: /api/clientes, /api/despacho, /api/distribucion, /api/reportes
   app.route('/api/clientes', clientesRoutes);
+  app.route('/api/despacho/proformas', despachoRoutes);
+  app.route('/api/distribucion/vehiculos', vehiculosRoutes);
+  app.route('/api/distribucion', cargasRoutes);
+  app.route('/api/distribucion', liquidacionesRoutes);
+  app.route('/api/reportes', reportesRoutes);
 
   app.notFound((c) =>
     c.json(
