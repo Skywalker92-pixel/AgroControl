@@ -1,5 +1,5 @@
 import React from 'react';
-import { Navigate, Outlet } from 'react-router-dom';
+import { Navigate, Outlet, useLocation } from 'react-router-dom';
 import { useAuthStore } from '../store/authStore';
 import { RolUsuario } from '../types';
 
@@ -9,9 +9,13 @@ interface ProtectedRouteProps {
 
 export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) => {
   const { isAuthenticated, usuario } = useAuthStore();
+  const location = useLocation();
 
   if (!isAuthenticated || !usuario) {
-    return <Navigate to="/login" replace />;
+    const loginPath = location.pathname.startsWith('/movil')
+      ? '/movil/login?expired=1'
+      : '/login';
+    return <Navigate to={loginPath} replace />;
   }
 
   if (allowedRoles && !allowedRoles.includes(usuario.rol)) {

@@ -17,6 +17,7 @@ import { inventarioRoutes, stockRoutes } from './routes/inventario';
 import { kardexRoutes } from './routes/kardex';
 import { liquidacionesRoutes } from './routes/liquidaciones';
 import { reportesRoutes } from './routes/reportes';
+import { sincronizacionRoutes } from './routes/sincronizacion';
 import { createUsuariosRoutes, usuariosRoutes, type UsuariosStore } from './routes/usuarios';
 import { vehiculosRoutes } from './routes/vehiculos';
 import type { AppContext } from './types/env';
@@ -137,6 +138,7 @@ export function createApp(deps: AppDependencies = {}) {
   app.route('/api/kardex', kardexRoutes);
 
   // Dev 2: /api/sync, /api/dispositivos
+  app.route('/api/sync', sincronizacionRoutes);
 
   // Dev 3: /api/clientes, /api/despacho, /api/distribucion, /api/reportes
   app.route('/api/clientes', clientesRoutes);

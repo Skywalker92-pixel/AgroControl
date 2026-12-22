@@ -301,3 +301,55 @@ export async function guardarTerminalInfoIndexedDB(dispositivo: DispositivoMovil
   await tx.objectStore('metadata').put(dispositivo, 'device_info');
   await tx.done;
 }
+
+/**
+ * Persiste atómicamente en IndexedDB el remapeo de cliente_local_id -> cliente_id real
+ * junto con la cola de operaciones actualizada tras un Push exitoso.
+ */
+export async function remapearClientesYColaIndexedDB(
+  remaps: Array<{ localId: string; realId: string }>,
+  clientesActualizados: Cliente[],
+  operacionesActualizadas: OperacionSyncLocal[],
+): Promise<void> {
+  const db = await getMobileDB();
+  const tx = db.transaction(['clientes', 'operaciones_pendientes_queue'], 'readwrite');
+  const clientesStore = tx.objectStore('clientes');
+  const colaStore = tx.objectStore('operaciones_pendientes_queue');
+
+  for (const { localId, realId } of remaps) {
+    if (localId && realId && localId !== realId) {
+      await clientesStore.delete(localId);
+    }
+  }
+
+  for (const cli of clientesActualizados) {
+    await clientesStore.put(cli);
+  }
+
+  for (const op of operacionesActualizadas) {
+    await colaStore.put(op);
+  }
+
+  await tx.done;
+}
+
+/**
+ * Limpia completamente los datos locales de agrocontrol_movil_db en IndexedDB
+ * (catálogo, clientes, carga activa, cola y metadata) al cerrar sesión en móvil
+ * para evitar fuga de datos entre vendedores en celulares compartidos.
+ */
+export async function limpiarBaseDatosMovilIndexedDB(): Promise<void> {
+  const db = await getMobileDB();
+  const tx = db.transaction(
+    ['catalogo', 'clientes', 'carga_activa', 'operaciones_pendientes_queue', 'metadata'],
+    'readwrite',
+  );
+  await Promise.all([
+    tx.objectStore('catalogo').clear(),
+    tx.objectStore('clientes').clear(),
+    tx.objectStore('carga_activa').clear(),
+    tx.objectStore('operaciones_pendientes_queue').clear(),
+    tx.objectStore('metadata').clear(),
+    tx.done,
+  ]);
+}
