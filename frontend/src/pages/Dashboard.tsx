@@ -8,7 +8,8 @@ import {
   Warehouse,
   CheckCircle2,
   Clock,
-  Sprout
+  Sprout,
+  FileClock,
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useWarehouseStore } from '../store/warehouseStore';
@@ -42,7 +43,8 @@ export const Dashboard: React.FC = () => {
         const reservado = stock.reduce((acc, s) => acc + s.cantidad_reservada, 0);
         const disponible = stock.reduce((acc, s) => acc + s.cantidad_disponible, 0);
 
-        const pendientes = (proformas.items || []).filter(
+        const listaProformas = Array.isArray(proformas) ? proformas : proformas.items || [];
+        const pendientes = listaProformas.filter(
           (p: any) => p.estado === 'RESERVADO' || p.estado === 'PREPARADO',
         ).length;
 
@@ -54,7 +56,7 @@ export const Dashboard: React.FC = () => {
           proformasPendientes: pendientes,
         });
 
-        setProformasRecientes(proformas.items || []);
+        setProformasRecientes(listaProformas);
       } catch (err) {
         console.error('Error al cargar dashboard:', err);
       } finally {
@@ -70,40 +72,41 @@ export const Dashboard: React.FC = () => {
 
   return (
     <div className="space-y-6 md:space-y-8">
-      {/* Banner de Bienvenida y Almacén Activo */}
-      <div className="relative bg-[#1a3323] rounded-[2rem] md:rounded-[2.5rem] p-6 md:p-10 text-white shadow-[0_20px_40px_rgba(45,71,53,0.15)] flex flex-col md:flex-row justify-between items-start md:items-center gap-6 overflow-hidden min-h-[160px] md:min-h-[180px]">
-        {/* Fondo de hojas */}
-        <div className="absolute inset-0 bg-[url('https://images.unsplash.com/photo-1536882240095-0379873feb4e?q=80&w=1200&auto=format&fit=crop')] bg-cover bg-center opacity-70 mix-blend-overlay"></div>
-        <div className="absolute inset-0 bg-gradient-to-r from-black/80 via-black/40 to-transparent"></div>
-        
-        {/* Curva Orgánica en el borde derecho (simulando el recorte) */}
-        <div className="absolute top-0 right-0 bottom-0 w-[40%] hidden md:block">
-           <svg viewBox="0 0 100 100" preserveAspectRatio="none" className="w-full h-full text-[#e8ede9] fill-current">
-             <path d="M100,0 L100,100 L0,100 C60,80 80,20 20,0 Z"></path>
-           </svg>
+      {/* Banner de Bienvenida y Almacén Activo (100% assets locales sin URLs externas) */}
+      <div className="relative bg-gradient-to-br from-[#163020] via-[#1f472e] to-[#2c6642] rounded-[2rem] md:rounded-[2.5rem] p-6 md:p-10 text-white shadow-[0_20px_40px_rgba(45,71,53,0.15)] flex flex-col md:flex-row justify-between items-start md:items-center gap-6 overflow-hidden min-h-[160px] md:min-h-[180px]">
+        <div className="absolute inset-0 opacity-20 bg-[radial-gradient(circle_at_15%_25%,#a8e0b9_0%,transparent_55%)] pointer-events-none"></div>
+
+        {/* Curva Orgánica en el borde derecho */}
+        <div className="absolute top-0 right-0 bottom-0 w-[35%] hidden md:block pointer-events-none">
+          <svg
+            viewBox="0 0 100 100"
+            preserveAspectRatio="none"
+            className="w-full h-full text-white/10 fill-current"
+          >
+            <path d="M100,0 L100,100 L0,100 C60,80 80,20 20,0 Z"></path>
+          </svg>
         </div>
 
-        {/* Ramita decorativa sobre la curva */}
-        <img 
-          src="https://cdn-icons-png.flaticon.com/512/3233/3233483.png" 
-          alt="Hoja decorativa" 
-          className="absolute right-12 top-1/2 -translate-y-1/2 w-40 h-auto drop-shadow-2xl z-10 rotate-[-15deg] opacity-90 hidden md:block"
-          style={{ filter: 'brightness(0.75) sepia(0.4) hue-rotate(60deg)' }}
-        />
+        <div className="absolute right-14 top-1/2 -translate-y-1/2 w-24 h-24 rounded-full bg-white/10 border border-white/15 items-center justify-center z-0 hidden lg:flex pointer-events-none">
+          <Sprout className="w-12 h-12 text-[#a8e0b9]/80" />
+        </div>
 
-        <div className="relative z-10 max-w-2xl pt-2">
+        <div className="relative z-10 max-w-2xl pt-1">
           <div className="flex items-center gap-2 mb-2 md:mb-3">
             <span className="text-[9px] md:text-[10px] font-bold uppercase tracking-[0.2em] text-[#a8e0b9]">
               Panel Administrativo Central
             </span>
           </div>
-          <h1 className="text-2xl sm:text-3xl md:text-[2.5rem] font-black tracking-tight mb-3 leading-none">
+          <h1 className="text-2xl sm:text-3xl md:text-[2.3rem] font-black tracking-tight mb-3 leading-none">
             Bienvenido, <br className="md:hidden" /> {usuario?.nombre_completo || usuario?.username}
           </h1>
           <p className="text-xs md:text-sm text-white/90 font-medium flex items-center gap-2">
             <Warehouse className="w-4 h-4 text-[#a8e0b9] flex-shrink-0" />
             <span className="truncate">
-              Almacén: <strong className="text-white font-extrabold tracking-wide">{almacenActivo ? `${almacenActivo.nombre} (${almacenActivo.codigo})` : 'Todos'}</strong>
+              Almacén:{' '}
+              <strong className="text-white font-extrabold tracking-wide">
+                {almacenActivo ? `${almacenActivo.nombre} (${almacenActivo.codigo})` : 'Todos'}
+              </strong>
             </span>
           </p>
         </div>
@@ -111,7 +114,7 @@ export const Dashboard: React.FC = () => {
         <div className="relative z-10 flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full md:w-auto">
           <Link
             to="/despacho"
-            className="px-6 py-4 bg-[#21a559] hover:bg-[#1b8c4b] text-white font-bold rounded-full text-[13px] flex items-center justify-center md:justify-start gap-2.5 shadow-[0_8px_20px_rgba(33,165,89,0.4)] transition-all w-full sm:w-auto"
+            className="px-6 py-3.5 bg-[#21a559] hover:bg-[#1b8c4b] text-white font-bold rounded-full text-[13px] flex items-center justify-center gap-2.5 shadow-[0_8px_20px_rgba(33,165,89,0.35)] transition-all w-full sm:w-auto"
           >
             <ClipboardList className="w-4 h-4" />
             Nueva Proforma
@@ -119,102 +122,124 @@ export const Dashboard: React.FC = () => {
           {!esVendedor && (
             <Link
               to="/movimientos"
-              className="px-6 py-4 bg-[#eef3ef] hover:bg-[#dce5df] text-[#2d4735] font-bold rounded-full text-[13px] flex items-center justify-center md:justify-start gap-2.5 shadow-sm transition-all w-full sm:w-auto"
+              className="px-6 py-3.5 bg-[#eef3ef] hover:bg-[#dce5df] text-[#2d4735] font-bold rounded-full text-[13px] flex items-center justify-center gap-2.5 shadow-sm transition-all w-full sm:w-auto"
             >
               <ArrowLeftRight className="w-4 h-4 text-[#529363]" />
-              Traslados
+              Movimientos
             </Link>
           )}
         </div>
       </div>
 
-      {/* Tarjetas de Métricas Clave (Triple Saldo) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 md:gap-5">
-        <div className="bg-white p-6 md:p-7 rounded-[1.5rem] md:rounded-[2rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-[#dce5df]/50 relative overflow-hidden group hover:shadow-[0_15px_50px_rgba(0,0,0,0.06)] transition-shadow">
-          <div className="absolute -bottom-6 -right-6 w-20 md:w-24 h-20 md:h-24 bg-[url('https://cdn-icons-png.flaticon.com/512/3233/3233483.png')] bg-contain bg-no-repeat opacity-5 group-hover:opacity-10 transition-opacity rotate-45" style={{ filter: 'grayscale(100%) sepia(100%) hue-rotate(60deg)' }}></div>
-          <div className="flex items-center gap-3 text-[#7a9382] mb-3 md:mb-4 relative z-10">
-            <div className="w-9 h-9 md:w-10 md:h-10 rounded-[12px] md:rounded-[14px] bg-[#eef3ef] flex items-center justify-center">
-              <Boxes className="w-4 h-4 md:w-5 md:h-5 text-[#3b5e47]" />
+      {/* Tarjetas de Métricas Clave (Triple Saldo + Proformas Pendientes) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+        <div className="bg-white p-6 rounded-[1.5rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-[#dce5df]/60 relative overflow-hidden group hover:shadow-md transition-shadow">
+          <Sprout className="w-16 h-16 text-[#3b5e47]/5 absolute -bottom-3 -right-3 rotate-12 pointer-events-none" />
+          <div className="flex items-center gap-3 text-[#7a9382] mb-3 relative z-10">
+            <div className="w-9 h-9 rounded-[12px] bg-[#eef3ef] flex items-center justify-center">
+              <Boxes className="w-4 h-4 text-[#3b5e47]" />
             </div>
-            <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-[#4a6352] block">
-              Catálogo Registrado
+            <span className="text-[9px] font-black uppercase tracking-widest text-[#4a6352] block">
+              Catálogo Activo
             </span>
           </div>
           <div className="relative z-10 pl-1">
-            <div className="text-3xl md:text-4xl font-black text-[#2d4735] tracking-tight">
+            <div className="text-3xl font-black text-[#2d4735] tracking-tight">
               {isLoading ? '...' : stats.totalProductos}
             </div>
-            <span className="text-[10px] md:text-[11px] text-[#7a9382] font-semibold mt-1 block">
+            <span className="text-[10px] text-[#7a9382] font-semibold mt-1 block">
               Productos con unidad base
             </span>
           </div>
         </div>
 
-        <div className="bg-white p-6 md:p-7 rounded-[1.5rem] md:rounded-[2rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-[#dce5df]/50 relative overflow-hidden group hover:shadow-[0_15px_50px_rgba(0,0,0,0.06)] transition-shadow">
-          <div className="absolute -bottom-6 -right-6 w-20 md:w-24 h-20 md:h-24 bg-[url('https://cdn-icons-png.flaticon.com/512/3233/3233483.png')] bg-contain bg-no-repeat opacity-5 group-hover:opacity-10 transition-opacity rotate-45" style={{ filter: 'grayscale(100%) sepia(100%) hue-rotate(60deg)' }}></div>
-          <div className="flex items-center gap-3 text-[#7a9382] mb-3 md:mb-4 relative z-10">
-            <div className="w-9 h-9 md:w-10 md:h-10 rounded-[12px] md:rounded-[14px] bg-[#eef3ef] flex items-center justify-center">
-              <Layers className="w-4 h-4 md:w-5 md:h-5 text-[#3b5e47]" />
+        <div className="bg-white p-6 rounded-[1.5rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-[#dce5df]/60 relative overflow-hidden group hover:shadow-md transition-shadow">
+          <Sprout className="w-16 h-16 text-[#3b5e47]/5 absolute -bottom-3 -right-3 rotate-12 pointer-events-none" />
+          <div className="flex items-center gap-3 text-[#7a9382] mb-3 relative z-10">
+            <div className="w-9 h-9 rounded-[12px] bg-[#eef3ef] flex items-center justify-center">
+              <Layers className="w-4 h-4 text-[#3b5e47]" />
             </div>
-            <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-[#4a6352] block">
-              Stock Físico Total
+            <span className="text-[9px] font-black uppercase tracking-widest text-[#4a6352] block">
+              Stock Físico
             </span>
           </div>
           <div className="relative z-10 pl-1">
-            <div className="text-3xl md:text-4xl font-black text-[#2d4735] tracking-tight">
+            <div className="text-3xl font-black text-[#2d4735] tracking-tight">
               {isLoading ? '...' : stats.totalFisico.toFixed(2)}
             </div>
-            <span className="text-[10px] md:text-[11px] text-[#7a9382] font-semibold mt-1 block">
+            <span className="text-[10px] text-[#7a9382] font-semibold mt-1 block">
               Existencias en almacén
             </span>
           </div>
         </div>
 
-        <div className="bg-white p-6 md:p-7 rounded-[1.5rem] md:rounded-[2rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-[#dce5df]/50 relative overflow-hidden group hover:shadow-[0_15px_50px_rgba(0,0,0,0.06)] transition-shadow">
-          <div className="absolute -bottom-6 -right-6 w-20 md:w-24 h-20 md:h-24 bg-[url('https://cdn-icons-png.flaticon.com/512/3233/3233483.png')] bg-contain bg-no-repeat opacity-5 group-hover:opacity-10 transition-opacity rotate-45" style={{ filter: 'grayscale(100%) sepia(100%) hue-rotate(60deg)' }}></div>
-          <div className="flex items-center gap-3 text-[#7a9382] mb-3 md:mb-4 relative z-10">
-            <div className="w-9 h-9 md:w-10 md:h-10 rounded-[12px] md:rounded-[14px] bg-[#eef3ef] flex items-center justify-center">
-              <Clock className="w-4 h-4 md:w-5 md:h-5 text-[#3b5e47]" />
+        <div className="bg-white p-6 rounded-[1.5rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-[#dce5df]/60 relative overflow-hidden group hover:shadow-md transition-shadow">
+          <Sprout className="w-16 h-16 text-[#3b5e47]/5 absolute -bottom-3 -right-3 rotate-12 pointer-events-none" />
+          <div className="flex items-center gap-3 text-[#7a9382] mb-3 relative z-10">
+            <div className="w-9 h-9 rounded-[12px] bg-[#eef3ef] flex items-center justify-center">
+              <Clock className="w-4 h-4 text-[#3b5e47]" />
             </div>
-            <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-[#4a6352] block">
+            <span className="text-[9px] font-black uppercase tracking-widest text-[#4a6352] block">
               Stock Reservado
             </span>
           </div>
           <div className="relative z-10 pl-1">
-            <div className="text-3xl md:text-4xl font-black text-[#2d4735] tracking-tight">
+            <div className="text-3xl font-black text-[#2d4735] tracking-tight">
               {isLoading ? '...' : stats.totalReservado.toFixed(2)}
             </div>
-            <span className="text-[10px] md:text-[11px] text-[#7a9382] font-semibold mt-1 block">
+            <span className="text-[10px] text-[#7a9382] font-semibold mt-1 block">
               Comprometido por proformas
             </span>
           </div>
         </div>
 
-        <div className="bg-[#f4f8f5] p-6 md:p-7 rounded-[1.5rem] md:rounded-[2rem] shadow-[0_10px_40px_rgba(0,0,0,0.02)] border border-[#529363]/20 relative overflow-hidden group">
-          <div className="absolute -bottom-6 -right-6 w-20 md:w-24 h-20 md:h-24 bg-[url('https://cdn-icons-png.flaticon.com/512/3233/3233483.png')] bg-contain bg-no-repeat opacity-[0.07] group-hover:opacity-15 transition-opacity rotate-45" style={{ filter: 'sepia(100%) hue-rotate(60deg)' }}></div>
-          <div className="flex items-center gap-3 mb-3 md:mb-4 relative z-10">
-            <div className="w-9 h-9 md:w-10 md:h-10 rounded-[12px] md:rounded-[14px] bg-white flex items-center justify-center shadow-sm">
-              <CheckCircle2 className="w-4 h-4 md:w-5 md:h-5 text-[#529363]" />
+        <div className="bg-[#f4f8f5] p-6 rounded-[1.5rem] shadow-[0_10px_40px_rgba(0,0,0,0.02)] border border-[#529363]/20 relative overflow-hidden group">
+          <Sprout className="w-16 h-16 text-[#529363]/10 absolute -bottom-3 -right-3 rotate-12 pointer-events-none" />
+          <div className="flex items-center gap-3 mb-3 relative z-10">
+            <div className="w-9 h-9 rounded-[12px] bg-white flex items-center justify-center shadow-sm">
+              <CheckCircle2 className="w-4 h-4 text-[#529363]" />
             </div>
-            <span className="text-[9px] md:text-[10px] font-black uppercase tracking-widest text-[#3b5e47] block">
+            <span className="text-[9px] font-black uppercase tracking-widest text-[#3b5e47] block">
               Stock Disponible
             </span>
           </div>
           <div className="relative z-10 pl-1">
-            <div className="text-3xl md:text-4xl font-black text-[#2d4735] tracking-tight">
+            <div className="text-3xl font-black text-[#2d4735] tracking-tight">
               {isLoading ? '...' : stats.totalDisponible.toFixed(2)}
             </div>
-            <span className="text-[10px] md:text-[11px] text-[#529363] font-bold mt-1 block">
+            <span className="text-[10px] text-[#529363] font-bold mt-1 block">
               Libre para venta inmediata
             </span>
           </div>
         </div>
+
+        <Link
+          to="/despacho"
+          className="bg-amber-50/70 hover:bg-amber-50 p-6 rounded-[1.5rem] shadow-[0_10px_40px_rgba(0,0,0,0.02)] border border-amber-200/80 relative overflow-hidden group transition-colors block"
+        >
+          <FileClock className="w-16 h-16 text-amber-600/10 absolute -bottom-3 -right-3 rotate-12 pointer-events-none" />
+          <div className="flex items-center gap-3 mb-3 relative z-10">
+            <div className="w-9 h-9 rounded-[12px] bg-white flex items-center justify-center shadow-sm">
+              <FileClock className="w-4 h-4 text-amber-600" />
+            </div>
+            <span className="text-[9px] font-black uppercase tracking-widest text-amber-900 block">
+              Proformas Pendientes
+            </span>
+          </div>
+          <div className="relative z-10 pl-1">
+            <div className="text-3xl font-black text-amber-950 tracking-tight">
+              {isLoading ? '...' : stats.proformasPendientes}
+            </div>
+            <span className="text-[10px] text-amber-800 font-bold mt-1 block">
+              Por preparar o despachar →
+            </span>
+          </div>
+        </Link>
       </div>
 
       {/* Proformas Recientes */}
       <div className="bg-white rounded-[1.5rem] md:rounded-[2.5rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] overflow-hidden relative p-2 md:p-4 pb-2 border border-[#dce5df]/50">
-        {/* Hojas borrosas en la esquina inferior derecha del módulo */}
-        <div className="absolute -bottom-20 -right-20 w-[400px] h-[400px] bg-[url('https://images.unsplash.com/photo-1597848212624-a19eb35e2651?q=80&w=600&auto=format&fit=crop')] bg-cover opacity-[0.12] blur-[20px] rounded-full z-0 pointer-events-none"></div>
+        <div className="absolute -bottom-20 -right-20 w-80 h-80 bg-gradient-to-tl from-emerald-800/10 to-transparent blur-2xl rounded-full z-0 pointer-events-none"></div>
 
         <div className="relative z-10">
           <div className="px-4 md:px-6 py-4 flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
@@ -249,7 +274,9 @@ export const Dashboard: React.FC = () => {
                     <td colSpan={5} className="px-6 py-12 md:py-16 text-center">
                       <div className="flex flex-col items-center justify-center text-[#98b0a0]">
                         <Sprout className="w-8 h-8 md:w-10 md:h-10 mb-3 opacity-50" />
-                        <span className="font-semibold text-xs md:text-sm">No hay proformas registradas recientemente.</span>
+                        <span className="font-semibold text-xs md:text-sm">
+                          No hay proformas registradas recientemente.
+                        </span>
                       </div>
                     </td>
                   </tr>

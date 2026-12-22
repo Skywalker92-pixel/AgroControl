@@ -5,15 +5,30 @@ import { sql } from 'drizzle-orm';
 import { withDb } from './db/client';
 import { loggerMiddleware } from './middleware/logger';
 import { errorHandler } from './middleware/error-handler';
-import { clientesRoutes } from './routes/clientes';
-import { despachoRoutes } from './routes/despacho';
-import { vehiculosRoutes } from './routes/vehiculos';
+import { almacenesRoutes, createAlmacenesRoutes, type AlmacenesStore } from './routes/almacenes';
+import { auditoriaRoutes, createAuditoriaRoutes, type AuditoriaStore } from './routes/auditoria';
+import { authRoutes, createAuthRoutes, type AuthStore } from './routes/auth';
 import { cargasRoutes } from './routes/cargas';
+import { catalogoRoutes } from './routes/catalogo';
+import { clientesRoutes } from './routes/clientes';
+import { configuracionRoutes } from './routes/configuracion';
+import { despachoRoutes } from './routes/despacho';
+import { inventarioRoutes, stockRoutes } from './routes/inventario';
+import { kardexRoutes } from './routes/kardex';
 import { liquidacionesRoutes } from './routes/liquidaciones';
 import { reportesRoutes } from './routes/reportes';
+import { createUsuariosRoutes, usuariosRoutes, type UsuariosStore } from './routes/usuarios';
+import { vehiculosRoutes } from './routes/vehiculos';
 import type { AppContext } from './types/env';
 
-export function createApp() {
+export interface AppDependencies {
+  authStore?: AuthStore;
+  usuariosStore?: UsuariosStore;
+  auditoriaStore?: AuditoriaStore;
+  almacenesStore?: AlmacenesStore;
+}
+
+export function createApp(deps: AppDependencies = {}) {
   const app = new Hono<AppContext>();
 
   // 1. Cabeceras de seguridad HTTP (Hono 5 parcheado)
@@ -44,11 +59,12 @@ export function createApp() {
 
     const corsHandler = cors({
       origin: (origin) => {
-        if (!origin) return origin;
-        return allowedOrigins.includes(origin) ? origin : '';
+        if (!origin) return null;
+        return allowedOrigins.includes(origin) ? origin : null;
       },
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
       allowHeaders: ['Content-Type', 'Authorization', 'X-Device-Id', 'X-App-Version'],
+      exposeHeaders: ['X-Request-Id', 'X-Total-Count', 'X-Page', 'X-Limit'],
       credentials: true,
     });
 
@@ -100,7 +116,28 @@ export function createApp() {
 
   // 6. Montaje de verticales:
   // Dev 1: /api/auth, /api/usuarios, /api/auditoria, /api/configuracion, /api/almacenes, /api/catalogo, /api/inventario, /api/kardex
+  app.route('/api/auth', deps.authStore ? createAuthRoutes(deps.authStore) : authRoutes);
+  app.route(
+    '/api/usuarios',
+    deps.usuariosStore ? createUsuariosRoutes(deps.usuariosStore) : usuariosRoutes,
+  );
+  app.route(
+    '/api/auditoria',
+    deps.auditoriaStore ? createAuditoriaRoutes(deps.auditoriaStore) : auditoriaRoutes,
+  );
+  app.route(
+    '/api/almacenes',
+    deps.almacenesStore ? createAlmacenesRoutes(deps.almacenesStore) : almacenesRoutes,
+  );
+  app.route('/api/configuracion', configuracionRoutes);
+  app.route('/api/catalogo', catalogoRoutes);
+  app.route('/api', catalogoRoutes);
+  app.route('/api/inventario', inventarioRoutes);
+  app.route('/api/stock', stockRoutes);
+  app.route('/api/kardex', kardexRoutes);
+
   // Dev 2: /api/sync, /api/dispositivos
+
   // Dev 3: /api/clientes, /api/despacho, /api/distribucion, /api/reportes
   app.route('/api/clientes', clientesRoutes);
   app.route('/api/despacho/proformas', despachoRoutes);

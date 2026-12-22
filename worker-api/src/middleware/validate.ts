@@ -13,6 +13,8 @@ export const uuidCustomSchema = z
   .trim()
   .regex(UUID_HEX_REGEX, 'Identificador UUID inválido.');
 
+export const pgUuidSchema = uuidCustomSchema;
+
 export function parseUuidParam(value: string | undefined, paramName = 'id'): string {
   const result = uuidCustomSchema.safeParse(value);
   if (!result.success) {

@@ -2,22 +2,25 @@ import React, { useEffect, useState } from 'react';
 import {
   ArrowLeftRight,
   PlusCircle,
+  MinusCircle,
   Truck,
   Sliders,
   CheckCircle2,
   AlertCircle,
-  Warehouse,
-  ShieldAlert,
+  History,
+  RefreshCw,
 } from 'lucide-react';
 import { useWarehouseStore } from '../store/warehouseStore';
 import { catalogoApi, inventarioApi, stockApi } from '../api/services';
-import { Producto, Ubicacion } from '../types';
+import { Producto } from '../types';
 import { QuantityInput } from '../components/QuantityInput';
 import { ConfirmModal } from '../components/ConfirmModal';
 
 export const Movimientos: React.FC = () => {
   const { almacenActivo, almacenes } = useWarehouseStore();
-  const [tipoOperacion, setTipoOperacion] = useState<'ingreso' | 'traslado' | 'ajuste'>('ingreso');
+  const [tipoOperacion, setTipoOperacion] = useState<'ingreso' | 'salida' | 'traslado' | 'ajuste'>(
+    'ingreso',
+  );
 
   const [productos, setProductos] = useState<Producto[]>([]);
   const [productoId, setProductoId] = useState('');
@@ -30,8 +33,9 @@ export const Movimientos: React.FC = () => {
   const [costoUnitario, setCostoUnitario] = useState<string>('');
   const [motivo, setMotivo] = useState<string>('');
   const [documentoTipo, setDocumentoTipo] = useState<string>('FACTURA_COMPRA');
+  const [documentoTipoSalida, setDocumentoTipoSalida] = useState<string>('SALIDA_MANUAL');
 
-  // Para Traslados
+  // Para Traslados y Salidas
   const [origenId, setOrigenId] = useState<string>('');
   const [destinoId, setDestinoId] = useState<string>('');
   const [disponibleOrigen, setDisponibleOrigen] = useState<number | undefined>();
@@ -39,13 +43,30 @@ export const Movimientos: React.FC = () => {
   // Para Ajustes
   const [diferenciaBase, setDiferenciaBase] = useState<number>(0);
 
+  // Historial de Traslados
+  const [trasladosRecientes, setTrasladosRecientes] = useState<any[]>([]);
+  const [isLoadingTraslados, setIsLoadingTraslados] = useState(false);
+
   // Estados de control
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [feedback, setFeedback] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
 
+  const cargarHistorialTraslados = async () => {
+    setIsLoadingTraslados(true);
+    try {
+      const res = await inventarioApi.listarTraslados({ limit: 15 });
+      setTrasladosRecientes(res?.items || []);
+    } catch (err) {
+      console.error('Error al cargar historial de traslados:', err);
+    } finally {
+      setIsLoadingTraslados(false);
+    }
+  };
+
   useEffect(() => {
     catalogoApi.listarProductos().then(setProductos).catch(console.error);
+    cargarHistorialTraslados();
     if (almacenActivo) {
       setOrigenId(almacenActivo.id);
     }
@@ -59,23 +80,26 @@ export const Movimientos: React.FC = () => {
     setUnidadesSueltas(0);
   }, [productoId, productos]);
 
-  // Consultar disponibilidad en origen para traslados
-  useEffect(() => {
-    if (productoId && origenId) {
-      stockApi.consultar(origenId, productoId).then((data) => {
-        if (data.length > 0) {
-          setDisponibleOrigen(data[0].cantidad_disponible);
-        } else {
-          setDisponibleOrigen(0);
-        }
-      }).catch(() => setDisponibleOrigen(0));
+  const consultarDisponibilidadActual = (ubicId: string, prodId: string) => {
+    if (prodId && ubicId) {
+      stockApi
+        .consultar(ubicId, prodId)
+        .then((data) => {
+          setDisponibleOrigen(data.length > 0 ? data[0].cantidad_disponible : 0);
+        })
+        .catch(() => setDisponibleOrigen(0));
     } else {
       setDisponibleOrigen(undefined);
     }
+  };
+
+  useEffect(() => {
+    consultarDisponibilidadActual(origenId, productoId);
   }, [productoId, origenId]);
 
-  const factor = selectedProducto?.presentacion?.find((p) => p.id === selectedPresentacionId)?.factor || 1;
-  const totalBase = (cantidadPresentacion * Number(factor)) + unidadesSueltas;
+  const factor =
+    selectedProducto?.presentacion?.find((p) => p.id === selectedPresentacionId)?.factor || 1;
+  const totalBase = Number((cantidadPresentacion * Number(factor) + unidadesSueltas).toFixed(3));
 
   const handleAbrirConfirmacion = (e: React.FormEvent) => {
     e.preventDefault();
@@ -86,9 +110,41 @@ export const Movimientos: React.FC = () => {
       return;
     }
 
-    if (tipoOperacion === 'traslado') {
+    if (!origenId) {
+      setFeedback({ tipo: 'error', texto: 'Seleccione un almacén válido.' });
+      return;
+    }
+
+    if (tipoOperacion === 'ingreso') {
+      if (totalBase <= 0) {
+        setFeedback({ tipo: 'error', texto: 'La cantidad a ingresar debe ser mayor a cero.' });
+        return;
+      }
+    } else if (tipoOperacion === 'salida') {
+      if (totalBase <= 0) {
+        setFeedback({ tipo: 'error', texto: 'La cantidad a retirar debe ser mayor a cero.' });
+        return;
+      }
+      if (!motivo || motivo.trim().length < 3) {
+        setFeedback({
+          tipo: 'error',
+          texto: 'El motivo de la salida es obligatorio (mínimo 3 caracteres).',
+        });
+        return;
+      }
+      if (disponibleOrigen !== undefined && totalBase > disponibleOrigen) {
+        setFeedback({
+          tipo: 'error',
+          texto: `Stock insuficiente en almacén. Disponible: ${disponibleOrigen}.`,
+        });
+        return;
+      }
+    } else if (tipoOperacion === 'traslado') {
       if (origenId === destinoId) {
-        setFeedback({ tipo: 'error', texto: 'El almacén de origen y destino no pueden ser el mismo.' });
+        setFeedback({
+          tipo: 'error',
+          texto: 'El almacén de origen y destino no pueden ser el mismo.',
+        });
         return;
       }
       if (!destinoId) {
@@ -100,16 +156,17 @@ export const Movimientos: React.FC = () => {
         return;
       }
       if (!motivo || motivo.trim().length < 3) {
-        setFeedback({ tipo: 'error', texto: 'El motivo del traslado es obligatorio (mínimo 3 caracteres).' });
+        setFeedback({
+          tipo: 'error',
+          texto: 'El motivo del traslado es obligatorio (mínimo 3 caracteres).',
+        });
         return;
       }
       if (disponibleOrigen !== undefined && totalBase > disponibleOrigen) {
-        setFeedback({ tipo: 'error', texto: `Stock insuficiente en origen. Disponible: ${disponibleOrigen}.` });
-        return;
-      }
-    } else if (tipoOperacion === 'ingreso') {
-      if (totalBase <= 0) {
-        setFeedback({ tipo: 'error', texto: 'La cantidad a ingresar debe ser mayor a cero.' });
+        setFeedback({
+          tipo: 'error',
+          texto: `Stock insuficiente en origen. Disponible: ${disponibleOrigen}.`,
+        });
         return;
       }
     } else if (tipoOperacion === 'ajuste') {
@@ -118,7 +175,10 @@ export const Movimientos: React.FC = () => {
         return;
       }
       if (!motivo || motivo.trim().length < 3) {
-        setFeedback({ tipo: 'error', texto: 'El motivo del ajuste físico es estrictamente obligatorio.' });
+        setFeedback({
+          tipo: 'error',
+          texto: 'El motivo del ajuste físico es estrictamente obligatorio.',
+        });
         return;
       }
     }
@@ -134,15 +194,27 @@ export const Movimientos: React.FC = () => {
       if (tipoOperacion === 'ingreso') {
         const res = await inventarioApi.ingreso({
           producto_id: productoId,
-          ubicacion_id: origenId || almacenActivo?.id,
+          ubicacion_id: origenId,
           cantidad_base: totalBase,
           costo_unitario: costoUnitario ? parseFloat(costoUnitario) : undefined,
           documento_tipo: documentoTipo,
-          motivo: motivo || undefined,
+          motivo: motivo.trim() || undefined,
         });
         setFeedback({
           tipo: 'ok',
           texto: `Ingreso registrado. Nuevo saldo físico: ${res.saldo?.cantidad_fisica} unidades base.`,
+        });
+      } else if (tipoOperacion === 'salida') {
+        const res = await inventarioApi.salida({
+          producto_id: productoId,
+          ubicacion_id: origenId,
+          cantidad_base: totalBase,
+          documento_tipo: documentoTipoSalida,
+          motivo: motivo.trim(),
+        });
+        setFeedback({
+          tipo: 'ok',
+          texto: `Salida registrada. Nuevo saldo físico: ${res.saldo?.cantidad_fisica} unidades base.`,
         });
       } else if (tipoOperacion === 'traslado') {
         const res = await inventarioApi.traslado({
@@ -154,12 +226,13 @@ export const Movimientos: React.FC = () => {
         });
         setFeedback({
           tipo: 'ok',
-          texto: `Traslado ejecutado con delta cero. Origen: ${res.origen?.cantidad_fisica} | Destino: ${res.destino?.cantidad_fisica}.`,
+          texto: `Traslado ejecutado (Delta Cero). Origen: ${res.origen?.cantidad_fisica} | Destino: ${res.destino?.cantidad_fisica}.`,
         });
+        cargarHistorialTraslados();
       } else if (tipoOperacion === 'ajuste') {
         const res = await inventarioApi.ajuste({
           producto_id: productoId,
-          ubicacion_id: origenId || almacenActivo?.id,
+          ubicacion_id: origenId,
           diferencia_base: diferenciaBase,
           motivo: motivo.trim(),
         });
@@ -169,7 +242,7 @@ export const Movimientos: React.FC = () => {
         });
       }
 
-      // Limpiar formulario
+      consultarDisponibilidadActual(origenId, productoId);
       setCantidadPresentacion(0);
       setUnidadesSueltas(0);
       setDiferenciaBase(0);
@@ -188,8 +261,22 @@ export const Movimientos: React.FC = () => {
     }
   };
 
+  const formatearFecha = (fechaStr: string) => {
+    try {
+      return new Date(fechaStr).toLocaleDateString('es-PE', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+    } catch {
+      return fechaStr;
+    }
+  };
+
   return (
-    <div className="space-y-6 max-w-4xl mx-auto">
+    <div className="space-y-6 max-w-5xl mx-auto">
       {/* Cabecera */}
       <div>
         <h1 className="text-xl font-black text-slate-900 flex items-center gap-2">
@@ -197,7 +284,7 @@ export const Movimientos: React.FC = () => {
           Movimientos de Inventario Físico
         </h1>
         <p className="text-xs text-slate-500 mt-0.5">
-          Operaciones atómicas con bloqueo pesimista y actualización inmediata del Kárdex
+          Ingresos, salidas, traslados con costo real y ajustes con bloqueo pesimista FOR UPDATE
         </p>
       </div>
 
@@ -218,8 +305,8 @@ export const Movimientos: React.FC = () => {
         </div>
       )}
 
-      {/* Selector de Tipo de Movimiento */}
-      <div className="grid grid-cols-3 gap-3">
+      {/* Selector de 4 Tipos de Movimiento */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <button
           type="button"
           onClick={() => {
@@ -237,7 +324,28 @@ export const Movimientos: React.FC = () => {
             Ingreso (Compra)
           </div>
           <span className="text-[11px] text-slate-500">
-            Aumenta existencias físicas con o sin factura
+            Aumenta existencias con costo de recepción
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setTipoOperacion('salida');
+            setFeedback(null);
+          }}
+          className={`p-4 rounded-xl border text-left flex flex-col gap-1 transition-all ${
+            tipoOperacion === 'salida'
+              ? 'border-rose-500 bg-rose-50/50 shadow-sm text-rose-950 ring-1 ring-rose-500'
+              : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+          }`}
+        >
+          <div className="flex items-center gap-2 font-bold text-sm">
+            <MinusCircle className="w-4 h-4 text-rose-600" />
+            Salida de Almacén
+          </div>
+          <span className="text-[11px] text-slate-500">
+            Retiro por merma, baja o consumo interno
           </span>
         </button>
 
@@ -258,7 +366,7 @@ export const Movimientos: React.FC = () => {
             Traslado Físico
           </div>
           <span className="text-[11px] text-slate-500">
-            Mueve stock entre almacenes con delta global cero
+            Entre almacenes transfiriendo costo real
           </span>
         </button>
 
@@ -279,7 +387,7 @@ export const Movimientos: React.FC = () => {
             Ajuste de Inventario
           </div>
           <span className="text-[11px] text-slate-500">
-            Corrección por conteo físico con motivo obligatorio
+            Corrección por conteo físico auditado
           </span>
         </button>
       </div>
@@ -329,7 +437,7 @@ export const Movimientos: React.FC = () => {
                 </select>
                 {disponibleOrigen !== undefined && (
                   <span className="text-[11px] text-slate-500 mt-1 block">
-                    Stock disponible en este almacén:{' '}
+                    Stock disponible en origen:{' '}
                     <strong className="text-slate-800 font-mono">
                       {disponibleOrigen} {selectedProducto?.unidad_base || 'unidades'}
                     </strong>
@@ -369,12 +477,22 @@ export const Movimientos: React.FC = () => {
                 onChange={(e) => setOrigenId(e.target.value)}
                 className="w-full p-2.5 text-xs border border-slate-300 rounded-lg bg-white"
               >
+                <option value="">Seleccione almacén...</option>
                 {almacenes.map((a) => (
                   <option key={a.id} value={a.id}>
                     [{a.codigo}] {a.nombre}
                   </option>
                 ))}
               </select>
+              {(tipoOperacion === 'salida' || tipoOperacion === 'ajuste') &&
+                disponibleOrigen !== undefined && (
+                  <span className="text-[11px] text-slate-500 mt-1 block">
+                    Stock disponible actual:{' '}
+                    <strong className="text-slate-800 font-mono">
+                      {disponibleOrigen} {selectedProducto?.unidad_base || 'unidades'}
+                    </strong>
+                  </span>
+                )}
             </div>
           )}
 
@@ -389,7 +507,11 @@ export const Movimientos: React.FC = () => {
               unidadesSueltas={unidadesSueltas}
               onChangeUnidadesSueltas={setUnidadesSueltas}
               unidadBase={selectedProducto?.unidad_base || 'unidad'}
-              stockDisponible={tipoOperacion === 'traslado' ? disponibleOrigen : undefined}
+              stockDisponible={
+                tipoOperacion === 'traslado' || tipoOperacion === 'salida'
+                  ? disponibleOrigen
+                  : undefined
+              }
             />
           )}
 
@@ -456,7 +578,24 @@ export const Movimientos: React.FC = () => {
               </>
             )}
 
-            <div className={tipoOperacion === 'ingreso' ? 'col-span-2' : 'col-span-2'}>
+            {tipoOperacion === 'salida' && (
+              <div className="md:col-span-2">
+                <label className="block text-xs font-semibold text-slate-700 mb-1">
+                  Tipo de Documento / Concepto de Salida
+                </label>
+                <select
+                  value={documentoTipoSalida}
+                  onChange={(e) => setDocumentoTipoSalida(e.target.value)}
+                  className="w-full p-2 text-xs border border-slate-300 rounded-lg bg-white"
+                >
+                  <option value="SALIDA_MANUAL">Salida Manual Autorizada</option>
+                  <option value="MERMA_VENCIMIENTO">Baja por Merma / Vencimiento / Rotura</option>
+                  <option value="CONSUMO_INTERNO">Uso o Consumo Interno</option>
+                </select>
+              </div>
+            )}
+
+            <div className="md:col-span-2">
               <label className="block text-xs font-semibold text-slate-700 mb-1">
                 Motivo / Justificación {tipoOperacion !== 'ingreso' ? '*' : '(Opcional)'}
               </label>
@@ -466,9 +605,11 @@ export const Movimientos: React.FC = () => {
                 placeholder={
                   tipoOperacion === 'traslado'
                     ? 'ej. Reabastecimiento por falta de espacio en almacén principal'
+                    : tipoOperacion === 'salida'
+                    ? 'ej. Baja de 2 botellas dañadas en descarga o retiro autorizado'
                     : tipoOperacion === 'ajuste'
-                    ? 'ej. Ajuste físico por rotura de saco o merma por humedad'
-                    : 'ej. Recepción de compra a Molinos & Cía'
+                    ? 'ej. Ajuste físico por conteo semanal'
+                    : 'ej. Recepción de compra a proveedor'
                 }
                 value={motivo}
                 onChange={(e) => setMotivo(e.target.value)}
@@ -480,12 +621,91 @@ export const Movimientos: React.FC = () => {
           <div className="pt-4 border-t border-slate-100 flex justify-end">
             <button
               type="submit"
-              className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow-md shadow-emerald-900/20 transition-all flex items-center gap-2"
+              disabled={isSubmitting}
+              className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow-md shadow-emerald-900/20 transition-all flex items-center gap-2 disabled:opacity-50"
             >
               <span>Continuar y Confirmar Operación</span>
             </button>
           </div>
         </form>
+      </div>
+
+      {/* Historial Reciente de Traslados Físicos */}
+      <div className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+        <div className="px-5 py-4 border-b border-slate-100 flex justify-between items-center">
+          <div className="flex items-center gap-2">
+            <History className="w-4 h-4 text-indigo-600" />
+            <h2 className="text-sm font-bold text-slate-900">
+              Historial de Traslados entre Almacenes
+            </h2>
+          </div>
+          <button
+            type="button"
+            onClick={cargarHistorialTraslados}
+            disabled={isLoadingTraslados}
+            className="text-xs font-semibold text-slate-600 hover:text-slate-900 inline-flex items-center gap-1 px-2.5 py-1 rounded border border-slate-200 hover:bg-slate-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoadingTraslados ? 'animate-spin' : ''}`} />
+            Actualizar
+          </button>
+        </div>
+
+        <div className="overflow-x-auto">
+          <table className="w-full text-left text-xs">
+            <thead className="bg-slate-50 text-slate-600 font-bold uppercase tracking-wider text-[10px]">
+              <tr>
+                <th className="px-4 py-3">Fecha</th>
+                <th className="px-4 py-3">Producto</th>
+                <th className="px-4 py-3">Origen → Destino</th>
+                <th className="px-4 py-3 text-right">Cantidad</th>
+                <th className="px-4 py-3">Motivo</th>
+                <th className="px-4 py-3">Usuario</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100 text-slate-700">
+              {isLoadingTraslados ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
+                    Cargando historial de traslados...
+                  </td>
+                </tr>
+              ) : trasladosRecientes.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
+                    Aún no se han registrado traslados entre almacenes.
+                  </td>
+                </tr>
+              ) : (
+                trasladosRecientes.map((t) => (
+                  <tr key={t.id} className="hover:bg-slate-50">
+                    <td className="px-4 py-3 whitespace-nowrap font-mono text-[11px] text-slate-500">
+                      {formatearFecha(t.fecha_operacion)}
+                    </td>
+                    <td className="px-4 py-3 font-semibold text-slate-900">
+                      [{t.producto?.codigo_interno}] {t.producto?.nombre}
+                    </td>
+                    <td className="px-4 py-3">
+                      <span className="font-medium text-slate-700">{t.origen?.nombre || '-'}</span>
+                      <span className="mx-1.5 text-indigo-600 font-bold">→</span>
+                      <span className="font-medium text-indigo-700">
+                        {t.destino?.nombre || '-'}
+                      </span>
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono font-bold text-indigo-700">
+                      {Number(t.cantidad_base).toFixed(3)} {t.producto?.unidad_base}
+                    </td>
+                    <td className="px-4 py-3 text-slate-600 max-w-xs truncate" title={t.motivo}>
+                      {t.motivo || '-'}
+                    </td>
+                    <td className="px-4 py-3 text-[11px] text-slate-500">
+                      {t.usuario?.nombre_completo || t.usuario?.username || '-'}
+                    </td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       {/* Modal de Confirmación Explícita */}
@@ -497,6 +717,8 @@ export const Movimientos: React.FC = () => {
         title={
           tipoOperacion === 'ingreso'
             ? 'Confirmar Ingreso de Mercadería'
+            : tipoOperacion === 'salida'
+            ? 'Confirmar Salida de Almacén'
             : tipoOperacion === 'traslado'
             ? 'Confirmar Traslado Físico entre Almacenes'
             : 'Confirmar Ajuste Físico de Inventario'
@@ -504,8 +726,10 @@ export const Movimientos: React.FC = () => {
         message={
           tipoOperacion === 'ingreso'
             ? `Se registrará el ingreso de ${totalBase} ${selectedProducto?.unidad_base}(s) de '${selectedProducto?.nombre}' en el almacén seleccionado.`
+            : tipoOperacion === 'salida'
+            ? `Se descontarán ${totalBase} ${selectedProducto?.unidad_base}(s) de '${selectedProducto?.nombre}'. Motivo: "${motivo}".`
             : tipoOperacion === 'traslado'
-            ? `Se trasladarán ${totalBase} ${selectedProducto?.unidad_base}(s) de '${selectedProducto?.nombre}' desde el almacén origen al almacén destino. El stock consolidado no sufrirá cambio alguno (Delta Cero).`
+            ? `Se trasladarán ${totalBase} ${selectedProducto?.unidad_base}(s) de '${selectedProducto?.nombre}' transfiriendo su costo promedio real al almacén destino (Delta Global Cero).`
             : `Se aplicará una corrección de ${diferenciaBase} ${selectedProducto?.unidad_base}(s) al stock físico de '${selectedProducto?.nombre}'. Motivo: "${motivo}".`
         }
         confirmText="Sí, Ejecutar y Guardar"

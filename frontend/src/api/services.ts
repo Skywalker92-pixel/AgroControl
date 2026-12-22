@@ -64,14 +64,18 @@ export const catalogoApi = {
     const { data } = await apiClient.get<Categoria[]>('/categorias');
     return data;
   },
-  listarProductos: async (categoriaId?: string): Promise<Producto[]> => {
+  listarProductos: async (categoriaId?: string, soloActivos: boolean = true): Promise<Producto[]> => {
     const { data } = await apiClient.get<Producto[]>('/productos', {
-      params: { categoriaId, soloActivos: true },
+      params: { categoriaId, soloActivos },
     });
     return data;
   },
   crearProducto: async (datos: any): Promise<Producto> => {
     const { data } = await apiClient.post<Producto>('/productos', datos);
+    return data;
+  },
+  actualizarProducto: async (id: string, datos: any): Promise<Producto> => {
+    const { data } = await apiClient.put<Producto>(`/productos/${id}`, datos);
     return data;
   },
   crearPresentacion: async (
