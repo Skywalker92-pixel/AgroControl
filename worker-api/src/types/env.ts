@@ -22,6 +22,7 @@ export interface EnvBindings {
   CORS_ORIGINS?: string;
   NODE_ENV?: string;
   DISPATCH_STOCK_DEDUCT_EVENT?: string;
+  LOGIN_RATE_LIMIT_MAX?: string;
   HYPERDRIVE?: Hyperdrive;
   AGRO_KV?: KVNamespace;
   BACKUPS_R2?: R2Bucket;

@@ -43,6 +43,14 @@ export interface Presentacion {
   activo: boolean;
 }
 
+export interface PrecioAsignadoProducto {
+  id: string;
+  lista_precio_id: string;
+  lista_codigo: string;
+  lista_nombre: string;
+  precio: number;
+}
+
 export interface Producto {
   id: string;
   codigo_interno: string;
@@ -51,8 +59,10 @@ export interface Producto {
   descripcion?: string | null;
   unidad_base: string;
   categoria_id: string;
+  stock_minimo?: number;
   categoria?: Categoria;
   presentacion?: Presentacion[];
+  precios?: PrecioAsignadoProducto[];
   activo: boolean;
 }
 
