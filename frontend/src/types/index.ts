@@ -121,6 +121,8 @@ export interface MovimientoKardex {
   fecha_operacion: string;
   tipo: string;
   cantidad_base: number;
+  saldo_previo?: number;
+  saldo_posterior?: number;
   costo_unitario?: number | null;
   documento_tipo?: string | null;
   documento_id?: string | null;
@@ -971,6 +973,66 @@ export interface RespuestaResolverOperacion {
   mensaje: string;
   operacion: OperacionObservadaItem;
 }
+
+// ==============================================================================
+// AUDITORÍA GENERAL DEL SISTEMA Y CONFIGURACIÓN DE EMPRESA (DEV 1)
+// ==============================================================================
+
+export type AccionAuditoriaSistema =
+  | 'INSERT'
+  | 'UPDATE'
+  | 'DELETE'
+  | 'ANULACION'
+  | 'AJUSTE'
+  | 'LOGIN'
+  | 'LOGOUT'
+  | 'CAMBIO_PASSWORD'
+  | 'RESET_PASSWORD'
+  | 'RESOLUCION';
+
+export interface AuditoriaSistemaItem {
+  id: string;
+  entidad: string;
+  registro_id: string;
+  accion: AccionAuditoriaSistema;
+  valor_anterior: Record<string, unknown> | null;
+  valor_nuevo: Record<string, unknown> | null;
+  usuario_id: string | null;
+  dispositivo_id: string | null;
+  ip_origen: string | null;
+  fecha: string;
+  usuario: {
+    id: string;
+    username: string;
+    nombre_completo: string;
+    rol: RolUsuario;
+  } | null;
+}
+
+export interface RespuestaAuditoriaSistema {
+  total: number;
+  page: number;
+  limit: number;
+  total_pages: number;
+  items: AuditoriaSistemaItem[];
+}
+
+export interface ConfiguracionEmpresa {
+  id: number;
+  ruc: string;
+  razon_social: string;
+  nombre_comercial: string | null;
+  direccion: string | null;
+  telefono: string | null;
+  email: string | null;
+  logo_url?: string | null;
+  moneda_simbolo: string;
+  moneda_codigo: string;
+  igv_porcentaje: number;
+  actualizado_por: string | null;
+  actualizado_en: string;
+}
+
 
 
 

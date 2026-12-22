@@ -30,6 +30,8 @@ import {
   OperacionObservadaItem,
   ResolverOperacionObservadaPayload,
   RespuestaResolverOperacion,
+  RespuestaAuditoriaSistema,
+  ConfiguracionEmpresa,
 } from '../types';
 
 export const authApi = {
@@ -505,6 +507,34 @@ export const almacenesApi = {
     return data;
   },
 };
+
+export const auditoriaApi = {
+  consultar: async (
+    params?: Record<string, string | number | undefined>,
+  ): Promise<RespuestaAuditoriaSistema> => {
+    const { data } = await apiClient.get<RespuestaAuditoriaSistema>('/auditoria', {
+      params,
+    });
+    return data;
+  },
+};
+
+export const configuracionApi = {
+  obtenerEmpresa: async (): Promise<ConfiguracionEmpresa> => {
+    const { data } = await apiClient.get<ConfiguracionEmpresa>('/configuracion/empresa');
+    return data;
+  },
+  actualizarEmpresa: async (
+    datos: Partial<ConfiguracionEmpresa>,
+  ): Promise<ConfiguracionEmpresa> => {
+    const { data } = await apiClient.put<ConfiguracionEmpresa>(
+      '/configuracion/empresa',
+      datos,
+    );
+    return data;
+  },
+};
+
 
 
 
