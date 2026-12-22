@@ -27,6 +27,8 @@ import {
 import { QuantityInput } from '../components/QuantityInput';
 import { ConfirmModal } from '../components/ConfirmModal';
 import { OrdenDespachoModal } from '../components/OrdenDespachoModal';
+import { Pagination } from '../components/Pagination';
+import { toast } from 'sonner';
 
 export const Despacho: React.FC = () => {
   const { usuario } = useAuthStore();
@@ -40,6 +42,20 @@ export const Despacho: React.FC = () => {
   // Filtros
   const [filtroEstado, setFiltroEstado] = useState<string>('');
   const [busqueda, setBusqueda] = useState<string>('');
+  const [pagina, setPagina] = useState<number>(1);
+  const POR_PAGINA = 15;
+
+  // Modal de anulación formal de proforma despachada (RF-068)
+  const [modalAnularDespachada, setModalAnularDespachada] = useState<{
+    isOpen: boolean;
+    proforma: Proforma | null;
+    motivo: string;
+    isSubmitting: boolean;
+  }>({ isOpen: false, proforma: null, motivo: '', isSubmitting: false });
+
+  const puedeAnularDespachada =
+    usuario?.rol === 'ADMINISTRADOR_PROPIETARIO' ||
+    usuario?.rol === 'ADMINISTRADOR_SECUNDARIO';
 
   // Modales
   const [modalNuevaProforma, setModalNuevaProforma] = useState(false);
@@ -377,7 +393,10 @@ export const Despacho: React.FC = () => {
             type="text"
             placeholder="Buscar por número o cliente..."
             value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
+            onChange={(e) => {
+              setBusqueda(e.target.value);
+              setPagina(1);
+            }}
             className="w-full pl-9 pr-3 py-2 text-xs border border-slate-300 rounded-lg focus:outline-none"
           />
         </div>
@@ -405,14 +424,33 @@ export const Despacho: React.FC = () => {
                     Cargando pedidos...
                   </td>
                 </tr>
-              ) : proformas.length === 0 ? (
+              ) : proformas.filter((p) => {
+                  const q = busqueda.trim().toLowerCase();
+                  if (!q) return true;
+                  return (
+                    p.numero.toLowerCase().includes(q) ||
+                    (p.cliente?.razon_social || '').toLowerCase().includes(q) ||
+                    (p.cliente?.numero_documento || '').toLowerCase().includes(q)
+                  );
+                }).length === 0 ? (
                 <tr>
                   <td colSpan={7} className="px-4 py-8 text-center text-slate-400">
                     No se encontraron proformas registradas.
                   </td>
                 </tr>
               ) : (
-                proformas.map((p) => (
+                proformas
+                  .filter((p) => {
+                    const q = busqueda.trim().toLowerCase();
+                    if (!q) return true;
+                    return (
+                      p.numero.toLowerCase().includes(q) ||
+                      (p.cliente?.razon_social || '').toLowerCase().includes(q) ||
+                      (p.cliente?.numero_documento || '').toLowerCase().includes(q)
+                    );
+                  })
+                  .slice((pagina - 1) * POR_PAGINA, pagina * POR_PAGINA)
+                  .map((p) => (
                   <tr key={p.id} className="hover:bg-slate-50">
                     <td className="px-4 py-3 font-mono font-bold text-slate-900">
                       {p.numero}
@@ -508,9 +546,27 @@ export const Despacho: React.FC = () => {
                       )}
 
                       {p.estado === 'DESPACHADO' && (
-                        <span className="text-[11px] font-semibold text-emerald-700 italic">
-                          Despachado ✓
-                        </span>
+                        <div className="inline-flex items-center gap-2">
+                          <span className="text-[11px] font-semibold text-emerald-700 italic">
+                            Despachado ✓
+                          </span>
+                          {puedeAnularDespachada && (
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setModalAnularDespachada({
+                                  isOpen: true,
+                                  proforma: p,
+                                  motivo: '',
+                                  isSubmitting: false,
+                                })
+                              }
+                              className="px-2 py-0.5 text-[10px] font-bold text-rose-700 bg-rose-50 hover:bg-rose-100 border border-rose-200 rounded"
+                            >
+                              Anular (Admin)
+                            </button>
+                          )}
+                        </div>
                       )}
 
                       {p.estado === 'ANULADO' && (
@@ -525,6 +581,22 @@ export const Despacho: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          paginaActual={pagina}
+          totalRegistros={
+            proformas.filter((p) => {
+              const q = busqueda.trim().toLowerCase();
+              if (!q) return true;
+              return (
+                p.numero.toLowerCase().includes(q) ||
+                (p.cliente?.razon_social || '').toLowerCase().includes(q) ||
+                (p.cliente?.numero_documento || '').toLowerCase().includes(q)
+              );
+            }).length
+          }
+          porPagina={POR_PAGINA}
+          onCambiarPagina={setPagina}
+        />
       </div>
 
       {/* MODAL: Nueva Proforma */}
@@ -801,6 +873,111 @@ export const Despacho: React.FC = () => {
         onClose={() => setModalOrdenOpen(false)}
         orden={ordenDespachoSeleccionada}
       />
+
+      {/* Modal de Anulación Formal de Proforma Despachada (RF-068) */}
+      {modalAnularDespachada.isOpen && modalAnularDespachada.proforma && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4"
+        >
+          <div className="bg-white rounded-xl shadow-2xl max-w-md w-full border border-slate-200 overflow-hidden">
+            <div className="flex justify-between items-center px-5 py-4 border-b border-slate-100 bg-rose-50">
+              <h3 className="font-bold text-rose-900 text-sm">
+                Anulación Formal de Despacho ({modalAnularDespachada.proforma.numero})
+              </h3>
+              <button
+                type="button"
+                aria-label="Cerrar modal"
+                onClick={() =>
+                  setModalAnularDespachada({
+                    isOpen: false,
+                    proforma: null,
+                    motivo: '',
+                    isSubmitting: false,
+                  })
+                }
+              >
+                <X className="w-4 h-4 text-rose-500" />
+              </button>
+            </div>
+            <div className="p-5 space-y-3 text-xs">
+              <p className="text-slate-600">
+                Esta acción revertirá el despacho devolviendo el stock físico al almacén de origen y
+                registrando un contra-asiento inmutable en el Kárdex.
+              </p>
+              <div>
+                <label className="block text-slate-700 font-semibold mb-1">
+                  Motivo de anulación (mínimo 10 caracteres) *
+                </label>
+                <textarea
+                  rows={3}
+                  value={modalAnularDespachada.motivo}
+                  onChange={(e) =>
+                    setModalAnularDespachada((prev) => ({ ...prev, motivo: e.target.value }))
+                  }
+                  placeholder="Ej. Cliente rechazó el pedido por error en presentación..."
+                  className="w-full p-2.5 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-rose-500"
+                />
+              </div>
+              <div className="pt-2 flex justify-end gap-2">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setModalAnularDespachada({
+                      isOpen: false,
+                      proforma: null,
+                      motivo: '',
+                      isSubmitting: false,
+                    })
+                  }
+                  className="px-3 py-1.5 border border-slate-300 rounded text-slate-600 hover:bg-slate-50"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="button"
+                  disabled={
+                    modalAnularDespachada.isSubmitting ||
+                    modalAnularDespachada.motivo.trim().length < 10
+                  }
+                  onClick={async () => {
+                    if (!modalAnularDespachada.proforma) return;
+                    setModalAnularDespachada((prev) => ({ ...prev, isSubmitting: true }));
+                    try {
+                      await despachoApi.anularDespachada(
+                        modalAnularDespachada.proforma.id,
+                        modalAnularDespachada.motivo.trim(),
+                      );
+                      toast.success(
+                        `Proforma ${modalAnularDespachada.proforma.numero} anulada y stock reintegrado al Kárdex.`,
+                      );
+                      setModalAnularDespachada({
+                        isOpen: false,
+                        proforma: null,
+                        motivo: '',
+                        isSubmitting: false,
+                      });
+                      const res = await despachoApi.listarProformas({
+                        estado: filtroEstado || undefined,
+                      });
+                      setProformas(res.items || []);
+                    } catch (err: any) {
+                      toast.error(
+                        err.response?.data?.message || 'Error al ejecutar la anulación formal.',
+                      );
+                      setModalAnularDespachada((prev) => ({ ...prev, isSubmitting: false }));
+                    }
+                  }}
+                  className="px-4 py-1.5 bg-rose-600 hover:bg-rose-700 disabled:opacity-50 text-white font-bold rounded shadow"
+                >
+                  {modalAnularDespachada.isSubmitting ? 'Procesando...' : 'Confirmar Anulación'}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

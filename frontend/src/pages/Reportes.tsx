@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { toast } from 'sonner';
 import {
   FileText,
   Download,
@@ -90,7 +91,7 @@ export const Reportes: React.FC = () => {
   useEffect(() => {
     catalogoApi.listarCategorias().then(setCategorias).catch(console.error);
     distribucionApi.listarVehiculos().then(setVehiculosList).catch(console.error);
-    usuariosApi.listar().then(setConductoresList).catch(console.error);
+    usuariosApi.listarTrabajadoresActivos().then(setConductoresList).catch(console.error);
   }, []);
 
   // Cargar conciliación global fija para widget de salud
@@ -273,7 +274,7 @@ export const Reportes: React.FC = () => {
       }
     } catch (err) {
       console.error('Error al exportar CSV:', err);
-      alert('Error al descargar el archivo CSV.');
+      toast.error('Error al descargar el archivo CSV.');
     } finally {
       setIsExporting(false);
     }
@@ -334,7 +335,7 @@ export const Reportes: React.FC = () => {
   );
 
   return (
-    <div className="space-y-6">
+    <div id="seccion-impresion-reporte" className="space-y-6">
       {/* Cabecera Principal (Oculta en impresión) */}
       <div className="flex flex-col md:flex-row justify-between items-start md:items-center gap-4 print:hidden">
         <div>
@@ -541,12 +542,16 @@ export const Reportes: React.FC = () => {
                 className="bg-transparent text-xs text-slate-700 focus:outline-none font-medium cursor-pointer"
               >
                 <option value="">Todos los Tipos</option>
-                <option value="INGRESO_COMPRA">Ingreso por Compra</option>
-                <option value="SALIDA_VENTA">Salida por Venta / Despacho</option>
+                <option value="ENTRADA">Entrada</option>
+                <option value="ENTRADA_COMPRA">Ingreso por Compra</option>
+                <option value="SALIDA">Salida / Despacho</option>
                 <option value="TRASLADO_SALIDA">Traslado (Salida)</option>
                 <option value="TRASLADO_ENTRADA">Traslado (Entrada)</option>
-                <option value="AJUSTE_POSITIVO">Ajuste Positivo</option>
-                <option value="AJUSTE_NEGATIVO">Ajuste Negativo</option>
+                <option value="AJUSTE">Ajuste</option>
+                <option value="ASIGNACION_DISTRIBUCION">Asignación a Ruta</option>
+                <option value="VENTA_RUTA">Venta en Ruta</option>
+                <option value="RETORNO_DISTRIBUCION">Retorno de Ruta</option>
+                <option value="ANULACION_DESPACHO">Anulación de Despacho</option>
               </select>
             </div>
           )}

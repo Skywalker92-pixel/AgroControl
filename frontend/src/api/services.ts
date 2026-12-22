@@ -179,6 +179,13 @@ export const despachoApi = {
     );
     return data;
   },
+  anularDespachada: async (id: string, motivo: string): Promise<Proforma> => {
+    const { data } = await apiClient.post<Proforma>(
+      `/despacho/proformas/${id}/anular-despachada`,
+      { motivo },
+    );
+    return data;
+  },
 };
 
 export const clientesApi = {
@@ -188,6 +195,10 @@ export const clientesApi = {
   },
   crear: async (datos: any): Promise<Cliente> => {
     const { data } = await apiClient.post<Cliente>('/clientes', datos);
+    return data;
+  },
+  actualizar: async (id: string, datos: any): Promise<Cliente> => {
+    const { data } = await apiClient.patch<Cliente>(`/clientes/${id}`, datos);
     return data;
   },
 };
@@ -342,6 +353,26 @@ export const distribucionApi = {
 };
 
 export const liquidacionesApi = {
+  preparar: async (cargaId: string): Promise<{
+    carga_distribucion_id: string;
+    codigo: string;
+    estado: string;
+    operaciones_sync_aplicadas: number;
+    total_vendido_sync: number;
+    total_cobrado_sugerido: number;
+    items: Array<{
+      producto_id: string;
+      presentacion_id: string | null;
+      cantidad_cargada: number;
+      ya_vendido_sync: number;
+      cantidad_vendida_sugerida: number;
+      cantidad_retornada_sugerida: number;
+      precio_unitario_sugerido: number;
+    }>;
+  }> => {
+    const { data } = await apiClient.get(`/distribucion/liquidaciones/preparar/${cargaId}`);
+    return data;
+  },
   liquidarCarga: async (datos: CrearLiquidacionPayload): Promise<Liquidacion> => {
     const { data } = await apiClient.post<Liquidacion>('/distribucion/liquidaciones', datos);
     return data;
