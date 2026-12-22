@@ -9,8 +9,12 @@ import { almacenesRoutes, createAlmacenesRoutes, type AlmacenesStore } from './r
 import { auditoriaRoutes, createAuditoriaRoutes, type AuditoriaStore } from './routes/auditoria';
 import { authRoutes, createAuthRoutes, type AuthStore } from './routes/auth';
 import { cargasRoutes } from './routes/cargas';
+import { catalogoRoutes } from './routes/catalogo';
 import { clientesRoutes } from './routes/clientes';
+import { configuracionRoutes } from './routes/configuracion';
 import { despachoRoutes } from './routes/despacho';
+import { inventarioRoutes, stockRoutes } from './routes/inventario';
+import { kardexRoutes } from './routes/kardex';
 import { liquidacionesRoutes } from './routes/liquidaciones';
 import { reportesRoutes } from './routes/reportes';
 import { createUsuariosRoutes, usuariosRoutes, type UsuariosStore } from './routes/usuarios';
@@ -125,6 +129,12 @@ export function createApp(deps: AppDependencies = {}) {
     '/api/almacenes',
     deps.almacenesStore ? createAlmacenesRoutes(deps.almacenesStore) : almacenesRoutes,
   );
+  app.route('/api/configuracion', configuracionRoutes);
+  app.route('/api/catalogo', catalogoRoutes);
+  app.route('/api', catalogoRoutes);
+  app.route('/api/inventario', inventarioRoutes);
+  app.route('/api/stock', stockRoutes);
+  app.route('/api/kardex', kardexRoutes);
 
   // Dev 2: /api/sync, /api/dispositivos
 
