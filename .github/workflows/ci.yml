@@ -64,9 +64,11 @@ jobs:
         working-directory: frontend
         run: npm install --no-audit --no-fund
 
-      - name: 8. Typecheck estricto del Frontend
+      - name: 8. Typecheck y pruebas unitarias Vitest del Frontend
         working-directory: frontend
-        run: npm run typecheck
+        run: |
+          npm run typecheck
+          npm test
 
       - name: 9. Compilar Frontend (TypeScript + Vite PWA)
         working-directory: frontend
