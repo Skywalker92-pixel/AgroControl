@@ -353,12 +353,14 @@ export const Reportes: React.FC = () => {
           {/* Widget Estado de Salud */}
           <div
             className={`flex items-center gap-2 px-3 py-1.5 rounded-lg border text-xs font-bold transition-all ${
-              conciliacionData?.estado_global === 'CONCILIADO_OK'
+              conciliacionData?.estado_global === 'CONCILIADO_OK' ||
+              (conciliacionData as any)?.conciliado === true
                 ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
                 : 'bg-rose-50 border-rose-200 text-rose-800'
             }`}
           >
-            {conciliacionData?.estado_global === 'CONCILIADO_OK' ? (
+            {conciliacionData?.estado_global === 'CONCILIADO_OK' ||
+            (conciliacionData as any)?.conciliado === true ? (
               <ShieldCheck className="w-4 h-4 text-emerald-600" />
             ) : (
               <XCircle className="w-4 h-4 text-rose-600" />

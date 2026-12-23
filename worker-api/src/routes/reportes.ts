@@ -465,6 +465,7 @@ reportesRoutes.get('/conciliacion', async (c) => {
     const totalDiscrepancias = items.filter((i) => i.estado === 'DISCREPANCIA').length;
     return {
       conciliado: totalDiscrepancias === 0,
+      estado_global: totalDiscrepancias === 0 ? 'CONCILIADO_OK' : 'DISCREPANCIAS_DETECTADAS',
       total_registros: items.length,
       total_discrepancias: totalDiscrepancias,
       items,

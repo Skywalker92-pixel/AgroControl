@@ -22,11 +22,11 @@ export const Layout: React.FC = () => {
       </div>
 
       <div className="flex-1 flex flex-col min-w-0 relative overflow-hidden h-screen">
-        {/* Fondo decorativo con hojas borrosas en la esquina inferior izquierda (detrás del contenido) */}
-        <div className="absolute -bottom-40 -left-40 w-[500px] h-[500px] bg-[url('https://images.unsplash.com/photo-1536882240095-0379873feb4e?q=80&w=800&auto=format&fit=crop')] bg-cover opacity-20 blur-3xl rounded-full z-0 pointer-events-none"></div>
+        {/* Fondo decorativo suave local (sin dependencias externas, RNF-050) */}
+        <div className="absolute -bottom-40 -left-40 w-[500px] h-[500px] bg-emerald-200/30 blur-3xl rounded-full z-0 pointer-events-none"></div>
 
         <Header onMenuClick={() => setIsMobileMenuOpen(true)} />
-        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto relative z-10 no-scrollbar">
+        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto no-scrollbar">
           <Outlet />
         </main>
       </div>
