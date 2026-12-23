@@ -13,6 +13,8 @@ import {
   Truck,
   Smartphone,
   ShieldAlert,
+  FileSearch,
+  Building2,
   X
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
@@ -131,6 +133,24 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
       to: '/usuarios',
       label: 'Gestión de Usuarios',
       icon: ShieldCheck,
+      roles: [
+        'ADMINISTRADOR_PROPIETARIO',
+        'ADMINISTRADOR_SECUNDARIO',
+      ],
+    },
+    {
+      to: '/auditoria',
+      label: 'Auditoría del Sistema',
+      icon: FileSearch,
+      roles: [
+        'ADMINISTRADOR_PROPIETARIO',
+        'ADMINISTRADOR_SECUNDARIO',
+      ],
+    },
+    {
+      to: '/configuracion',
+      label: 'Configuración Empresa',
+      icon: Building2,
       roles: [
         'ADMINISTRADOR_PROPIETARIO',
         'ADMINISTRADOR_SECUNDARIO',

@@ -405,6 +405,7 @@ export const StockKardex: React.FC = () => {
                     <th className="px-4 py-3">Producto</th>
                     <th className="px-4 py-3">Almacén</th>
                     <th className="px-4 py-3 text-right">Cantidad</th>
+                    <th className="px-4 py-3 text-right">Costo Unit.</th>
                     <th className="px-4 py-3">Documento</th>
                     <th className="px-4 py-3">Motivo</th>
                     <th className="px-4 py-3">Usuario</th>
@@ -413,13 +414,13 @@ export const StockKardex: React.FC = () => {
                 <tbody className="divide-y divide-slate-100 text-slate-700">
                   {isLoadingKardex ? (
                     <tr>
-                      <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
+                      <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
                         Cargando movimientos...
                       </td>
                     </tr>
                   ) : movimientos.length === 0 ? (
                     <tr>
-                      <td colSpan={8} className="px-4 py-8 text-center text-slate-400">
+                      <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
                         No se registraron movimientos con los filtros aplicados.
                       </td>
                     </tr>
@@ -454,6 +455,11 @@ export const StockKardex: React.FC = () => {
                             {esPositivo
                               ? `+${Number(m.cantidad_base).toFixed(3)}`
                               : Number(m.cantidad_base).toFixed(3)}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono text-slate-700">
+                            {m.costo_unitario !== null && m.costo_unitario !== undefined
+                              ? `S/ ${Number(m.costo_unitario).toFixed(2)}`
+                              : '-'}
                           </td>
                           <td className="px-4 py-3 text-slate-600 font-mono text-[11px]">
                             {m.documento_tipo || '-'}

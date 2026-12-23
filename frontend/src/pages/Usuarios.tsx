@@ -12,8 +12,8 @@ import {
   Power,
   Edit2,
   Mail,
-  UserCheck,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { usuariosApi } from '../api/services';
 import { Usuario, RolUsuario } from '../types';
 import { useAuthStore } from '../store/authStore';
@@ -27,12 +27,17 @@ const ROLES_DISPONIBLES: { valor: RolUsuario; etiqueta: string; color: string }[
 
 export const Usuarios: React.FC = () => {
   const usuarioActual = useAuthStore((state) => state.usuario);
+  const esAdminSecundario = usuarioActual?.rol === 'ADMINISTRADOR_SECUNDARIO';
+  const rolesAsignables = esAdminSecundario
+    ? ROLES_DISPONIBLES.filter((r) => r.valor !== 'ADMINISTRADOR_PROPIETARIO')
+    : ROLES_DISPONIBLES;
 
   const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [busqueda, setBusqueda] = useState('');
   const [filtroRol, setFiltroRol] = useState<string>('TODOS');
   const [feedback, setFeedback] = useState<{ tipo: 'ok' | 'error'; texto: string } | null>(null);
+  const [modalError, setModalError] = useState<string | null>(null);
 
   // Modales
   const [modalNuevo, setModalNuevo] = useState(false);
@@ -80,6 +85,7 @@ export const Usuarios: React.FC = () => {
   const handleCrearUsuario = async (e: React.FormEvent) => {
     e.preventDefault();
     setFeedback(null);
+    setModalError(null);
     try {
       await usuariosApi.crear({
         username: formNuevo.username.trim(),
@@ -89,10 +95,9 @@ export const Usuarios: React.FC = () => {
         rol: formNuevo.rol,
       });
 
-      setFeedback({
-        tipo: 'ok',
-        texto: `Usuario '${formNuevo.username}' creado exitosamente.`,
-      });
+      const msg = `Usuario '${formNuevo.username}' creado exitosamente.`;
+      setFeedback({ tipo: 'ok', texto: msg });
+      toast.success(msg);
       setModalNuevo(false);
       setFormNuevo({
         username: '',
@@ -103,10 +108,10 @@ export const Usuarios: React.FC = () => {
       });
       cargarUsuarios();
     } catch (err: any) {
-      setFeedback({
-        tipo: 'error',
-        texto: err.response?.data?.message || 'Error al crear usuario.',
-      });
+      const msg = err.response?.data?.message || 'Error al crear usuario.';
+      setModalError(msg);
+      setFeedback({ tipo: 'error', texto: msg });
+      toast.error(msg);
     }
   };
 
@@ -114,6 +119,7 @@ export const Usuarios: React.FC = () => {
     e.preventDefault();
     if (!modalEditar) return;
     setFeedback(null);
+    setModalError(null);
 
     try {
       await usuariosApi.actualizar(modalEditar.id, {
@@ -125,17 +131,16 @@ export const Usuarios: React.FC = () => {
         await usuariosApi.cambiarRol(modalEditar.id, formEditar.rol);
       }
 
-      setFeedback({
-        tipo: 'ok',
-        texto: `Usuario '${modalEditar.username}' actualizado correctamente.`,
-      });
+      const msg = `Usuario '${modalEditar.username}' actualizado correctamente.`;
+      setFeedback({ tipo: 'ok', texto: msg });
+      toast.success(msg);
       setModalEditar(null);
       cargarUsuarios();
     } catch (err: any) {
-      setFeedback({
-        tipo: 'error',
-        texto: err.response?.data?.message || 'Error al actualizar usuario.',
-      });
+      const msg = err.response?.data?.message || 'Error al actualizar usuario.';
+      setModalError(msg);
+      setFeedback({ tipo: 'error', texto: msg });
+      toast.error(msg);
     }
   };
 
@@ -143,20 +148,20 @@ export const Usuarios: React.FC = () => {
     e.preventDefault();
     if (!modalPassword) return;
     setFeedback(null);
+    setModalError(null);
 
     try {
       await usuariosApi.resetPassword(modalPassword.id, nuevaPassword);
-      setFeedback({
-        tipo: 'ok',
-        texto: `Contraseña restablecida exitosamente para '${modalPassword.username}'.`,
-      });
+      const msg = `Contraseña restablecida exitosamente para '${modalPassword.username}'.`;
+      setFeedback({ tipo: 'ok', texto: msg });
+      toast.success(msg);
       setModalPassword(null);
       setNuevaPassword('');
     } catch (err: any) {
-      setFeedback({
-        tipo: 'error',
-        texto: err.response?.data?.message || 'Error al restablecer contraseña.',
-      });
+      const msg = err.response?.data?.message || 'Error al restablecer contraseña.';
+      setModalError(msg);
+      setFeedback({ tipo: 'error', texto: msg });
+      toast.error(msg);
     }
   };
 
@@ -169,16 +174,14 @@ export const Usuarios: React.FC = () => {
     setFeedback(null);
     try {
       await usuariosApi.cambiarEstado(u.id, !u.activo);
-      setFeedback({
-        tipo: 'ok',
-        texto: `Usuario '${u.username}' ${!u.activo ? 'activado' : 'desactivado'} exitosamente.`,
-      });
+      const msg = `Usuario '${u.username}' ${!u.activo ? 'activado' : 'desactivado'} exitosamente.`;
+      setFeedback({ tipo: 'ok', texto: msg });
+      toast.success(msg);
       cargarUsuarios();
     } catch (err: any) {
-      setFeedback({
-        tipo: 'error',
-        texto: err.response?.data?.message || 'Error al cambiar estado del usuario.',
-      });
+      const msg = err.response?.data?.message || 'Error al cambiar estado del usuario.';
+      setFeedback({ tipo: 'error', texto: msg });
+      toast.error(msg);
     }
   };
 
@@ -210,6 +213,7 @@ export const Usuarios: React.FC = () => {
         <button
           onClick={() => {
             setModalNuevo(true);
+            setModalError(null);
             setFeedback(null);
           }}
           className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs flex items-center gap-2 shadow-sm transition-all self-start sm:self-auto"
@@ -306,6 +310,8 @@ export const Usuarios: React.FC = () => {
               ) : (
                 usuariosFiltrados.map((u) => {
                   const rolInfo = ROLES_DISPONIBLES.find((r) => r.valor === u.rol);
+                  const esPropietarioProtegido =
+                    esAdminSecundario && u.rol === 'ADMINISTRADOR_PROPIETARIO';
                   return (
                     <tr key={u.id} className="hover:bg-slate-50 transition-colors">
                       <td className="px-4 py-3 font-mono font-bold text-slate-900">
@@ -346,43 +352,57 @@ export const Usuarios: React.FC = () => {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
-                        <button
-                          onClick={() => {
-                            setModalEditar(u);
-                            setFormEditar({
-                              nombre_completo: u.nombre_completo,
-                              email: u.email || '',
-                              rol: u.rol,
-                            });
-                          }}
-                          className="px-2 py-1 text-[11px] font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 rounded border border-slate-200 inline-flex items-center gap-1 transition-colors"
-                        >
-                          <Edit2 className="w-3 h-3 text-slate-500" />
-                          Editar
-                        </button>
+                        {esPropietarioProtegido ? (
+                          <span
+                            title="Un Administrador Secundario no puede modificar cuentas de Administrador Propietario"
+                            className="px-2.5 py-1 text-[11px] font-semibold text-purple-700 bg-purple-50 border border-purple-200 rounded inline-flex items-center gap-1 cursor-not-allowed"
+                          >
+                            <Lock className="w-3 h-3 text-purple-600" />
+                            Cuenta Propietario Protegida
+                          </span>
+                        ) : (
+                          <>
+                            <button
+                              onClick={() => {
+                                setModalError(null);
+                                setModalEditar(u);
+                                setFormEditar({
+                                  nombre_completo: u.nombre_completo,
+                                  email: u.email || '',
+                                  rol: u.rol,
+                                });
+                              }}
+                              className="px-2 py-1 text-[11px] font-medium text-slate-700 bg-slate-50 hover:bg-slate-100 rounded border border-slate-200 inline-flex items-center gap-1 transition-colors"
+                            >
+                              <Edit2 className="w-3 h-3 text-slate-500" />
+                              Editar
+                            </button>
 
-                        <button
-                          onClick={() => {
-                            setModalPassword(u);
-                            setNuevaPassword('');
-                          }}
-                          className="px-2 py-1 text-[11px] font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded border border-indigo-200 inline-flex items-center gap-1 transition-colors"
-                        >
-                          <KeyRound className="w-3 h-3 text-indigo-600" />
-                          Contraseña
-                        </button>
+                            <button
+                              onClick={() => {
+                                setModalError(null);
+                                setModalPassword(u);
+                                setNuevaPassword('');
+                              }}
+                              className="px-2 py-1 text-[11px] font-medium text-indigo-700 bg-indigo-50 hover:bg-indigo-100 rounded border border-indigo-200 inline-flex items-center gap-1 transition-colors"
+                            >
+                              <KeyRound className="w-3 h-3 text-indigo-600" />
+                              Contraseña
+                            </button>
 
-                        <button
-                          onClick={() => handleAlternarEstado(u)}
-                          className={`px-2 py-1 text-[11px] font-medium rounded border transition-colors inline-flex items-center gap-1 ${
-                            u.activo
-                              ? 'text-rose-700 bg-rose-50 hover:bg-rose-100 border-rose-200'
-                              : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'
-                          }`}
-                        >
-                          <Power className="w-3 h-3" />
-                          {u.activo ? 'Desactivar' : 'Activar'}
-                        </button>
+                            <button
+                              onClick={() => handleAlternarEstado(u)}
+                              className={`px-2 py-1 text-[11px] font-medium rounded border transition-colors inline-flex items-center gap-1 ${
+                                u.activo
+                                  ? 'text-rose-700 bg-rose-50 hover:bg-rose-100 border-rose-200'
+                                  : 'text-emerald-700 bg-emerald-50 hover:bg-emerald-100 border-emerald-200'
+                              }`}
+                            >
+                              <Power className="w-3 h-3" />
+                              {u.activo ? 'Desactivar' : 'Activar'}
+                            </button>
+                          </>
+                        )}
                       </td>
                     </tr>
                   );
@@ -407,6 +427,12 @@ export const Usuarios: React.FC = () => {
               </button>
             </div>
             <form onSubmit={handleCrearUsuario} className="p-5 space-y-3 text-xs">
+              {modalError && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">
                   Nombre de Usuario *
@@ -423,12 +449,13 @@ export const Usuarios: React.FC = () => {
 
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">
-                  Contraseña Inicial * (mínimo 6 caracteres)
+                  Contraseña Inicial * (mínimo 8 caracteres)
                 </label>
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
+                  maxLength={72}
                   placeholder="••••••••"
                   value={formNuevo.password}
                   onChange={(e) => setFormNuevo({ ...formNuevo, password: e.target.value })}
@@ -472,7 +499,7 @@ export const Usuarios: React.FC = () => {
                   onChange={(e) => setFormNuevo({ ...formNuevo, rol: e.target.value as RolUsuario })}
                   className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white font-semibold"
                 >
-                  {ROLES_DISPONIBLES.map((r) => (
+                  {rolesAsignables.map((r) => (
                     <option key={r.valor} value={r.valor}>
                       {r.etiqueta}
                     </option>
@@ -514,6 +541,12 @@ export const Usuarios: React.FC = () => {
               </button>
             </div>
             <form onSubmit={handleGuardarEdicion} className="p-5 space-y-3 text-xs">
+              {modalError && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">
                   Nombre Completo *
@@ -548,7 +581,7 @@ export const Usuarios: React.FC = () => {
                   onChange={(e) => setFormEditar({ ...formEditar, rol: e.target.value as RolUsuario })}
                   className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white font-semibold"
                 >
-                  {ROLES_DISPONIBLES.map((r) => (
+                  {rolesAsignables.map((r) => (
                     <option key={r.valor} value={r.valor}>
                       {r.etiqueta}
                     </option>
@@ -590,6 +623,12 @@ export const Usuarios: React.FC = () => {
               </button>
             </div>
             <form onSubmit={handleResetPassword} className="p-5 space-y-3 text-xs">
+              {modalError && (
+                <div className="p-3 rounded-lg bg-rose-50 border border-rose-200 text-rose-800 font-semibold flex items-start gap-2">
+                  <AlertTriangle className="w-4 h-4 text-rose-600 shrink-0 mt-0.5" />
+                  <span>{modalError}</span>
+                </div>
+              )}
               <p className="text-slate-600">
                 Ingrese una nueva contraseña para el usuario{' '}
                 <strong className="font-mono text-slate-900">{modalPassword.username}</strong>:
@@ -597,12 +636,13 @@ export const Usuarios: React.FC = () => {
 
               <div>
                 <label className="block text-slate-700 font-semibold mb-1">
-                  Nueva Contraseña (mínimo 6 caracteres)
+                  Nueva Contraseña (mínimo 8 caracteres)
                 </label>
                 <input
                   type="password"
                   required
-                  minLength={6}
+                  minLength={8}
+                  maxLength={72}
                   placeholder="••••••••"
                   value={nuevaPassword}
                   onChange={(e) => setNuevaPassword(e.target.value)}

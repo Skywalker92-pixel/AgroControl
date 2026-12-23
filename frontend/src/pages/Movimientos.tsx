@@ -658,6 +658,7 @@ export const Movimientos: React.FC = () => {
                 <th className="px-4 py-3">Producto</th>
                 <th className="px-4 py-3">Origen → Destino</th>
                 <th className="px-4 py-3 text-right">Cantidad</th>
+                <th className="px-4 py-3 text-right">Costo Unit.</th>
                 <th className="px-4 py-3">Motivo</th>
                 <th className="px-4 py-3">Usuario</th>
               </tr>
@@ -665,13 +666,13 @@ export const Movimientos: React.FC = () => {
             <tbody className="divide-y divide-slate-100 text-slate-700">
               {isLoadingTraslados ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
+                  <td colSpan={7} className="px-4 py-6 text-center text-slate-400">
                     Cargando historial de traslados...
                   </td>
                 </tr>
               ) : trasladosRecientes.length === 0 ? (
                 <tr>
-                  <td colSpan={6} className="px-4 py-6 text-center text-slate-400">
+                  <td colSpan={7} className="px-4 py-6 text-center text-slate-400">
                     Aún no se han registrado traslados entre almacenes.
                   </td>
                 </tr>
@@ -693,6 +694,11 @@ export const Movimientos: React.FC = () => {
                     </td>
                     <td className="px-4 py-3 text-right font-mono font-bold text-indigo-700">
                       {Number(t.cantidad_base).toFixed(3)} {t.producto?.unidad_base}
+                    </td>
+                    <td className="px-4 py-3 text-right font-mono text-slate-700">
+                      {t.costo_unitario !== null && t.costo_unitario !== undefined
+                        ? `S/ ${Number(t.costo_unitario).toFixed(2)}`
+                        : '-'}
                     </td>
                     <td className="px-4 py-3 text-slate-600 max-w-xs truncate" title={t.motivo}>
                       {t.motivo || '-'}

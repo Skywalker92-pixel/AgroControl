@@ -16,6 +16,8 @@ import { Distribucion } from './pages/Distribucion';
 import { OperacionesObservadas } from './pages/OperacionesObservadas';
 import { DispositivosMoviles } from './pages/DispositivosMoviles';
 import { Usuarios } from './pages/Usuarios';
+import { Auditoria } from './pages/Auditoria';
+import { ConfiguracionEmpresa } from './pages/ConfiguracionEmpresa';
 
 // Módulos Móviles Offline-First (HITO 12 - MOD-M01 al MOD-M07)
 import { MovilLayout } from './components/movil/MovilLayout';
@@ -135,6 +137,32 @@ export const App: React.FC = () => {
                 }
               >
                 <Route index element={<Usuarios />} />
+              </Route>
+              <Route
+                path="/auditoria"
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[
+                      'ADMINISTRADOR_PROPIETARIO',
+                      'ADMINISTRADOR_SECUNDARIO',
+                    ]}
+                  />
+                }
+              >
+                <Route index element={<Auditoria />} />
+              </Route>
+              <Route
+                path="/configuracion"
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[
+                      'ADMINISTRADOR_PROPIETARIO',
+                      'ADMINISTRADOR_SECUNDARIO',
+                    ]}
+                  />
+                }
+              >
+                <Route index element={<ConfiguracionEmpresa />} />
               </Route>
             </Route>
           </Route>
