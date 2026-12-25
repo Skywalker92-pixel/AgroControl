@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
 import {
   Truck,
@@ -11,14 +11,17 @@ import {
   LogOut,
   AlertTriangle,
   RotateCcw,
+  Printer,
 } from 'lucide-react';
 import { useMobileStore } from '../../store/mobileStore';
 import { useAuthStore } from '../../store/authStore';
+import { PrinterConfigModal } from './PrinterConfigModal';
 
 export const MovilLayout: React.FC = () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { usuario, logout } = useAuthStore();
+  const [modalImpresoraOpen, setModalImpresoraOpen] = useState(false);
   const {
     cargaActiva,
     colaOperaciones,
@@ -106,6 +109,15 @@ export const MovilLayout: React.FC = () => {
           </div>
 
           <div className="flex items-center gap-2">
+            {/* Configuración de Tiquetera Térmica Bluetooth (80mm / 58mm) */}
+            <button
+              onClick={() => setModalImpresoraOpen(true)}
+              className="p-2 rounded-xl bg-slate-800 hover:bg-sky-600/30 text-sky-400 active:scale-95 transition-all"
+              title="Configurar Tiquetera Bluetooth (80mm / 58mm)"
+            >
+              <Printer className="w-4 h-4" />
+            </button>
+
             {/* Botón de Sincronización Manual */}
             <button
               onClick={handleSincronizar}
@@ -279,6 +291,11 @@ export const MovilLayout: React.FC = () => {
           <span className="text-[10px] tracking-tight">Sincro</span>
         </NavLink>
       </nav>
+
+      <PrinterConfigModal
+        isOpen={modalImpresoraOpen}
+        onClose={() => setModalImpresoraOpen(false)}
+      />
     </div>
   );
 };

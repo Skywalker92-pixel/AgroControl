@@ -26,7 +26,7 @@ name = "agrocontrol-worker-api-staging"
 [env.staging.vars]
 NODE_ENV = "staging"
 JWT_EXPIRES_IN = "8h"
-CORS_ORIGINS = "https://agrocontrol-frontend.sgit-api.workers.dev,https://agrocontrol-web.sgit-api.workers.dev,https://staging.agrocontrol.pages.dev"
+CORS_ORIGINS = "https://agrocontrol-frontend.sgit-api.workers.dev,https://agrocontrol-web.sgit-api.workers.dev,https://staging.agrocontrol.pages.dev,https://localhost,capacitor://localhost"
 DISPATCH_STOCK_DEDUCT_EVENT = "DESPACHADO"
 
 [[env.staging.kv_namespaces]]
@@ -38,7 +38,7 @@ name = "agrocontrol-worker-api-prod"
 [env.production.vars]
 NODE_ENV = "production"
 JWT_EXPIRES_IN = "8h"
-CORS_ORIGINS = "https://agrocontrol-frontend-prod.sgit-api.workers.dev,https://agrocontrol-frontend.sgit-api.workers.dev,https://agrocontrol.pages.dev"
+CORS_ORIGINS = "https://agrocontrol-frontend-prod.sgit-api.workers.dev,https://agrocontrol-frontend.sgit-api.workers.dev,https://agrocontrol.pages.dev,https://localhost,capacitor://localhost"
 DISPATCH_STOCK_DEDUCT_EVENT = "DESPACHADO"
 
 [[env.production.kv_namespaces]]
