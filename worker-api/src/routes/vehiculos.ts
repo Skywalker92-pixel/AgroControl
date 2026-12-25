@@ -12,6 +12,7 @@ import {
   uuidCustomSchema,
 } from '../middleware/validate';
 import { registrarAuditoria } from '../lib/auditoria';
+import { invalidateAlmacenesCache } from '../lib/kv-cache';
 import { ROLES, type AppContext } from '../types/env';
 
 const PLACA_REGEX = /^[A-Z0-9-]{5,15}$/;
@@ -129,6 +130,13 @@ async function obtenerVehiculoDetallado(executor: DbClient | DbTransaction, id: 
 export const vehiculosRoutes = new Hono<AppContext>();
 
 vehiculosRoutes.use('*', authMiddleware);
+
+vehiculosRoutes.use('*', async (c, next) => {
+  await next();
+  if (c.req.method !== 'GET' && c.req.method !== 'HEAD' && c.res.status < 400) {
+    await invalidateAlmacenesCache(c.env);
+  }
+});
 
 // POST /api/distribucion/vehiculos
 vehiculosRoutes.post(
