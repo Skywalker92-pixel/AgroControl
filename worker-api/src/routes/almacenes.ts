@@ -4,6 +4,7 @@ import { and, asc, eq, inArray, ne, type SQL } from 'drizzle-orm';
 import { withDb } from '../db/client';
 import { ubicacion } from '../db/schema';
 import { registrarAuditoria } from '../lib/auditoria';
+import { getKvJson, invalidateAlmacenesCache, putKvJson } from '../lib/kv-cache';
 import { authMiddleware, requireRoles } from '../middleware/auth';
 import { AppError } from '../middleware/error-handler';
 import {
@@ -361,15 +362,46 @@ export function createAlmacenesRoutes(store: AlmacenesStore = drizzleAlmacenesSt
 
   router.use('*', authMiddleware);
 
+  // Invalida automáticamente el caché KV tras cualquier escritura exitosa
+  router.use('*', async (c, next) => {
+    await next();
+    if (c.req.method !== 'GET' && c.req.method !== 'HEAD' && c.res.status < 400) {
+      await invalidateAlmacenesCache(c.env);
+    }
+  });
+
   router.get('/', async (c) => {
     const query = parseQueryParams(c, listarAlmacenesQuerySchema);
+    const padreId = query.padreId ?? query.padre_id;
+    const soloActivos = query.soloActivos === 'true';
+
+    const cacheKey = !padreId
+      ? query.tipo
+        ? `cache:almacenes:tipo:${query.tipo}:${soloActivos ? 'active' : 'all'}`
+        : `cache:almacenes:${soloActivos ? 'active' : 'all'}`
+      : null;
+
+    if (cacheKey) {
+      const cached = await getKvJson<ReturnType<typeof serializeUbicacion>[]>(c.env, cacheKey);
+      if (cached) {
+        c.header('X-Cache', 'HIT');
+        return c.json(cached);
+      }
+    }
+
     const items = await store.list(c.env, {
       tipo: query.tipo,
-      padreId: query.padreId ?? query.padre_id,
-      soloActivos: query.soloActivos === 'true',
+      padreId,
+      soloActivos,
     });
 
-    return c.json(items.map(serializeUbicacion));
+    const serialized = items.map(serializeUbicacion);
+    if (cacheKey) {
+      await putKvJson(c.env, cacheKey, serialized, 120);
+      c.header('X-Cache', 'MISS');
+    }
+
+    return c.json(serialized);
   });
 
   router.get('/:id', async (c) => {

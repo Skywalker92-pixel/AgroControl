@@ -1,0 +1,52 @@
+name: Backup Diario Cifrado (Neon Producción)
+
+on:
+  schedule:
+    # Todos los días a las 07:00 UTC (02:00 AM hora Perú)
+    - cron: '0 7 * * *'
+  workflow_dispatch:
+
+jobs:
+  backup-neon:
+    name: Dump PostgreSQL + Cifrado AES-256-CBC
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Validar secretos configurados
+        env:
+          DB_URL: ${{ secrets.NEON_PRODUCTION_DATABASE_URL }}
+          ENC_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          if [ -z "$DB_URL" ] || [ -z "$ENC_KEY" ]; then
+            echo "::error::Faltan los secretos NEON_PRODUCTION_DATABASE_URL y/o BACKUP_ENCRYPTION_KEY en Settings -> Secrets and variables -> Actions."
+            exit 1
+          fi
+
+      - name: 2. Instalar cliente PostgreSQL 17 (compatible con Neon)
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq postgresql-common
+          sudo /usr/share/postgresql-common/pgdg/apt.postgresql.org.sh -y
+          sudo apt-get install -y -qq postgresql-client-17 openssl
+
+      - name: 3. Ejecutar pg_dump comprimido y cifrado AES-256-CBC (PBKDF2)
+        env:
+          DB_URL: ${{ secrets.NEON_PRODUCTION_DATABASE_URL }}
+          ENC_KEY: ${{ secrets.BACKUP_ENCRYPTION_KEY }}
+        run: |
+          TIMESTAMP=$(date -u +"%Y%m%d_%H%M%S")
+          OUT_FILE="agrocontrol_prod_${TIMESTAMP}.sql.gz.enc"
+          pg_dump "$DB_URL" --no-owner --no-acl --format=plain \
+            | gzip -9 \
+            | openssl enc -aes-256-cbc -pbkdf2 -iter 100000 -salt -pass env:ENC_KEY -out "$OUT_FILE"
+          ls -lh "$OUT_FILE"
+          test -s "$OUT_FILE"
+          echo "BACKUP_FILE=$OUT_FILE" >> "$GITHUB_ENV"
+
+      - name: 4. Guardar respaldo cifrado por 30 días (off-site fuera de Neon y Cloudflare)
+        uses: actions/upload-artifact@v4
+        with:
+          name: agrocontrol-backup-${{ github.run_id }}
+          path: ${{ env.BACKUP_FILE }}
+          retention-days: 30
+          if-no-files-found: error

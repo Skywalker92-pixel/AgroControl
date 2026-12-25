@@ -12,6 +12,10 @@ import {
 import { useAuthStore } from '../store/authStore';
 import { catalogoApi } from '../api/services';
 import { Categoria, Producto } from '../types';
+import { Pagination } from '../components/Pagination';
+import { useDebounce } from '../hooks/useDebounce';
+
+const POR_PAGINA = 15;
 
 export const Catalogo: React.FC = () => {
   const { usuario } = useAuthStore();
@@ -20,6 +24,8 @@ export const Catalogo: React.FC = () => {
   const [listasPrecio, setListasPrecio] = useState<any[]>([]);
   const [categoriaSeleccionada, setCategoriaSeleccionada] = useState<string>('');
   const [busqueda, setBusqueda] = useState<string>('');
+  const busquedaDebounced = useDebounce(busqueda, 250);
+  const [pagina, setPagina] = useState<number>(1);
   const [mostrarInactivos, setMostrarInactivos] = useState<boolean>(false);
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -237,15 +243,25 @@ export const Catalogo: React.FC = () => {
     }
   };
 
-  const qLower = busqueda.toLowerCase();
+  useEffect(() => {
+    setPagina(1);
+  }, [busquedaDebounced, categoriaSeleccionada, mostrarInactivos]);
+
+  const qLower = busquedaDebounced.toLowerCase().trim();
   const productosFiltrados = productos.filter((p) => {
     const matchCat = categoriaSeleccionada ? p.categoria_id === categoriaSeleccionada : true;
     const matchBusqueda =
+      !qLower ||
       p.nombre.toLowerCase().includes(qLower) ||
       p.codigo_interno.toLowerCase().includes(qLower) ||
       (p.descripcion || '').toLowerCase().includes(qLower);
     return matchCat && matchBusqueda;
   });
+
+  const productosPaginados = productosFiltrados.slice(
+    (pagina - 1) * POR_PAGINA,
+    pagina * POR_PAGINA,
+  );
 
   return (
     <div className="space-y-6">
@@ -360,7 +376,7 @@ export const Catalogo: React.FC = () => {
                   </td>
                 </tr>
               ) : (
-                productosFiltrados.map((prod) => (
+                productosPaginados.map((prod) => (
                   <tr
                     key={prod.id}
                     className={`hover:bg-slate-50 ${!prod.activo ? 'opacity-60 bg-slate-50/50' : ''}`}
@@ -495,6 +511,12 @@ export const Catalogo: React.FC = () => {
             </tbody>
           </table>
         </div>
+        <Pagination
+          paginaActual={pagina}
+          totalRegistros={productosFiltrados.length}
+          porPagina={POR_PAGINA}
+          onCambiarPagina={setPagina}
+        />
       </div>
 
       {/* MODAL: Nuevo Producto */}

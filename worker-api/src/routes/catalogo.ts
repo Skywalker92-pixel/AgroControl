@@ -11,6 +11,7 @@ import {
   producto,
 } from '../db/schema';
 import { registrarAuditoria } from '../lib/auditoria';
+import { getKvJson, invalidateCatalogoCache, putKvJson } from '../lib/kv-cache';
 import { authMiddleware, requireRoles } from '../middleware/auth';
 import { AppError } from '../middleware/error-handler';
 import {
@@ -234,12 +235,26 @@ const preciosAdminRoles = requireRoles(
   ROLES.ADMINISTRADOR_SECUNDARIO,
 );
 
+catalogoRoutes.use('*', async (c, next) => {
+  await next();
+  if (c.req.method !== 'GET' && c.req.method !== 'HEAD' && c.res.status < 400) {
+    await invalidateCatalogoCache(c.env);
+  }
+});
+
 // ============================================================================
 // 1. CATEGORÍAS (/categorias)
 // ============================================================================
 catalogoRoutes.get('/categorias', async (c) => {
   const query = parseQueryParams(c, listarCategoriasQuerySchema);
   const soloActivos = query.soloActivos === 'true';
+  const cacheKey = `cache:catalogo:categorias:${soloActivos ? 'active' : 'all'}`;
+
+  const cached = await getKvJson<ReturnType<typeof formatCategoria>[]>(c.env, cacheKey);
+  if (cached) {
+    c.header('X-Cache', 'HIT');
+    return c.json(cached);
+  }
 
   const rows = await withDb(c.env, async (db) => {
     return db
@@ -249,7 +264,11 @@ catalogoRoutes.get('/categorias', async (c) => {
       .orderBy(asc(categoria.nombre));
   });
 
-  return c.json(rows.map(formatCategoria));
+  const formatted = rows.map(formatCategoria);
+  await putKvJson(c.env, cacheKey, formatted, 120);
+  c.header('X-Cache', 'MISS');
+
+  return c.json(formatted);
 });
 
 catalogoRoutes.get('/categorias/:id', async (c) => {
@@ -412,6 +431,21 @@ catalogoRoutes.get('/productos', async (c) => {
   const busqueda = query.busqueda?.trim();
   const soloActivos = query.soloActivos === 'true';
 
+  const isCacheable =
+    !categoriaId && !busqueda && query.page === undefined && query.limit === undefined;
+  const cacheKey = isCacheable
+    ? `cache:catalogo:productos:${soloActivos ? 'active' : 'all'}`
+    : null;
+
+  if (cacheKey) {
+    const cached = await getKvJson<{ total: number; items: unknown[] }>(c.env, cacheKey);
+    if (cached) {
+      c.header('X-Total-Count', String(cached.total));
+      c.header('X-Cache', 'HIT');
+      return c.json(cached.items);
+    }
+  }
+
   const result = await withDb(c.env, async (db) => {
     const conditions: SQL[] = [];
     if (categoriaId) {
@@ -535,6 +569,11 @@ catalogoRoutes.get('/productos', async (c) => {
 
     return { total: Number(total ?? 0), items };
   });
+
+  if (cacheKey) {
+    await putKvJson(c.env, cacheKey, result, 90);
+    c.header('X-Cache', 'MISS');
+  }
 
   c.header('X-Total-Count', String(result.total));
   if (query.page !== undefined) c.header('X-Page', String(query.page));
@@ -1127,6 +1166,13 @@ catalogoRoutes.post('/presentaciones/calcular-conversion', async (c) => {
 const listarListasHandler = async (c: Context<AppContext>) => {
   const query = parseQueryParams(c, listarListasPrecioQuerySchema);
   const soloActivos = query.soloActivos !== 'false';
+  const cacheKey = `cache:catalogo:listas:${soloActivos ? 'active' : 'all'}`;
+
+  const cached = await getKvJson<ReturnType<typeof formatListaPrecio>[]>(c.env, cacheKey);
+  if (cached) {
+    c.header('X-Cache', 'HIT');
+    return c.json(cached);
+  }
 
   const rows = await withDb(c.env, async (db) => {
     return db
@@ -1136,7 +1182,11 @@ const listarListasHandler = async (c: Context<AppContext>) => {
       .orderBy(asc(listaPrecio.nombre));
   });
 
-  return c.json(rows.map(formatListaPrecio));
+  const formatted = rows.map(formatListaPrecio);
+  await putKvJson(c.env, cacheKey, formatted, 120);
+  c.header('X-Cache', 'MISS');
+
+  return c.json(formatted);
 };
 
 catalogoRoutes.get('/listas-precio', listarListasHandler);
