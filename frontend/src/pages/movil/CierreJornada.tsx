@@ -14,8 +14,15 @@ import {
   ShieldCheck,
   Calendar,
   Layers,
+  Printer,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useMobileStore } from '../../store/mobileStore';
+import {
+  buildTicketCierreText,
+  loadPrinterConfig,
+  printThermalText,
+} from '../../lib/thermalPrinter';
 
 export const CierreJornada: React.FC = () => {
   const navigate = useNavigate();
@@ -28,6 +35,7 @@ export const CierreJornada: React.FC = () => {
   } = useMobileStore();
   const [errorSync, setErrorSync] = useState<string | null>(null);
   const [mensajeSync, setMensajeSync] = useState<string | null>(null);
+  const [imprimiendoCierre, setImprimiendoCierre] = useState(false);
 
   if (!cargaActiva) {
     return (
@@ -82,6 +90,47 @@ export const CierreJornada: React.FC = () => {
   const operacionesObservadas = ventasJornada.filter(
     (op) => op.estado_local === 'OBSERVADA',
   ).length;
+
+  const handleImprimirCierre = async () => {
+    setImprimiendoCierre(true);
+    try {
+      const cfg = await loadPrinterConfig();
+      const text = buildTicketCierreText(
+        {
+          fechaIso: new Date().toISOString(),
+          vendedorNombre: cargaActiva.chofer?.nombre || 'Vendedor en Ruta',
+          vehiculoPlaca: cargaActiva.vehiculo.placa,
+          codigoCarga: cargaActiva.codigo,
+          totalOperaciones,
+          totalVendido,
+          totalEfectivo,
+          totalDigital,
+          totalPendiente,
+          items: (cargaActiva.items || []).map((it) => {
+            const cargado = Number(it.cantidad_cargada_total_base || 0);
+            const restante = Number(it.stock_actual_bodega_movil || 0);
+            return {
+              nombre: it.producto_nombre || 'Producto',
+              cargado,
+              vendido: Math.max(0, cargado - restante),
+              restante,
+            };
+          }),
+        },
+        cfg.paperWidthMm,
+      );
+      const res = await printThermalText(text, cfg);
+      toast.success(
+        res.mode === 'bluetooth'
+          ? `Cierre impreso (${res.paperWidthMm}mm) por Bluetooth.`
+          : `Vista previa de cierre (${res.paperWidthMm}mm) abierta.`,
+      );
+    } catch (e: any) {
+      toast.error(e?.message || 'No se pudo imprimir el cierre de jornada.');
+    } finally {
+      setImprimiendoCierre(false);
+    }
+  };
 
   const handleSincronizar = async () => {
     setErrorSync(null);
@@ -295,6 +344,20 @@ export const CierreJornada: React.FC = () => {
               : operacionesPendientesSync > 0
               ? `Sincronizar ${operacionesPendientesSync} Ventas Pendientes`
               : 'Verificar Sincronización con Central'}
+          </span>
+        </button>
+
+        {/* Botón Imprimir Cierre Térmico */}
+        <button
+          onClick={handleImprimirCierre}
+          disabled={imprimiendoCierre}
+          className="w-full py-2.5 bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white rounded-xl text-xs font-extrabold flex items-center justify-center gap-2 active:scale-95 transition-all"
+        >
+          <Printer className="w-4 h-4" />
+          <span>
+            {imprimiendoCierre
+              ? 'Imprimiendo Cierre...'
+              : 'Imprimir Resumen de Cierre (Bluetooth)'}
           </span>
         </button>
 

@@ -20,9 +20,16 @@ import {
   ChevronRight,
   ShieldCheck,
   MessageCircle,
+  Printer,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useMobileStore, resolverPrecioAutorizadoProducto } from '../../store/mobileStore';
 import { DetalleOperacionSync, OperacionSyncLocal } from '../../types';
+import {
+  buildTicketVentaText,
+  loadPrinterConfig,
+  printThermalText,
+} from '../../lib/thermalPrinter';
 
 export const NuevaVenta: React.FC = () => {
   const navigate = useNavigate();
@@ -68,6 +75,7 @@ export const NuevaVenta: React.FC = () => {
 
   // 4. ESTADO: Feedback y modal de éxito
   const [guardando, setGuardando] = useState(false);
+  const [imprimiendoTicket, setImprimiendoTicket] = useState(false);
   const [errorVenta, setErrorVenta] = useState<string | null>(null);
   const [ventaConfirmada, setVentaConfirmada] = useState<OperacionSyncLocal | null>(null);
   const [vueltoConfirmado, setVueltoConfirmado] = useState<number>(0);
@@ -341,6 +349,45 @@ export const NuevaVenta: React.FC = () => {
     window.open(url, '_blank', 'noopener,noreferrer');
   };
 
+  const handleImprimirTicketTermico = async () => {
+    if (!ventaConfirmada) return;
+    setImprimiendoTicket(true);
+    try {
+      const cfg = await loadPrinterConfig();
+      const text = buildTicketVentaText(
+        {
+          codigoOperacion: ventaConfirmada.id,
+          fechaIso: ventaConfirmada.fecha_operacion,
+          vendedorNombre: cargaActiva?.chofer?.nombre || 'Vendedor en Ruta',
+          vehiculoPlaca: cargaActiva?.vehiculo?.placa,
+          clienteNombre: ventaConfirmada.cliente_nombre || 'Cliente',
+          metodoPago: ventaConfirmada.metodo_pago || 'EFECTIVO',
+          items: ventaConfirmada.detalles.map((d) => ({
+            nombre: d.producto_nombre || 'Producto',
+            cantidadTexto: `${d.cantidad} un`,
+            precioUnitario: d.precio_unitario,
+            subtotal: d.subtotal,
+          })),
+          total: ventaConfirmada.total,
+          montoCobrado: ventaConfirmada.monto_cobrado || 0,
+          vuelto: vueltoConfirmado > 0 ? vueltoConfirmado : undefined,
+          observaciones: ventaConfirmada.observaciones,
+        },
+        cfg.paperWidthMm,
+      );
+      const res = await printThermalText(text, cfg);
+      toast.success(
+        res.mode === 'bluetooth'
+          ? `Ticket impreso (${res.paperWidthMm}mm) por Bluetooth.`
+          : `Ticket listo para imprimir (${res.paperWidthMm}mm).`,
+      );
+    } catch (e: any) {
+      toast.error(e?.message || 'No se pudo imprimir el ticket térmico.');
+    } finally {
+      setImprimiendoTicket(false);
+    }
+  };
+
   // =========================================================================
   // VISTA: PANTALLA DE COMPROBANTE / VENTA GUARDADA CON ÉXITO
   // =========================================================================
@@ -408,6 +455,19 @@ export const NuevaVenta: React.FC = () => {
 
           {/* Botones de Acción */}
           <div className="space-y-2 pt-2">
+            <button
+              onClick={handleImprimirTicketTermico}
+              disabled={imprimiendoTicket}
+              className="w-full py-3 px-4 bg-sky-600 hover:bg-sky-500 disabled:opacity-50 text-white rounded-xl text-xs font-black flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg"
+            >
+              <Printer className="w-4 h-4" />
+              <span>
+                {imprimiendoTicket
+                  ? 'Imprimiendo Ticket...'
+                  : 'Imprimir Ticket Térmico (Bluetooth)'}
+              </span>
+            </button>
+
             <button
               onClick={handleCompartirWhatsApp}
               className="w-full py-3 px-4 bg-[#25D366] hover:bg-[#20bd5a] text-slate-950 rounded-xl text-xs font-black flex items-center justify-center gap-2 active:scale-95 transition-all shadow-lg"

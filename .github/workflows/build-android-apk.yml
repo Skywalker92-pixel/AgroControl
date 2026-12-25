@@ -1,0 +1,65 @@
+name: Compilar APK Android (AgroControl Pro)
+
+on:
+  workflow_dispatch:
+    inputs:
+      api_url:
+        description: 'URL del API Backend para el APK'
+        required: false
+        default: 'https://agrocontrol-worker-api-prod.sgit-api.workers.dev/api'
+  push:
+    branches: [ main ]
+    paths:
+      - 'frontend/**'
+      - '.github/workflows/build-android-apk.yml'
+
+jobs:
+  build-apk:
+    name: Build Capacitor Android APK (Bluetooth 80mm/58mm)
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: 1. Checkout de código
+        uses: actions/checkout@v4
+
+      - name: 2. Configurar Node.js 22 LTS
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: 'npm'
+          cache-dependency-path: frontend/package-lock.json
+
+      - name: 3. Configurar Java 21 (requerido por Android Gradle Plugin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: 4. Instalar dependencias y compilar bundle Capacitor
+        working-directory: frontend
+        env:
+          VITE_CAPACITOR: 'true'
+          VITE_API_URL: ${{ github.event.inputs.api_url || 'https://agrocontrol-worker-api-prod.sgit-api.workers.dev/api' }}
+        run: |
+          npm install --no-audit --no-fund
+          npm run typecheck
+          npm test
+          npm run build
+
+      - name: 5. Sincronizar proyecto nativo Android (Capacitor)
+        working-directory: frontend
+        run: npx cap sync android
+
+      - name: 6. Compilar archivo APK instalable con Gradle
+        working-directory: frontend/android
+        run: |
+          chmod +x gradlew
+          ./gradlew assembleDebug --no-daemon
+
+      - name: 7. Renombrar y publicar APK descargable (retención 60 días)
+        uses: actions/upload-artifact@v4
+        with:
+          name: AgroControl-Pro-Android-APK
+          path: frontend/android/app/build/outputs/apk/debug/app-debug.apk
+          retention-days: 60
+          if-no-files-found: error
