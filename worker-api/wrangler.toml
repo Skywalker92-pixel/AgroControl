@@ -38,7 +38,7 @@ name = "agrocontrol-worker-api-prod"
 [env.production.vars]
 NODE_ENV = "production"
 JWT_EXPIRES_IN = "8h"
-CORS_ORIGINS = "https://agrocontrol.pages.dev"
+CORS_ORIGINS = "https://agrocontrol-frontend-prod.sgit-api.workers.dev,https://agrocontrol-frontend.sgit-api.workers.dev,https://agrocontrol.pages.dev"
 DISPATCH_STOCK_DEDUCT_EVENT = "DESPACHADO"
 
 [[env.production.kv_namespaces]]

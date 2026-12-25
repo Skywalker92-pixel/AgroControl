@@ -1,20 +1,20 @@
 -- ==============================================================================
 -- AGROCONTROL PRO - SCRIPT CONSOLIDADO PARA NEON POSTGRESQL (001..006 + SEED)
--- Seguro para re-ejecucion (ON CONFLICT DO NOTHING en usuarios)
+-- Codificacion UTF-8 verificada | Seguro para re-ejecucion (ON CONFLICT DO NOTHING)
 -- ==============================================================================
 
 -- ==============================================================================
--- AGROCONTROL PRO - MIGRACIÃ“N INICIAL DDL (FASE 1: NÃšCLEO)
+-- AGROCONTROL PRO - MIGRACIÓN INICIAL DDL (FASE 1: NÚCLEO)
 -- Archivo: 001_initial_schema_fase1.sql
 -- ==============================================================================
 
--- Habilitar extensiÃ³n para generaciÃ³n de identificadores UUID v4
+-- Habilitar extensión para generación de identificadores UUID v4
 CREATE EXTENSION IF NOT EXISTS "pgcrypto";
 
 -- ------------------------------------------------------------------------------
 -- 1. TABLA: categoria
--- ClasificaciÃ³n comercial (Fertilizantes, Herbicidas, Pesticidas, etc.)
--- NOTA: Separada conceptualmente de la ubicaciÃ³n fÃ­sica en almacÃ©n.
+-- Clasificación comercial (Fertilizantes, Herbicidas, Pesticidas, etc.)
+-- NOTA: Separada conceptualmente de la ubicación física en almacén.
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS categoria (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -43,7 +43,7 @@ CREATE TABLE IF NOT EXISTS producto (
     actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
 );
 
--- Ãndice Ãºnico parcial para cÃ³digo de barras (solo aplica cuando no es nulo)
+-- Índice único parcial para código de barras (solo aplica cuando no es nulo)
 CREATE UNIQUE INDEX IF NOT EXISTS ux_producto_barras 
     ON producto(codigo_barras) 
     WHERE codigo_barras IS NOT NULL;
@@ -53,7 +53,7 @@ CREATE INDEX IF NOT EXISTS ix_producto_activo ON producto(activo);
 
 -- ------------------------------------------------------------------------------
 -- 3. TABLA: presentacion
--- Empaques comerciales (Caja x12, Saco 50 kg). Factor de conversiÃ³n a unidad_base.
+-- Empaques comerciales (Caja x12, Saco 50 kg). Factor de conversión a unidad_base.
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS presentacion (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -70,7 +70,7 @@ CREATE INDEX IF NOT EXISTS ix_presentacion_producto ON presentacion(producto_id)
 
 -- ------------------------------------------------------------------------------
 -- 4. TABLA: ubicacion
--- Estructura fÃ­sica y lÃ³gica: Almacenes fÃ­sicos y Zonas internas.
+-- Estructura física y lógica: Almacenes físicos y Zonas internas.
 -- (BODEGA_MOVIL reservada para Fase 2).
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS ubicacion (
@@ -79,8 +79,8 @@ CREATE TABLE IF NOT EXISTS ubicacion (
     padre_id UUID REFERENCES ubicacion(id) ON DELETE RESTRICT,
     codigo VARCHAR(30) NOT NULL UNIQUE,
     nombre VARCHAR(100) NOT NULL,
-    vehiculo_id UUID,      -- Campo nullable para Fase 2 (DistribuciÃ³n)
-    trabajador_id UUID,    -- Campo nullable para Fase 2 (DistribuciÃ³n)
+    vehiculo_id UUID,      -- Campo nullable para Fase 2 (Distribución)
+    trabajador_id UUID,    -- Campo nullable para Fase 2 (Distribución)
     activo BOOLEAN NOT NULL DEFAULT TRUE,
     creado_en TIMESTAMPTZ NOT NULL DEFAULT now(),
     actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now()
@@ -165,15 +165,15 @@ CREATE TABLE IF NOT EXISTS usuario (
 
 -- ------------------------------------------------------------------------------
 -- 9. TABLA: stock_saldo
--- Saldo materializado por producto y ubicaciÃ³n fÃ­sica.
--- Garantiza los tres saldos: FÃ­sico, Reservado y Disponible.
+-- Saldo materializado por producto y ubicación física.
+-- Garantiza los tres saldos: Físico, Reservado y Disponible.
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS stock_saldo (
     producto_id UUID NOT NULL REFERENCES producto(id) ON DELETE RESTRICT,
     ubicacion_id UUID NOT NULL REFERENCES ubicacion(id) ON DELETE RESTRICT,
     cantidad_fisica NUMERIC(14,3) NOT NULL DEFAULT 0,
     cantidad_reservada NUMERIC(14,3) NOT NULL DEFAULT 0,
-    -- Columna generada calculada: Disponible = FÃ­sico - Reservado
+    -- Columna generada calculada: Disponible = Físico - Reservado
     cantidad_disponible NUMERIC(14,3) GENERATED ALWAYS AS (cantidad_fisica - cantidad_reservada) STORED,
     actualizado_en TIMESTAMPTZ NOT NULL DEFAULT now(),
     PRIMARY KEY (producto_id, ubicacion_id),
@@ -185,7 +185,7 @@ CREATE INDEX IF NOT EXISTS ix_stock_saldo_ubicacion ON stock_saldo(ubicacion_id)
 
 -- ------------------------------------------------------------------------------
 -- 10. TABLA: movimiento_kardex
--- Libro mayor de inventario. LIBRO DE SOLO INSERCIÃ“N (APPEND-ONLY).
+-- Libro mayor de inventario. LIBRO DE SOLO INSERCIÓN (APPEND-ONLY).
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS movimiento_kardex (
     id UUID PRIMARY KEY, -- Clave generada por el cliente/app para idempotencia
@@ -203,7 +203,7 @@ CREATE TABLE IF NOT EXISTS movimiento_kardex (
         'ANULACION'
     )),
     cantidad_base NUMERIC(14,3) NOT NULL, -- Positiva entra, negativa sale
-    costo_unitario NUMERIC(14,4),         -- Insumo para valorizaciÃ³n intercambiable
+    costo_unitario NUMERIC(14,4),         -- Insumo para valorización intercambiable
     documento_tipo VARCHAR(30),           -- PROFORMA, GUIA, FACTURA_COMPRA, AJUSTE
     documento_id UUID,
     movimiento_ref_id UUID REFERENCES movimiento_kardex(id) ON DELETE RESTRICT, -- Enlace para traslados o anulaciones
@@ -211,8 +211,8 @@ CREATE TABLE IF NOT EXISTS movimiento_kardex (
     motivo VARCHAR(250),                  -- Obligatorio en ajustes y traslados
     usuario_id UUID NOT NULL REFERENCES usuario(id) ON DELETE RESTRICT,
     dispositivo_id UUID,                  -- ID del dispositivo emisor
-    fecha_operacion TIMESTAMPTZ NOT NULL, -- Hora en que ocurriÃ³ fÃ­sicamente
-    fecha_registro TIMESTAMPTZ NOT NULL DEFAULT now() -- Hora en que se registrÃ³ en la PC central
+    fecha_operacion TIMESTAMPTZ NOT NULL, -- Hora en que ocurrió físicamente
+    fecha_registro TIMESTAMPTZ NOT NULL DEFAULT now() -- Hora en que se registró en la PC central
 );
 
 CREATE INDEX IF NOT EXISTS ix_kardex_prod_ubic_fecha 
@@ -223,13 +223,13 @@ CREATE INDEX IF NOT EXISTS ix_kardex_ref
     ON movimiento_kardex(movimiento_ref_id);
 
 -- ------------------------------------------------------------------------------
--- TRIGGER DE INMUTABILIDAD DEL KÃRDEX
+-- TRIGGER DE INMUTABILIDAD DEL KÁRDEX
 -- Impide de forma absoluta operaciones de UPDATE o DELETE sobre movimiento_kardex
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION trg_kardex_immutable()
 RETURNS TRIGGER AS $$
 BEGIN
-    RAISE EXCEPTION 'VIOLACIÃ“N DE INVARIANTE: El KÃ¡rdex es un libro de solo inserciÃ³n. No se permiten operaciones de UPDATE o DELETE sobre movimiento_kardex.';
+    RAISE EXCEPTION 'VIOLACIÓN DE INVARIANTE: El Kárdex es un libro de solo inserción. No se permiten operaciones de UPDATE o DELETE sobre movimiento_kardex.';
 END;
 $$ LANGUAGE plpgsql;
 
@@ -240,7 +240,7 @@ FOR EACH ROW EXECUTE FUNCTION trg_kardex_immutable();
 
 -- ------------------------------------------------------------------------------
 -- 11. TABLA: proforma y proforma_detalle
--- Flujo de despacho de mercaderÃ­a con control de reservas.
+-- Flujo de despacho de mercadería con control de reservas.
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS proforma (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -279,7 +279,7 @@ CREATE INDEX IF NOT EXISTS ix_proforma_detalle_producto ON proforma_detalle(prod
 
 -- ------------------------------------------------------------------------------
 -- 12. TABLA: auditoria
--- Trazabilidad y bitÃ¡cora inmutable de eventos del sistema.
+-- Trazabilidad y bitácora inmutable de eventos del sistema.
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS auditoria (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -300,15 +300,15 @@ CREATE INDEX IF NOT EXISTS ix_auditoria_usuario ON auditoria(usuario_id);
 
 
 -- ==============================================================================
--- AGROCONTROL PRO - MIGRACIÃ“N FASE 2: DISTRIBUCIÃ“N Y LIQUIDACIÃ“N
+-- AGROCONTROL PRO - MIGRACIÓN FASE 2: DISTRIBUCIÓN Y LIQUIDACIÓN
 -- Archivo: 002_fase2_distribucion.sql
--- Hito 8: VehÃ­culos, Carga de DistribuciÃ³n y Bodega MÃ³vil LÃ³gica
+-- Hito 8: Vehículos, Carga de Distribución y Bodega Móvil Lógica
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
 -- 1. TABLA: vehiculo
--- Registro y administraciÃ³n de unidades de transporte de reparto.
--- Cantidad no fija (POR VALIDAR segÃºn SRS V2 SecciÃ³n 10).
+-- Registro y administración de unidades de transporte de reparto.
+-- Cantidad no fija (POR VALIDAR según SRS V2 Sección 10).
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS vehiculo (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -330,8 +330,8 @@ CREATE INDEX IF NOT EXISTS ix_vehiculo_activo ON vehiculo(activo);
 CREATE INDEX IF NOT EXISTS ix_vehiculo_conductor ON vehiculo(conductor_habitual_id);
 
 -- ------------------------------------------------------------------------------
--- 2. RELACIONES EN TABLA: ubicacion (para Bodega MÃ³vil)
--- Asegurar llaves forÃ¡neas para vehiculo_id y trabajador_id
+-- 2. RELACIONES EN TABLA: ubicacion (para Bodega Móvil)
+-- Asegurar llaves foráneas para vehiculo_id y trabajador_id
 -- ------------------------------------------------------------------------------
 DO $$
 BEGIN
@@ -357,7 +357,7 @@ CREATE INDEX IF NOT EXISTS ix_ubicacion_trabajador ON ubicacion(trabajador_id);
 
 -- ------------------------------------------------------------------------------
 -- 3. TABLA: carga_distribucion
--- Orden de carga para ruta de distribuciÃ³n. Estados: PENDIENTE, EN_RUTA, FINALIZADA.
+-- Orden de carga para ruta de distribución. Estados: PENDIENTE, EN_RUTA, FINALIZADA.
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS carga_distribucion (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -384,7 +384,7 @@ CREATE INDEX IF NOT EXISTS ix_carga_bodega_movil ON carga_distribucion(bodega_mo
 
 -- ------------------------------------------------------------------------------
 -- 4. TABLA: carga_detalle
--- Detalle de productos asignados en unidades base con cÃ¡lculo de empaques.
+-- Detalle de productos asignados en unidades base con cálculo de empaques.
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS carga_detalle (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -402,15 +402,15 @@ CREATE INDEX IF NOT EXISTS ix_carga_detalle_producto ON carga_detalle(producto_i
 
 
 -- ==============================================================================
--- AGROCONTROL PRO - MIGRACIÃ“N FASE 2: DISTRIBUCIÃ“N Y LIQUIDACIÃ“N
+-- AGROCONTROL PRO - MIGRACIÓN FASE 2: DISTRIBUCIÓN Y LIQUIDACIÓN
 -- Archivo: 003_fase2_liquidacion.sql
--- Hito 9: Retornos de MercaderÃ­a y MÃ³dulo de LiquidaciÃ³n de Vendedores
+-- Hito 9: Retornos de Mercadería y Módulo de Liquidación de Vendedores
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
 -- 1. TABLA: liquidacion
--- Registro de la liquidaciÃ³n fÃ­sica y financiera de una carga en ruta.
--- RelaciÃ³n 1:1 con carga_distribucion.
+-- Registro de la liquidación física y financiera de una carga en ruta.
+-- Relación 1:1 con carga_distribucion.
 -- Estados: CONCILIADA (cuadre perfecto) u OBSERVADA (diferencias justificadas / deuda).
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS liquidacion (
@@ -435,9 +435,9 @@ CREATE INDEX IF NOT EXISTS ix_liquidacion_usuario ON liquidacion(usuario_liquida
 
 -- ------------------------------------------------------------------------------
 -- 2. TABLA: liquidacion_detalle
--- Detalle comparativo por producto para la ecuaciÃ³n fundamental de ruta:
+-- Detalle comparativo por producto para la ecuación fundamental de ruta:
 -- Carga Inicial = Cantidad Vendida + Cantidad Retornada + Diferencia
--- Si diferencia != 0 se exige justificaciÃ³n administrativa obligatoria.
+-- Si diferencia != 0 se exige justificación administrativa obligatoria.
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS liquidacion_detalle (
     id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
@@ -456,7 +456,7 @@ CREATE TABLE IF NOT EXISTS liquidacion_detalle (
 CREATE INDEX IF NOT EXISTS ix_liq_detalle_liq ON liquidacion_detalle(liquidacion_id);
 CREATE INDEX IF NOT EXISTS ix_liq_detalle_prod ON liquidacion_detalle(producto_id);
 
--- Invariante a nivel de base de datos para justificaciÃ³n obligatoria cuando diferencia != 0
+-- Invariante a nivel de base de datos para justificación obligatoria cuando diferencia != 0
 DO $$
 BEGIN
     IF NOT EXISTS (
@@ -472,13 +472,13 @@ END $$;
 
 
 -- ==============================================================================
--- AGROCONTROL PRO - MIGRACIÃ“N FASE 3: MOVILIDAD, MODO OFFLINE E INTEGRACIONES
+-- AGROCONTROL PRO - MIGRACIÓN FASE 3: MOVILIDAD, MODO OFFLINE E INTEGRACIONES
 -- Archivo: 004_fase3_sincronizacion_movil.sql
--- Hito 11: Infraestructura de Red HÃ­brida y Motor de SincronizaciÃ³n Idempotente (API)
+-- Hito 11: Infraestructura de Red Híbrida y Motor de Sincronización Idempotente (API)
 -- ==============================================================================
 
 -- ------------------------------------------------------------------------------
--- 1. TABLA: dispositivo_movil (RF-72: Registro y AutorizaciÃ³n de Terminales MÃ³viles)
+-- 1. TABLA: dispositivo_movil (RF-72: Registro y Autorización de Terminales Móviles)
 -- Registra los smartphones y tablets autorizados para operar en ruta y sincronizar.
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS dispositivo_movil (
@@ -501,12 +501,12 @@ CREATE INDEX IF NOT EXISTS ix_dispositivo_activo ON dispositivo_movil(activo, au
 CREATE INDEX IF NOT EXISTS ix_dispositivo_actualizado_en ON dispositivo_movil(actualizado_en);
 
 -- ------------------------------------------------------------------------------
--- 2. TABLA: operacion_sincronizada (RF-77 / RF-79: Motor de SincronizaciÃ³n Idempotente)
--- Almacena cada transacciÃ³n recibida desde los terminales mÃ³viles con su UUID de origen.
--- MÃ¡quina de estados: RECIBIDA -> APLICADA u OBSERVADA.
+-- 2. TABLA: operacion_sincronizada (RF-77 / RF-79: Motor de Sincronización Idempotente)
+-- Almacena cada transacción recibida desde los terminales móviles con su UUID de origen.
+-- Máquina de estados: RECIBIDA -> APLICADA u OBSERVADA.
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS operacion_sincronizada (
-    id UUID PRIMARY KEY, -- UUID generado en el dispositivo mÃ³vil para idempotencia
+    id UUID PRIMARY KEY, -- UUID generado en el dispositivo móvil para idempotencia
     dispositivo_id UUID NOT NULL REFERENCES dispositivo_movil(id) ON DELETE RESTRICT,
     usuario_id UUID NOT NULL REFERENCES usuario(id) ON DELETE RESTRICT,
     carga_distribucion_id UUID REFERENCES carga_distribucion(id) ON DELETE SET NULL,
@@ -514,7 +514,7 @@ CREATE TABLE IF NOT EXISTS operacion_sincronizada (
     estado_sync VARCHAR(20) NOT NULL DEFAULT 'RECIBIDA' CHECK (estado_sync IN ('RECIBIDA', 'APLICADA', 'OBSERVADA')),
     datos_operacion JSONB NOT NULL,
     motivo_observacion TEXT,
-    fecha_operacion TIMESTAMPTZ NOT NULL, -- Timestamp del dispositivo mÃ³vil al momento de la venta
+    fecha_operacion TIMESTAMPTZ NOT NULL, -- Timestamp del dispositivo móvil al momento de la venta
     fecha_registro TIMESTAMPTZ NOT NULL DEFAULT now(), -- Timestamp del servidor central al registrarse
     ip_origen VARCHAR(45),
     creado_en TIMESTAMPTZ NOT NULL DEFAULT now(),
@@ -530,7 +530,7 @@ CREATE INDEX IF NOT EXISTS ix_operacion_sync_fecha_reg ON operacion_sincronizada
 CREATE INDEX IF NOT EXISTS ix_operacion_sync_actualizado_en ON operacion_sincronizada(actualizado_en);
 
 -- ------------------------------------------------------------------------------
--- 3. ÃNDICES DE SINCRONIZACIÃ“N INCREMENTAL (PULL) EN TABLAS MAESTRAS
+-- 3. ÍNDICES DE SINCRONIZACIÓN INCREMENTAL (PULL) EN TABLAS MAESTRAS
 -- Optimiza consultas filtradas por actualizado_en > ultima_sincronizacion
 -- ------------------------------------------------------------------------------
 CREATE INDEX IF NOT EXISTS ix_producto_actualizado_en ON producto(actualizado_en);
@@ -543,7 +543,7 @@ CREATE INDEX IF NOT EXISTS ix_carga_distribucion_actualizado_en ON carga_distrib
 
 
 -- ------------------------------------------------------------------------------
--- MIGRACIÃ“N 005: RESOLUCIÃ“N Y AUDITORÃA DE OPERACIONES OBSERVADAS (HITO 13)
+-- MIGRACIÓN 005: RESOLUCIÓN Y AUDITORÍA DE OPERACIONES OBSERVADAS (HITO 13)
 -- ------------------------------------------------------------------------------
 
 -- 1. Ampliar estado_sync y actualizar Check Constraint
@@ -557,20 +557,20 @@ ALTER TABLE operacion_sincronizada
     ADD CONSTRAINT operacion_sincronizada_estado_sync_check 
     CHECK (estado_sync IN ('RECIBIDA', 'APLICADA', 'OBSERVADA', 'RESUELTA_APROBADA', 'RESUELTA_RECHAZADA'));
 
--- 2. Nuevos campos para auditorÃ­a de resoluciÃ³n administrativa
+-- 2. Nuevos campos para auditoría de resolución administrativa
 ALTER TABLE operacion_sincronizada
     ADD COLUMN IF NOT EXISTS usuario_resolutor_id UUID REFERENCES usuario(id) ON DELETE SET NULL,
     ADD COLUMN IF NOT EXISTS fecha_resolucion TIMESTAMPTZ,
     ADD COLUMN IF NOT EXISTS nota_resolucion TEXT,
     ADD COLUMN IF NOT EXISTS movimiento_ajuste_id UUID REFERENCES movimiento_kardex(id) ON DELETE SET NULL;
 
--- 3. Ãndices para agilizar consultas administrativas y filtros
+-- 3. Índices para agilizar consultas administrativas y filtros
 CREATE INDEX IF NOT EXISTS ix_operacion_sync_resolutor ON operacion_sincronizada(usuario_resolutor_id);
 CREATE INDEX IF NOT EXISTS ix_operacion_sync_fecha_resolucion ON operacion_sincronizada(fecha_resolucion);
 
 
 -- ==============================================================================
--- AGROCONTROL PRO - MIGRACIÃ“N 006: ESTABILIZACIÃ“N, SEGURIDAD Y CLOUDFLARE/NEON
+-- AGROCONTROL PRO - MIGRACIÓN 006: ESTABILIZACIÓN, SEGURIDAD Y CLOUDFLARE/NEON
 -- Archivo: 006_estabilizacion_y_mejoras.sql
 -- Idempotente y compatible con Neon PostgreSQL 15/16
 -- ==============================================================================
@@ -615,20 +615,20 @@ ALTER TABLE movimiento_kardex
     ));
 
 -- ------------------------------------------------------------------------------
--- 2. REVOCACIÃ“N INMEDIATA DE SESIONES JWT (RF-003, RNF-010)
--- Al cambiar/resetear contraseÃ±a o desactivar usuario se incrementa token_version
+-- 2. REVOCACIÓN INMEDIATA DE SESIONES JWT (RF-003, RNF-010)
+-- Al cambiar/resetear contraseña o desactivar usuario se incrementa token_version
 -- ------------------------------------------------------------------------------
 ALTER TABLE usuario
     ADD COLUMN IF NOT EXISTS token_version INTEGER NOT NULL DEFAULT 1;
 
 -- ------------------------------------------------------------------------------
--- 3. STOCK MÃNIMO CONFIGURABLE POR PRODUCTO (RF-023)
+-- 3. STOCK MÍNIMO CONFIGURABLE POR PRODUCTO (RF-023)
 -- ------------------------------------------------------------------------------
 ALTER TABLE producto
     ADD COLUMN IF NOT EXISTS stock_minimo NUMERIC(14,3) NOT NULL DEFAULT 10 CHECK (stock_minimo >= 0);
 
 -- ------------------------------------------------------------------------------
--- 4. CONFIGURACIÃ“N DE EMPRESA (RF-122) â€” Elimina datos hardcodeados en JSX
+-- 4. CONFIGURACIÓN DE EMPRESA (RF-122) — Elimina datos hardcodeados en JSX
 -- ------------------------------------------------------------------------------
 CREATE TABLE IF NOT EXISTS configuracion_empresa (
     id SMALLINT PRIMARY KEY DEFAULT 1 CHECK (id = 1),
@@ -647,7 +647,7 @@ CREATE TABLE IF NOT EXISTS configuracion_empresa (
 );
 
 INSERT INTO configuracion_empresa (id, ruc, razon_social, nombre_comercial, direccion, telefono)
-VALUES (1, '20608945123', 'AGROCONTROL DISTRIBUCIONES S.A.C.', 'AgroControl Pro', 'Ica, PerÃº', '')
+VALUES (1, '20608945123', 'AGROCONTROL DISTRIBUCIONES S.A.C.', 'AgroControl Pro', 'Ica, Perú', '')
 ON CONFLICT (id) DO NOTHING;
 
 -- ------------------------------------------------------------------------------
@@ -656,7 +656,7 @@ ON CONFLICT (id) DO NOTHING;
 CREATE OR REPLACE FUNCTION trg_auditoria_immutable()
 RETURNS TRIGGER AS $$
 BEGIN
-    RAISE EXCEPTION 'VIOLACIÃ“N DE INVARIANTE: La tabla auditoria es de solo inserciÃ³n. No se permiten UPDATE ni DELETE.';
+    RAISE EXCEPTION 'VIOLACIÓN DE INVARIANTE: La tabla auditoria es de solo inserción. No se permiten UPDATE ni DELETE.';
 END;
 $$ LANGUAGE plpgsql;
 
@@ -665,7 +665,7 @@ CREATE TRIGGER trg_no_update_delete_auditoria
 BEFORE UPDATE OR DELETE ON auditoria
 FOR EACH ROW EXECUTE FUNCTION trg_auditoria_immutable();
 
--- Ampliar acciones vÃ¡lidas de auditoria (incluye CAMBIO_PASSWORD, RESET_PASSWORD, RESOLUCION)
+-- Ampliar acciones válidas de auditoria (incluye CAMBIO_PASSWORD, RESET_PASSWORD, RESOLUCION)
 ALTER TABLE auditoria
     DROP CONSTRAINT IF EXISTS auditoria_accion_check;
 
@@ -685,7 +685,7 @@ ALTER TABLE auditoria
     ));
 
 -- ------------------------------------------------------------------------------
--- 6. TRIGGERS AUTOMÃTICOS PARA actualizado_en (Arregla Sync Incremental PULL)
+-- 6. TRIGGERS AUTOMÁTICOS PARA actualizado_en (Arregla Sync Incremental PULL)
 -- ------------------------------------------------------------------------------
 CREATE OR REPLACE FUNCTION trg_set_actualizado_en()
 RETURNS TRIGGER AS $$
@@ -727,14 +727,14 @@ BEGIN
 END $$;
 
 -- ------------------------------------------------------------------------------
--- 7. SECUENCIAS ATÃ“MICAS PARA CORRELATIVOS (Elimina colisiones P2002 bajo concurrencia)
+-- 7. SECUENCIAS ATÓMICAS PARA CORRELATIVOS (Elimina colisiones P2002 bajo concurrencia)
 -- ------------------------------------------------------------------------------
 CREATE SEQUENCE IF NOT EXISTS seq_proforma_correlativo START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS seq_carga_correlativo START WITH 1 INCREMENT BY 1;
 CREATE SEQUENCE IF NOT EXISTS seq_liquidacion_correlativo START WITH 1 INCREMENT BY 1;
 
 -- ------------------------------------------------------------------------------
--- 8. LIMPIEZA DE ÃNDICES REDUNDANTES SOBRE COLUMNAS YA UNIQUE
+-- 8. LIMPIEZA DE ÍNDICES REDUNDANTES SOBRE COLUMNAS YA UNIQUE
 -- ------------------------------------------------------------------------------
 DROP INDEX IF EXISTS ux_vehiculo_placa;
 DROP INDEX IF EXISTS ix_liquidacion_carga;
@@ -742,41 +742,41 @@ DROP INDEX IF EXISTS ix_dispositivo_codigo;
 
 
 -- ==============================================================================
--- AGROCONTROL PRO - SEED DE DATOS INICIALES (FASE 1: NÃšCLEO)
+-- AGROCONTROL PRO - SEED DE DATOS INICIALES (FASE 1: NÚCLEO)
 -- Archivo: 001_seed_fase1.sql
 -- ==============================================================================
 
--- 1. ALMACÃ‰N PRINCIPAL Y ZONA DE ALMACENAMIENTO INICIAL
+-- 1. ALMACÉN PRINCIPAL Y ZONA DE ALMACENAMIENTO INICIAL
 INSERT INTO ubicacion (id, tipo, codigo, nombre, padre_id, activo)
 VALUES 
-    ('a0000000-0000-0000-0000-000000000001', 'ALMACEN', 'ALM-CENTRAL', 'AlmacÃ©n Central (Local Comercial)', NULL, TRUE)
+    ('a0000000-0000-0000-0000-000000000001', 'ALMACEN', 'ALM-CENTRAL', 'Almacén Central (Local Comercial)', NULL, TRUE)
 ON CONFLICT (codigo) DO NOTHING;
 
 INSERT INTO ubicacion (id, tipo, codigo, nombre, padre_id, activo)
 VALUES 
     ('a0000000-0000-0000-0000-000000000002', 'ZONA', 'ZONA-A', 'Zona A (Fertilizantes y Sacos)', 'a0000000-0000-0000-0000-000000000001', TRUE),
-    ('a0000000-0000-0000-0000-000000000003', 'ZONA', 'ZONA-B', 'Zona B (AgroquÃ­micos y Botellas)', 'a0000000-0000-0000-0000-000000000001', TRUE)
+    ('a0000000-0000-0000-0000-000000000003', 'ZONA', 'ZONA-B', 'Zona B (Agroquímicos y Botellas)', 'a0000000-0000-0000-0000-000000000001', TRUE)
 ON CONFLICT (codigo) DO NOTHING;
 
--- 2. CATEGORÃAS COMERCIALES CONFIRMADAS
+-- 2. CATEGORÍAS COMERCIALES CONFIRMADAS
 INSERT INTO categoria (id, codigo, nombre, descripcion, activo)
 VALUES 
     ('c0000000-0000-0000-0000-000000000001', 'CAT-FERT', 'Fertilizantes', 'Urea, abonos y nutrientes para suelo', TRUE),
     ('c0000000-0000-0000-0000-000000000002', 'CAT-HERB', 'Herbicidas', 'Control de malezas y hierbas invasoras', TRUE),
     ('c0000000-0000-0000-0000-000000000003', 'CAT-PEST', 'Pesticidas / Insecticidas', 'Control de plagas e insectos', TRUE),
-    ('c0000000-0000-0000-0000-000000000004', 'CAT-FUNG', 'Fungicidas', 'PrevenciÃ³n y control de hongos fitopatÃ³genos', TRUE),
-    ('c0000000-0000-0000-0000-000000000005', 'CAT-ALIM', 'Alimentos Balanceados', 'NutriciÃ³n animal y concentrados', TRUE)
+    ('c0000000-0000-0000-0000-000000000004', 'CAT-FUNG', 'Fungicidas', 'Prevención y control de hongos fitopatógenos', TRUE),
+    ('c0000000-0000-0000-0000-000000000005', 'CAT-ALIM', 'Alimentos Balanceados', 'Nutrición animal y concentrados', TRUE)
 ON CONFLICT (codigo) DO NOTHING;
 
 -- 3. LISTAS DE PRECIOS BASE
 INSERT INTO lista_precio (id, codigo, nombre, descripcion, activo)
 VALUES 
     ('b0000000-0000-0000-0000-000000000001', 'MAYORISTA', 'Lista Mayorista', 'Precio aplicable a compras por mayor y distribuidores', TRUE),
-    ('b0000000-0000-0000-0000-000000000002', 'MINORISTA', 'Lista Minorista', 'Precio de venta al pÃºblico en mostrador', TRUE)
+    ('b0000000-0000-0000-0000-000000000002', 'MINORISTA', 'Lista Minorista', 'Precio de venta al público en mostrador', TRUE)
 ON CONFLICT (codigo) DO NOTHING;
 
 -- 4. USUARIOS INICIALES CON LOS 4 ROLES DEL DOMINIO
--- ContraseÃ±a inicial para todos los usuarios de prueba: 'AgroControl2026*'
+-- Contraseña inicial para todos los usuarios de prueba: 'AgroControl2026*'
 -- Hash verificado generado con bcrypt: $2a$10$57l7YcVhHxV6.8K4MmcypeKsiXKXoBxo/AUwChJBeI52lfv/KFFDW
 INSERT INTO usuario (id, username, password_hash, nombre_completo, email, rol, activo)
 VALUES 
@@ -802,7 +802,7 @@ VALUES
         'e0000000-0000-0000-0000-000000000003', 
         'almacen1', 
         '$2a$10$57l7YcVhHxV6.8K4MmcypeKsiXKXoBxo/AUwChJBeI52lfv/KFFDW', 
-        'Operador de AlmacÃ©n Principal', 
+        'Operador de Almacén Principal', 
         'almacen@agrocontrol.local', 
         'OPERADOR_ALMACEN', 
         TRUE
