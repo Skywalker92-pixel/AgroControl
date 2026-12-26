@@ -7,6 +7,7 @@ import {
 } from 'lucide-react';
 import { useWarehouseStore } from '../store/warehouseStore';
 import { stockApi, kardexApi, catalogoApi } from '../api/services';
+import { isRequestCanceled, normalizeHttpError } from '../lib/httpError';
 import { StockItem, MovimientoKardex, Producto } from '../types';
 
 export const StockKardex: React.FC = () => {
@@ -30,38 +31,49 @@ export const StockKardex: React.FC = () => {
   const [fechaDesde, setFechaDesde] = useState('');
   const [fechaHasta, setFechaHasta] = useState('');
   const [isLoadingKardex, setIsLoadingKardex] = useState(false);
+  const [errorSaldos, setErrorSaldos] = useState<string | null>(null);
+  const [errorKardex, setErrorKardex] = useState<string | null>(null);
 
-  // Conciliación real en vivo desde el backend
+  // Conciliación real en vivo desde el backend (nunca valores simulados/quemados)
   const [conciliacion, setConciliacion] = useState<{
     total_kardex: number;
     saldo_fisico: number;
     discrepancia: number;
     conciliado: boolean;
   } | null>(null);
+  const [errorConciliacion, setErrorConciliacion] = useState<string | null>(null);
 
-  const cargarSaldos = async () => {
+  const cargarSaldos = async (signal?: AbortSignal) => {
     setIsLoadingSaldos(true);
+    setErrorSaldos(null);
     try {
-      const data = await stockApi.consultar(almacenActivo?.id);
+      const data = await stockApi.consultar(almacenActivo?.id, undefined, signal);
       setSaldos(data);
     } catch (err) {
-      console.error('Error al cargar saldos:', err);
+      if (isRequestCanceled(err)) return;
+      setErrorSaldos(normalizeHttpError(err, { fallbackMessage: 'No se pudo consultar los saldos.' }).message);
     } finally {
       setIsLoadingSaldos(false);
     }
   };
 
-  const cargarKardex = async () => {
+  const cargarKardex = async (signal?: AbortSignal) => {
     setIsLoadingKardex(true);
+    setErrorKardex(null);
+    setErrorConciliacion(null);
+    setConciliacion(null);
     try {
-      const res = await kardexApi.consultar({
-        producto_id: kardexProductoId || undefined,
-        ubicacion_id: almacenActivo?.id || undefined,
-        tipo: kardexTipo || undefined,
-        fecha_desde: fechaDesde || undefined,
-        fecha_hasta: fechaHasta || undefined,
-        limit: 50,
-      });
+      const res = await kardexApi.consultar(
+        {
+          producto_id: kardexProductoId || undefined,
+          ubicacion_id: almacenActivo?.id || undefined,
+          tipo: kardexTipo || undefined,
+          fecha_desde: fechaDesde || undefined,
+          fecha_hasta: fechaHasta || undefined,
+          limit: 50,
+        },
+        signal,
+      );
       setMovimientos(res.items || []);
       setResumenPeriodo({
         saldo_inicial:
@@ -71,22 +83,37 @@ export const StockKardex: React.FC = () => {
       });
 
       if (kardexProductoId && almacenActivo?.id) {
-        const conc = await kardexApi.conciliar(kardexProductoId, almacenActivo.id);
-        const discrepanciaNum = Number(conc.discrepancia ?? 0);
-        setConciliacion({
-          total_kardex: Number(conc.total_kardex ?? 0),
-          saldo_fisico: Number(conc.saldo_fisico ?? 0),
-          discrepancia: discrepanciaNum,
-          conciliado:
-            conc.conciliado !== undefined
-              ? Boolean(conc.conciliado)
-              : Math.abs(discrepanciaNum) < 0.0005,
-        });
-      } else {
-        setConciliacion(null);
+        try {
+          const conc = await kardexApi.conciliar(kardexProductoId, almacenActivo.id, signal);
+          if (
+            conc &&
+            conc.total_kardex !== undefined &&
+            conc.saldo_fisico !== undefined &&
+            conc.discrepancia !== undefined
+          ) {
+            const discrepanciaNum = Number(conc.discrepancia);
+            setConciliacion({
+              total_kardex: Number(conc.total_kardex),
+              saldo_fisico: Number(conc.saldo_fisico),
+              discrepancia: discrepanciaNum,
+              conciliado:
+                conc.conciliado !== undefined
+                  ? Boolean(conc.conciliado)
+                  : Math.abs(discrepanciaNum) < 0.0005,
+            });
+          } else {
+            setErrorConciliacion('La respuesta de conciliación llegó incompleta.');
+          }
+        } catch (concErr) {
+          if (isRequestCanceled(concErr)) return;
+          setErrorConciliacion(
+            normalizeHttpError(concErr, { fallbackMessage: 'No se pudo verificar la conciliación.' }).message,
+          );
+        }
       }
     } catch (err) {
-      console.error('Error al cargar Kárdex:', err);
+      if (isRequestCanceled(err)) return;
+      setErrorKardex(normalizeHttpError(err, { fallbackMessage: 'No se pudo cargar el libro de Kárdex.' }).message);
     } finally {
       setIsLoadingKardex(false);
     }
@@ -97,11 +124,13 @@ export const StockKardex: React.FC = () => {
   }, []);
 
   useEffect(() => {
+    const controller = new AbortController();
     if (tabActiva === 'saldos') {
-      cargarSaldos();
+      cargarSaldos(controller.signal);
     } else {
-      cargarKardex();
+      cargarKardex(controller.signal);
     }
+    return () => controller.abort();
   }, [tabActiva, almacenActivo?.id, kardexProductoId, kardexTipo, fechaDesde, fechaHasta]);
 
   const saldosFiltrados = saldos.filter(
@@ -177,6 +206,22 @@ export const StockKardex: React.FC = () => {
               className="w-full text-xs text-slate-800 focus:outline-none"
             />
           </div>
+
+          {errorSaldos && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                {errorSaldos}
+              </span>
+              <button
+                type="button"
+                onClick={() => cargarSaldos()}
+                className="underline hover:text-rose-950"
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
 
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 text-[10px] font-semibold text-slate-500 sm:hidden">
@@ -342,6 +387,38 @@ export const StockKardex: React.FC = () => {
               </div>
             )}
 
+          {errorKardex && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                {errorKardex}
+              </span>
+              <button
+                type="button"
+                onClick={() => cargarKardex()}
+                className="underline hover:text-rose-950"
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
+
+          {errorConciliacion && (
+            <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs font-semibold flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-amber-700 shrink-0" />
+                {errorConciliacion}
+              </span>
+              <button
+                type="button"
+                onClick={() => cargarKardex()}
+                className="underline hover:text-amber-950"
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
+
           {/* Widget de Conciliación Real en Vivo (sin valores quemados) */}
           {conciliacion && (
             <div
@@ -398,6 +475,22 @@ export const StockKardex: React.FC = () => {
           )}
 
           {/* Tabla de Movimientos Kárdex (Append-Only) */}
+          {errorSaldos && (
+            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between gap-2">
+              <span className="flex items-center gap-2">
+                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
+                {errorSaldos}
+              </span>
+              <button
+                type="button"
+                onClick={() => cargarSaldos()}
+                className="underline hover:text-rose-950"
+              >
+                Reintentar
+              </button>
+            </div>
+          )}
+
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
             <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 text-[10px] font-semibold text-slate-500 sm:hidden">
               Deslice horizontalmente para ver cantidades, costos y saldos →

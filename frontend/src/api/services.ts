@@ -111,22 +111,28 @@ export const catalogoApi = {
 };
 
 export const stockApi = {
-  consultar: async (ubicacionId?: string, productoId?: string): Promise<StockItem[]> => {
+  consultar: async (
+    ubicacionId?: string,
+    productoId?: string,
+    signal?: AbortSignal,
+  ): Promise<StockItem[]> => {
     const { data } = await apiClient.get<StockItem[]>('/stock', {
       params: { ubicacion_id: ubicacionId, producto_id: productoId },
+      signal,
     });
     return data;
   },
 };
 
 export const kardexApi = {
-  consultar: async (params: any) => {
-    const { data } = await apiClient.get('/kardex', { params });
+  consultar: async (params: any, signal?: AbortSignal) => {
+    const { data } = await apiClient.get('/kardex', { params, signal });
     return data;
   },
-  conciliar: async (productoId: string, ubicacionId: string) => {
+  conciliar: async (productoId: string, ubicacionId: string, signal?: AbortSignal) => {
     const { data } = await apiClient.get('/kardex/conciliacion', {
       params: { producto_id: productoId, ubicacion_id: ubicacionId },
+      signal,
     });
     return data;
   },

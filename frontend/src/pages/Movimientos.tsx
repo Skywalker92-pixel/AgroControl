@@ -13,6 +13,7 @@ import {
 import { toast } from 'sonner';
 import { useWarehouseStore } from '../store/warehouseStore';
 import { catalogoApi, inventarioApi, stockApi } from '../api/services';
+import { isRequestCanceled, normalizeHttpError } from '../lib/httpError';
 import { Producto } from '../types';
 import { QuantityInput } from '../components/QuantityInput';
 import { ConfirmModal } from '../components/ConfirmModal';
@@ -41,9 +42,10 @@ export const Movimientos: React.FC = () => {
   const [destinoId, setDestinoId] = useState<string>('');
   const [disponibleOrigen, setDisponibleOrigen] = useState<number | undefined>();
   const [stockConsultaEstado, setStockConsultaEstado] = useState<
-    'idle' | 'loading' | 'ok' | 'error'
+    'idle' | 'loading' | 'available' | 'empty' | 'error'
   >('idle');
   const consultaSeqRef = useRef(0);
+  const abortControllerRef = useRef<AbortController | null>(null);
 
   // Para Ajustes
   const [diferenciaBase, setDiferenciaBase] = useState<number>(0);
@@ -86,23 +88,31 @@ export const Movimientos: React.FC = () => {
   }, [productoId, productos]);
 
   const consultarDisponibilidadActual = useCallback((ubicId: string, prodId: string) => {
+    abortControllerRef.current?.abort();
     const reqId = ++consultaSeqRef.current;
+
     if (!prodId || !ubicId) {
+      abortControllerRef.current = null;
       setDisponibleOrigen(undefined);
       setStockConsultaEstado('idle');
       return;
     }
 
+    const controller = new AbortController();
+    abortControllerRef.current = controller;
     setStockConsultaEstado('loading');
+    setDisponibleOrigen(undefined);
+
     stockApi
-      .consultar(ubicId, prodId)
+      .consultar(ubicId, prodId, controller.signal)
       .then((data) => {
         if (reqId !== consultaSeqRef.current) return;
-        setDisponibleOrigen(data.length > 0 ? Number(data[0].cantidad_disponible) : 0);
-        setStockConsultaEstado('ok');
+        const disponible = data.length > 0 ? Number(data[0].cantidad_disponible) : 0;
+        setDisponibleOrigen(disponible);
+        setStockConsultaEstado(disponible > 0 ? 'available' : 'empty');
       })
-      .catch(() => {
-        if (reqId !== consultaSeqRef.current) return;
+      .catch((err) => {
+        if (isRequestCanceled(err) || reqId !== consultaSeqRef.current) return;
         setDisponibleOrigen(undefined);
         setStockConsultaEstado('error');
       });
@@ -110,6 +120,9 @@ export const Movimientos: React.FC = () => {
 
   useEffect(() => {
     consultarDisponibilidadActual(origenId, productoId);
+    return () => {
+      abortControllerRef.current?.abort();
+    };
   }, [productoId, origenId, consultarDisponibilidadActual]);
 
   const factor =
@@ -148,13 +161,13 @@ export const Movimientos: React.FC = () => {
         return;
       }
       if (
-        stockConsultaEstado === 'ok' &&
+        (stockConsultaEstado === 'available' || stockConsultaEstado === 'empty') &&
         disponibleOrigen !== undefined &&
         totalBase > disponibleOrigen
       ) {
         setFeedback({
           tipo: 'error',
-          texto: `Stock insuficiente en almacén. Disponible: ${disponibleOrigen}.`,
+          texto: `Stock insuficiente en almacén. Solicitaste ${totalBase} y hay ${disponibleOrigen} disponibles.`,
         });
         return;
       }
@@ -182,13 +195,13 @@ export const Movimientos: React.FC = () => {
         return;
       }
       if (
-        stockConsultaEstado === 'ok' &&
+        (stockConsultaEstado === 'available' || stockConsultaEstado === 'empty') &&
         disponibleOrigen !== undefined &&
         totalBase > disponibleOrigen
       ) {
         setFeedback({
           tipo: 'error',
-          texto: `Stock insuficiente en origen. Disponible: ${disponibleOrigen}.`,
+          texto: `Stock insuficiente en origen. Solicitaste ${totalBase} y hay ${disponibleOrigen} disponibles.`,
         });
         return;
       }
@@ -271,16 +284,9 @@ export const Movimientos: React.FC = () => {
       setIsModalOpen(false);
     } catch (err: any) {
       console.error('Error al ejecutar operación:', err);
-      const status = err.response?.status;
-      const serverMsg = err.response?.data?.message;
-      const texto = serverMsg
-        ? `${serverMsg}${status ? ` (HTTP ${status})` : ''}`
-        : !err.response
-        ? 'No se recibió confirmación del servidor (resultado pendiente de verificación). Consulte Stock & Kárdex antes de reintentar para evitar duplicados.'
-        : `Error al procesar la operación (HTTP ${status}).`;
-
-      setFeedback({ tipo: 'error', texto });
-      toast.error(texto);
+      const normalized = normalizeHttpError(err, { isWriteOperation: true });
+      setFeedback({ tipo: 'error', texto: normalized.message });
+      toast.error(normalized.message);
       consultarDisponibilidadActual(origenId, productoId);
       setIsModalOpen(false);
     } finally {
@@ -514,7 +520,7 @@ export const Movimientos: React.FC = () => {
               {(tipoOperacion === 'salida' || tipoOperacion === 'ajuste') && productoId && origenId && (
                 <div className="text-[11px] mt-1">
                   {stockConsultaEstado === 'loading' ? (
-                    <span className="text-slate-400">Consultando stock disponible...</span>
+                    <span className="text-slate-500">Consultando disponibilidad...</span>
                   ) : stockConsultaEstado === 'error' ? (
                     <span className="text-rose-700 font-semibold inline-flex items-center gap-2">
                       No se pudo consultar el stock
@@ -526,10 +532,14 @@ export const Movimientos: React.FC = () => {
                         Reintentar
                       </button>
                     </span>
-                  ) : stockConsultaEstado === 'ok' && disponibleOrigen !== undefined ? (
+                  ) : stockConsultaEstado === 'empty' ? (
+                    <span className="text-rose-700 font-semibold">
+                      Stock agotado en este almacén (0 {selectedProducto?.unidad_base || 'unidades'})
+                    </span>
+                  ) : stockConsultaEstado === 'available' && disponibleOrigen !== undefined ? (
                     <span className="text-slate-500">
                       Stock disponible actual:{' '}
-                      <strong className="text-slate-800 font-mono">
+                      <strong className="text-emerald-800 font-mono">
                         {disponibleOrigen} {selectedProducto?.unidad_base || 'unidades'}
                       </strong>
                     </span>
