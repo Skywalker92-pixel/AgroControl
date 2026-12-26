@@ -23,7 +23,7 @@ export const Login: React.FC = () => {
     try {
       const res = await authApi.login(username.trim(), password);
       login(res.access_token, res.usuario);
-      navigate('/');
+      navigate(res.usuario.rol === 'VENDEDOR' ? '/movil/carga' : '/');
     } catch (err: any) {
       console.error('Error al iniciar sesión:', err);
       setError(

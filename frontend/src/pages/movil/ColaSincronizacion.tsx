@@ -110,13 +110,13 @@ export const ColaSincronizacion: React.FC = () => {
             </div>
           </div>
 
-          <div className="flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[10px] font-bold border">
+          <div className="shrink-0 text-[10px] font-bold">
             {isOnline ? (
-              <span className="flex items-center gap-1 text-emerald-300 border-emerald-500/30 bg-emerald-950/60 px-2 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-emerald-300 border border-emerald-500/30 bg-emerald-950/60 px-2.5 py-1 rounded-full">
                 <Wifi className="w-3 h-3 text-emerald-400" /> Conectado
               </span>
             ) : (
-              <span className="flex items-center gap-1 text-rose-300 border-rose-500/30 bg-rose-950/60 px-2 py-0.5 rounded-full">
+              <span className="inline-flex items-center gap-1 text-rose-300 border border-rose-500/30 bg-rose-950/60 px-2.5 py-1 rounded-full">
                 <WifiOff className="w-3 h-3 text-rose-400" /> Sin Conexión
               </span>
             )}
