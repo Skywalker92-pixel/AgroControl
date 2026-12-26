@@ -1,130 +1,138 @@
 import React, { useEffect } from 'react';
-import { Warehouse, LogOut, User, ChevronDown, Menu } from 'lucide-react';
+import {
+  Warehouse,
+  LogOut,
+  User,
+  ChevronDown,
+  Menu,
+  HelpCircle,
+} from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useWarehouseStore } from '../store/warehouseStore';
 import { ubicacionesApi } from '../api/services';
 
-export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) => {
+export interface HeaderProps {
+  onMenuClick?: () => void;
+  onOpenHelp?: () => void;
+  onOpenProfile?: () => void;
+}
+
+export const Header: React.FC<HeaderProps> = ({
+  onMenuClick,
+  onOpenHelp,
+  onOpenProfile,
+}) => {
   const { usuario, logout } = useAuthStore();
   const { almacenActivo, almacenes, setAlmacenActivo, setAlmacenes } =
     useWarehouseStore();
 
   useEffect(() => {
-    // Cargar almacenes físicos disponibles
-    ubicacionesApi.listar().then((data) => {
-      setAlmacenes(data);
-    }).catch((err) => {
-      console.error('Error al cargar almacenes:', err);
-    });
+    ubicacionesApi
+      .listar()
+      .then((data) => {
+        setAlmacenes(data);
+      })
+      .catch((err) => {
+        console.error('Error al cargar almacenes:', err);
+      });
   }, [setAlmacenes]);
 
-  const rolLabels: Record<string, { label: string; color: string }> = {
-    ADMINISTRADOR_PROPIETARIO: {
-      label: 'Propietario / Admin',
-      color: 'bg-transparent text-[#7a9382]',
-    },
-    ADMINISTRADOR_SECUNDARIO: {
-      label: 'Admin Secundario',
-      color: 'bg-transparent text-[#7a9382]',
-    },
-    OPERADOR_ALMACEN: {
-      label: 'Operador Almacén',
-      color: 'bg-transparent text-[#7a9382]',
-    },
-    VENDEDOR: {
-      label: 'Vendedor',
-      color: 'bg-transparent text-[#7a9382]',
-    },
+  const rolLabels: Record<string, string> = {
+    ADMINISTRADOR_PROPIETARIO: 'Propietario',
+    ADMINISTRADOR_SECUNDARIO: 'Admin Secundario',
+    OPERADOR_ALMACEN: 'Operador Almacén',
+    VENDEDOR: 'Vendedor',
   };
 
-  const rolInfo = usuario?.rol
-    ? rolLabels[usuario.rol] || { label: usuario.rol, color: 'text-[#7a9382]' }
-    : { label: '', color: '' };
+  const rolLabel = usuario?.rol ? rolLabels[usuario.rol] || usuario.rol : '';
 
   return (
-    <header className="bg-transparent lg:h-24 px-4 lg:px-8 flex flex-col lg:flex-row items-stretch lg:items-center justify-between sticky top-0 z-30 pt-4 pb-2 gap-4">
-      
-      {/* Fila superior en móvil: Hamburguesa + Usuario resumido */}
-      <div className="w-full flex items-center justify-between lg:hidden">
-        <button 
+    <header className="bg-white border-b border-[#E2E8F0] px-4 lg:px-6 min-h-[64px] py-2 flex flex-wrap items-center justify-between gap-3 sticky top-0 z-30 shrink-0">
+      {/* Izquierda: Menú móvil + Selector de Almacén Activo */}
+      <div className="flex items-center gap-3 flex-1 min-w-0">
+        <button
+          type="button"
           onClick={onMenuClick}
-          className="p-3 bg-white rounded-full shadow-[0_4px_15px_rgba(0,0,0,0.02)] text-[#3b5e47] border border-[#dce5df] hover:bg-[#eef3ef]"
+          aria-label="Abrir menú de navegación"
+          className="lg:hidden min-w-[44px] min-h-[44px] inline-flex items-center justify-center rounded-btn border border-[#E2E8F0] text-[#166534] hover:bg-[#F8FAFC]"
         >
-          <Menu className="w-6 h-6" />
+          <Menu className="w-5 h-5" aria-hidden="true" />
         </button>
 
-        <div className="flex items-center gap-3 bg-white border border-[#dce5df] rounded-full pl-5 pr-2 py-1.5 shadow-[0_4px_15px_rgba(0,0,0,0.02)]">
-           <span className="text-xs font-black text-[#2d4735]">{usuario?.username}</span>
-           <div className="w-8 h-8 rounded-full bg-[#eef3ef] flex items-center justify-center text-[#3b5e47]">
-            <User className="w-4 h-4" />
-          </div>
-          <div className="h-6 w-[1px] bg-[#dce5df]" />
-          <button onClick={logout} className="p-2 text-[#7a9382] hover:text-rose-600 rounded-full">
-            <LogOut className="w-4 h-4" />
-          </button>
-        </div>
-      </div>
-
-      {/* Selector de Almacén Activo de Trabajo (Persistente) */}
-      <div className="flex w-full lg:w-auto items-center gap-4">
-        <div className="relative flex-1 lg:flex-none flex items-center gap-3 bg-white border border-[#dce5df] rounded-[1.5rem] px-5 py-2.5 shadow-[0_4px_15px_rgba(0,0,0,0.02)] hover:border-[#b7cbbd] transition-colors">
-          <Warehouse className="w-5 h-5 text-[#529363] flex-shrink-0 pointer-events-none" />
+        {/* Selector de almacén completamente interactivo */}
+        <label className="relative flex items-center gap-2.5 bg-[#F8FAFC] border border-[#CBD5E1] hover:border-[#166534] rounded-btn px-3 py-1.5 min-h-[44px] w-full sm:w-auto sm:min-w-[280px] max-w-md cursor-pointer transition-colors focus-within:ring-2 focus-within:ring-[#166534]/30 focus-within:border-[#166534]">
+          <Warehouse className="w-4 h-4 text-[#166534] shrink-0 pointer-events-none" aria-hidden="true" />
           <div className="flex flex-col flex-1 min-w-0">
-            <span className="text-[9px] uppercase font-extrabold text-[#7a9382] tracking-[0.15em] leading-none mb-1 truncate pointer-events-none">
-              Almacén Activo de Trabajo
+            <span className="text-[10px] uppercase font-bold text-[#64748B] tracking-wider leading-none mb-0.5 pointer-events-none">
+              Almacén activo
             </span>
-            <div className="relative flex items-center">
-              <select
-                aria-label="Almacén Activo de Trabajo"
-                value={almacenActivo?.id || ''}
-                onChange={(e) => {
-                  const sel = almacenes.find((a) => a.id === e.target.value);
-                  if (sel) setAlmacenActivo(sel);
-                }}
-                className="bg-transparent text-[13px] font-black text-[#2d4735] focus:outline-none cursor-pointer pr-7 appearance-none w-full truncate"
-              >
-                {almacenes.map((a) => (
-                  <option key={a.id} value={a.id}>
-                    [{a.codigo}] {a.nombre} {a.tipo === 'ZONA' ? '(Zona)' : ''}
-                  </option>
-                ))}
-              </select>
-              <ChevronDown className="w-4 h-4 text-[#7a9382] absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" />
-            </div>
+            <select
+              aria-label="Almacén activo de trabajo"
+              value={almacenActivo?.id || ''}
+              onChange={(e) => {
+                const sel = almacenes.find((a) => a.id === e.target.value);
+                if (sel) setAlmacenActivo(sel);
+              }}
+              className="bg-transparent text-xs sm:text-[13px] font-bold text-[#0F172A] focus:outline-none cursor-pointer pr-6 appearance-none w-full truncate"
+            >
+              {almacenes.map((a) => (
+                <option key={a.id} value={a.id}>
+                  [{a.codigo}] {a.nombre} {a.tipo === 'ZONA' ? '(Zona)' : ''}
+                </option>
+              ))}
+            </select>
           </div>
-        </div>
-
-        {almacenActivo && (
-          <span className="hidden md:inline-flex items-center gap-2 text-[11px] px-4 py-3 bg-[#dce5df]/70 text-[#3b5e47] rounded-full font-bold">
-            Operando en: <span className="text-[#2d4735]">{almacenActivo.nombre}</span>
-          </span>
-        )}
+          <ChevronDown
+            className="w-4 h-4 text-[#475569] absolute right-3 top-1/2 -translate-y-1/2 pointer-events-none"
+            aria-hidden="true"
+          />
+        </label>
       </div>
 
-      {/* Usuario, Rol y Salida en Desktop */}
-      <div className="hidden lg:flex items-center gap-5 bg-white border border-[#dce5df] rounded-full pl-6 pr-2 py-2 shadow-[0_4px_15px_rgba(0,0,0,0.02)]">
-        <div className="flex items-center gap-3 text-right">
-          <div>
-            <p className="text-[13px] font-black text-[#2d4735] leading-none mb-1">
-              {usuario?.nombre_completo || usuario?.username}
-            </p>
-            <span className={`text-[10px] font-bold ${rolInfo.color}`}>
-              {rolInfo.label}
-            </span>
-          </div>
-          <div className="w-10 h-10 rounded-full bg-[#eef3ef] flex items-center justify-center text-[#3b5e47]">
-            <User className="w-5 h-5" />
-          </div>
-        </div>
-
-        <div className="h-7 w-[1px] bg-[#dce5df]" />
+      {/* Derecha: Ayuda, Perfil/Contraseña y Cierre de Sesión */}
+      <div className="flex items-center gap-2 shrink-0">
+        {onOpenHelp && (
+          <button
+            type="button"
+            onClick={onOpenHelp}
+            aria-label="Centro de ayuda"
+            title="Centro de ayuda"
+            className="min-h-[40px] px-3 py-2 rounded-btn border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F1F5F9] text-xs font-semibold text-[#0F172A] inline-flex items-center gap-1.5 transition-colors"
+          >
+            <HelpCircle className="w-4 h-4 text-[#166534]" aria-hidden="true" />
+            <span className="hidden md:inline">Ayuda</span>
+          </button>
+        )}
 
         <button
-          onClick={logout}
-          title="Cerrar sesión"
-          className="p-2.5 text-[#7a9382] hover:text-rose-600 hover:bg-rose-50 rounded-full transition-colors"
+          type="button"
+          onClick={onOpenProfile}
+          aria-label="Mi perfil y cambiar contraseña"
+          title="Mi perfil y cambiar contraseña"
+          className="min-h-[40px] px-3 py-1.5 rounded-btn border border-[#E2E8F0] bg-[#F8FAFC] hover:bg-[#F1F5F9] flex items-center gap-2.5 text-left transition-colors"
         >
-          <LogOut className="w-5 h-5" />
+          <div className="w-7 h-7 rounded-full bg-[#DCFCE7] text-[#166534] flex items-center justify-center shrink-0">
+            <User className="w-4 h-4" aria-hidden="true" />
+          </div>
+          <div className="hidden sm:block min-w-0">
+            <span className="text-xs font-bold text-[#0F172A] block leading-tight truncate max-w-[160px]">
+              {usuario?.nombre_completo || usuario?.username}
+            </span>
+            <span className="text-[11px] font-medium text-[#64748B] block leading-tight">
+              {rolLabel}
+            </span>
+          </div>
+        </button>
+
+        <button
+          type="button"
+          onClick={logout}
+          aria-label="Cerrar sesión"
+          title="Cerrar sesión"
+          className="min-w-[40px] min-h-[40px] px-3 py-2 rounded-btn border border-[#E2E8F0] text-[#475569] hover:text-[#B91C1C] hover:bg-[#FEE2E2] hover:border-[#FCA5A5] inline-flex items-center justify-center gap-1.5 text-xs font-semibold transition-colors"
+        >
+          <LogOut className="w-4 h-4" aria-hidden="true" />
+          <span className="hidden xl:inline">Salir</span>
         </button>
       </div>
     </header>

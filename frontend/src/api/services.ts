@@ -46,6 +46,13 @@ export const authApi = {
     const { data } = await apiClient.get('/auth/perfil');
     return data;
   },
+  cambiarPassword: async (password_actual: string, password_nueva: string) => {
+    const { data } = await apiClient.patch('/auth/cambiar-password', {
+      password_actual,
+      password_nueva,
+    });
+    return data;
+  },
 };
 
 export const ubicacionesApi = {
