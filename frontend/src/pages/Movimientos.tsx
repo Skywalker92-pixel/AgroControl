@@ -1,14 +1,14 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router-dom';
 import {
   ArrowLeftRight,
   PlusCircle,
   MinusCircle,
   Truck,
-  Sliders,
-  CheckCircle2,
-  AlertCircle,
+  Scale,
   History,
   RefreshCw,
+  Eye,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useWarehouseStore } from '../store/warehouseStore';
@@ -17,11 +17,18 @@ import { isRequestCanceled, normalizeHttpError } from '../lib/httpError';
 import { Producto } from '../types';
 import { QuantityInput } from '../components/QuantityInput';
 import { ConfirmModal } from '../components/ConfirmModal';
+import { Alert, Button, PageHeader, Stepper, Tooltip } from '../components/ui';
 
 export const Movimientos: React.FC = () => {
+  const [searchParams] = useSearchParams();
   const { almacenActivo, almacenes } = useWarehouseStore();
+  const opParam = searchParams.get('op');
+  const initialOp =
+    opParam === 'salida' || opParam === 'traslado' || opParam === 'ajuste'
+      ? opParam
+      : 'ingreso';
   const [tipoOperacion, setTipoOperacion] = useState<'ingreso' | 'salida' | 'traslado' | 'ajuste'>(
-    'ingreso',
+    initialOp,
   );
 
   const [productos, setProductos] = useState<Producto[]>([]);
@@ -37,15 +44,30 @@ export const Movimientos: React.FC = () => {
   const [documentoTipo, setDocumentoTipo] = useState<string>('FACTURA_COMPRA');
   const [documentoTipoSalida, setDocumentoTipoSalida] = useState<string>('SALIDA_MANUAL');
 
-  // Para Traslados y Salidas
+  // Para Traslados y Salidas (saldo completo origen + destino)
   const [origenId, setOrigenId] = useState<string>('');
   const [destinoId, setDestinoId] = useState<string>('');
+  const [saldoOrigen, setSaldoOrigen] = useState<{
+    fisica: number;
+    reservada: number;
+    disponible: number;
+  } | null>(null);
+  const [saldoDestino, setSaldoDestino] = useState<{
+    fisica: number;
+    reservada: number;
+    disponible: number;
+  } | null>(null);
   const [disponibleOrigen, setDisponibleOrigen] = useState<number | undefined>();
   const [stockConsultaEstado, setStockConsultaEstado] = useState<
     'idle' | 'loading' | 'available' | 'empty' | 'error'
   >('idle');
   const consultaSeqRef = useRef(0);
   const abortControllerRef = useRef<AbortController | null>(null);
+  const destinoAbortRef = useRef<AbortController | null>(null);
+  const [ultimaOperacionOk, setUltimaOperacionOk] = useState<{
+    productoId: string;
+    mensaje: string;
+  } | null>(null);
 
   // Para Ajustes
   const [diferenciaBase, setDiferenciaBase] = useState<number>(0);
@@ -94,6 +116,7 @@ export const Movimientos: React.FC = () => {
     if (!prodId || !ubicId) {
       abortControllerRef.current = null;
       setDisponibleOrigen(undefined);
+      setSaldoOrigen(null);
       setStockConsultaEstado('idle');
       return;
     }
@@ -102,17 +125,23 @@ export const Movimientos: React.FC = () => {
     abortControllerRef.current = controller;
     setStockConsultaEstado('loading');
     setDisponibleOrigen(undefined);
+    setSaldoOrigen(null);
 
     stockApi
       .consultar(ubicId, prodId, controller.signal)
       .then((data) => {
         if (reqId !== consultaSeqRef.current) return;
-        const disponible = data.length > 0 ? Number(data[0].cantidad_disponible) : 0;
+        const item = data[0];
+        const fisica = item ? Number(item.cantidad_fisica) : 0;
+        const reservada = item ? Number(item.cantidad_reservada) : 0;
+        const disponible = item ? Number(item.cantidad_disponible) : 0;
+        setSaldoOrigen({ fisica, reservada, disponible });
         setDisponibleOrigen(disponible);
         setStockConsultaEstado(disponible > 0 ? 'available' : 'empty');
       })
       .catch((err) => {
         if (isRequestCanceled(err) || reqId !== consultaSeqRef.current) return;
+        setSaldoOrigen(null);
         setDisponibleOrigen(undefined);
         setStockConsultaEstado('error');
       });
@@ -124,6 +153,30 @@ export const Movimientos: React.FC = () => {
       abortControllerRef.current?.abort();
     };
   }, [productoId, origenId, consultarDisponibilidadActual]);
+
+  useEffect(() => {
+    destinoAbortRef.current?.abort();
+    if (tipoOperacion !== 'traslado' || !destinoId || !productoId) {
+      setSaldoDestino(null);
+      return;
+    }
+    const controller = new AbortController();
+    destinoAbortRef.current = controller;
+    stockApi
+      .consultar(destinoId, productoId, controller.signal)
+      .then((data) => {
+        const item = data[0];
+        setSaldoDestino({
+          fisica: item ? Number(item.cantidad_fisica) : 0,
+          reservada: item ? Number(item.cantidad_reservada) : 0,
+          disponible: item ? Number(item.cantidad_disponible) : 0,
+        });
+      })
+      .catch((err) => {
+        if (!isRequestCanceled(err)) setSaldoDestino(null);
+      });
+    return () => controller.abort();
+  }, [tipoOperacion, destinoId, productoId]);
 
   const factor =
     selectedProducto?.presentacion?.find((p) => p.id === selectedPresentacionId)?.factor || 1;
@@ -275,6 +328,17 @@ export const Movimientos: React.FC = () => {
         toast.success(msg);
       }
 
+      setUltimaOperacionOk({
+        productoId,
+        mensaje:
+          tipoOperacion === 'ingreso'
+            ? 'Ingreso registrado correctamente.'
+            : tipoOperacion === 'salida'
+            ? 'Salida registrada correctamente.'
+            : tipoOperacion === 'traslado'
+            ? 'Traslado ejecutado correctamente.'
+            : 'Ajuste físico registrado correctamente.',
+      });
       consultarDisponibilidadActual(origenId, productoId);
       setCantidadPresentacion(0);
       setUnidadesSueltas(0);
@@ -308,37 +372,80 @@ export const Movimientos: React.FC = () => {
     }
   };
 
+  const deltaMovimiento =
+    tipoOperacion === 'ingreso'
+      ? totalBase
+      : tipoOperacion === 'ajuste'
+      ? diferenciaBase
+      : -totalBase;
+
+  const pasoActual = !productoId
+    ? 0
+    : (tipoOperacion === 'ajuste' ? diferenciaBase === 0 : totalBase <= 0)
+    ? 1
+    : 2;
+
   return (
     <div className="space-y-6 max-w-5xl mx-auto">
-      {/* Cabecera */}
-      <div>
-        <h1 className="text-xl font-black text-slate-900 flex items-center gap-2">
-          <ArrowLeftRight className="w-6 h-6 text-emerald-600" />
-          Movimientos de Inventario Físico
-        </h1>
-        <p className="text-xs text-slate-500 mt-0.5">
-          Registro de entradas, salidas, traslados entre almacenes y ajustes físicos de inventario
-        </p>
-      </div>
+      <PageHeader
+        title="Movimientos de Inventario"
+        description="Registro guiado de entradas, salidas, traslados entre almacenes y ajustes físicos con vista previa"
+        icon={<ArrowLeftRight className="w-6 h-6" />}
+        breadcrumbs={[{ label: 'Movimientos' }]}
+      />
+
+      <Stepper
+        currentIndex={pasoActual}
+        steps={[
+          { id: 'op', label: 'Operación y producto', description: 'Tipo y ubicación' },
+          { id: 'qty', label: 'Cantidad y detalle', description: 'Presentación o motivo' },
+          { id: 'rev', label: 'Vista previa', description: 'Confirmación segura' },
+        ]}
+      />
 
       {feedback && (
-        <div
-          className={`p-3.5 rounded-lg text-xs font-semibold flex items-center gap-2 ${
-            feedback.tipo === 'ok'
-              ? 'bg-emerald-50 text-emerald-800 border border-emerald-200'
-              : 'bg-rose-50 text-rose-800 border border-rose-200'
-          }`}
+        <Alert
+          variant={feedback.tipo === 'ok' ? 'success' : 'danger'}
+          onClose={() => setFeedback(null)}
         >
-          {feedback.tipo === 'ok' ? (
-            <CheckCircle2 className="w-4 h-4 text-emerald-600" />
-          ) : (
-            <AlertCircle className="w-4 h-4 text-rose-600" />
-          )}
-          <span>{feedback.texto}</span>
+          {feedback.texto}
+        </Alert>
+      )}
+
+      {ultimaOperacionOk && (
+        <div className="p-4 rounded-card bg-[#F8FAFC] border border-[#BBF7D0] flex flex-wrap items-center justify-between gap-3">
+          <span className="text-xs font-semibold text-[#14532D]">
+            {ultimaOperacionOk.mensaje} ¿Qué deseas hacer ahora?
+          </span>
+          <div className="flex flex-wrap items-center gap-2">
+            <Link
+              to={`/stock?tab=kardex&producto=${ultimaOperacionOk.productoId}`}
+              className="px-3 py-1.5 rounded-btn bg-white border border-[#CBD5E1] text-xs font-semibold text-[#0F172A] hover:bg-[#F1F5F9]"
+            >
+              Ver Kárdex
+            </Link>
+            <Button
+              variant="secondary"
+              size="sm"
+              onClick={() => {
+                setUltimaOperacionOk(null);
+                setFeedback(null);
+                setProductoId('');
+              }}
+            >
+              Registrar otro movimiento
+            </Button>
+            <Link
+              to="/stock"
+              className="px-3 py-1.5 rounded-btn bg-[#166534] text-xs font-semibold text-white hover:bg-[#14532D]"
+            >
+              Regresar al inventario
+            </Link>
+          </div>
         </div>
       )}
 
-      {/* Selector de 4 Tipos de Movimiento */}
+      {/* Selector Semántico de 4 Tipos de Movimiento */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
         <button
           type="button"
@@ -346,19 +453,17 @@ export const Movimientos: React.FC = () => {
             setTipoOperacion('ingreso');
             setFeedback(null);
           }}
-          className={`p-4 rounded-xl border text-left flex flex-col gap-1 transition-all ${
+          className={`p-4 rounded-card border text-left flex flex-col gap-1 transition-all ${
             tipoOperacion === 'ingreso'
-              ? 'border-emerald-500 bg-emerald-50/50 shadow-sm text-emerald-950 ring-1 ring-emerald-500'
-              : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+              ? 'border-[#166534] bg-[#DCFCE7]/50 shadow-sm text-[#14532D] ring-1 ring-[#166534]'
+              : 'border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A]'
           }`}
         >
           <div className="flex items-center gap-2 font-bold text-sm">
-            <PlusCircle className="w-4 h-4 text-emerald-600" />
+            <PlusCircle className="w-4 h-4 text-[#15803D]" aria-hidden="true" />
             Ingreso (Compra)
           </div>
-          <span className="text-[11px] text-slate-500">
-            Aumenta existencias con costo de recepción
-          </span>
+          <span className="text-xs text-[#475569]">Agrega productos al almacén</span>
         </button>
 
         <button
@@ -367,19 +472,17 @@ export const Movimientos: React.FC = () => {
             setTipoOperacion('salida');
             setFeedback(null);
           }}
-          className={`p-4 rounded-xl border text-left flex flex-col gap-1 transition-all ${
+          className={`p-4 rounded-card border text-left flex flex-col gap-1 transition-all ${
             tipoOperacion === 'salida'
-              ? 'border-rose-500 bg-rose-50/50 shadow-sm text-rose-950 ring-1 ring-rose-500'
-              : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+              ? 'border-[#1D4ED8] bg-[#DBEAFE]/50 shadow-sm text-[#1E3A8A] ring-1 ring-[#1D4ED8]'
+              : 'border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A]'
           }`}
         >
           <div className="flex items-center gap-2 font-bold text-sm">
-            <MinusCircle className="w-4 h-4 text-rose-600" />
+            <MinusCircle className="w-4 h-4 text-[#1D4ED8]" aria-hidden="true" />
             Salida de Almacén
           </div>
-          <span className="text-[11px] text-slate-500">
-            Retiro por merma, baja o consumo interno
-          </span>
+          <span className="text-xs text-[#475569]">Retira productos del almacén</span>
         </button>
 
         <button
@@ -388,19 +491,17 @@ export const Movimientos: React.FC = () => {
             setTipoOperacion('traslado');
             setFeedback(null);
           }}
-          className={`p-4 rounded-xl border text-left flex flex-col gap-1 transition-all ${
+          className={`p-4 rounded-card border text-left flex flex-col gap-1 transition-all ${
             tipoOperacion === 'traslado'
-              ? 'border-indigo-500 bg-indigo-50/50 shadow-sm text-indigo-950 ring-1 ring-indigo-500'
-              : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+              ? 'border-[#6D28D9] bg-[#EDE9FE]/60 shadow-sm text-[#4C1D95] ring-1 ring-[#6D28D9]'
+              : 'border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A]'
           }`}
         >
           <div className="flex items-center gap-2 font-bold text-sm">
-            <Truck className="w-4 h-4 text-indigo-600" />
+            <Truck className="w-4 h-4 text-[#6D28D9]" aria-hidden="true" />
             Traslado Físico
           </div>
-          <span className="text-[11px] text-slate-500">
-            Entre almacenes transfiriendo costo real
-          </span>
+          <span className="text-xs text-[#475569]">Mueve productos entre almacenes</span>
         </button>
 
         <button
@@ -409,19 +510,17 @@ export const Movimientos: React.FC = () => {
             setTipoOperacion('ajuste');
             setFeedback(null);
           }}
-          className={`p-4 rounded-xl border text-left flex flex-col gap-1 transition-all ${
+          className={`p-4 rounded-card border text-left flex flex-col gap-1 transition-all ${
             tipoOperacion === 'ajuste'
-              ? 'border-amber-500 bg-amber-50/50 shadow-sm text-amber-950 ring-1 ring-amber-500'
-              : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+              ? 'border-[#C2410C] bg-[#FFEDD5]/60 shadow-sm text-[#7C2D12] ring-1 ring-[#C2410C]'
+              : 'border-[#E2E8F0] bg-white hover:bg-[#F8FAFC] text-[#0F172A]'
           }`}
         >
           <div className="flex items-center gap-2 font-bold text-sm">
-            <Sliders className="w-4 h-4 text-amber-600" />
+            <Scale className="w-4 h-4 text-[#C2410C]" aria-hidden="true" />
             Ajuste de Inventario
           </div>
-          <span className="text-[11px] text-slate-500">
-            Corrección por conteo físico auditado
-          </span>
+          <span className="text-xs text-[#475569]">Corrige diferencias del inventario</span>
         </button>
       </div>
 
@@ -572,7 +671,7 @@ export const Movimientos: React.FC = () => {
           {tipoOperacion === 'ajuste' && (
             <div className="bg-amber-50/60 p-4 rounded-xl border border-amber-200 space-y-3">
               <div className="flex items-center gap-2 text-xs font-bold text-amber-900">
-                <Sliders className="w-4 h-4 text-amber-700" />
+                <Scale className="w-4 h-4 text-amber-700" aria-hidden="true" />
                 Diferencia Compensatoria a Registrar
               </div>
               <p className="text-[11px] text-amber-800 leading-tight">
@@ -671,14 +770,109 @@ export const Movimientos: React.FC = () => {
             </div>
           </div>
 
+          {/* Vista Previa de Impacto en Stock (Estimación previa a confirmación del servidor) */}
+          {selectedProducto && origenId && (
+            <div className="rounded-card border border-[#E2E8F0] bg-[#F8FAFC] p-4 space-y-3">
+              <div className="flex items-center justify-between gap-2">
+                <h3 className="text-xs font-bold text-[#0F172A] flex items-center gap-1.5">
+                  <Eye className="w-4 h-4 text-[#166534]" aria-hidden="true" />
+                  Vista previa de impacto en inventario
+                  <Tooltip
+                    label="Sobre la vista previa"
+                    content="Valores estimados en base a tu selección actual. El servidor calcula y confirma el saldo definitivo al guardar."
+                  />
+                </h3>
+                <span className="text-[11px] font-medium text-[#64748B]">
+                  Estimación previa
+                </span>
+              </div>
+
+              {stockConsultaEstado === 'loading' ? (
+                <p className="text-xs text-[#64748B]">Consultando saldos actuales...</p>
+              ) : stockConsultaEstado === 'error' ? (
+                <p className="text-xs text-[#B91C1C] font-medium">
+                  No se pudo obtener el saldo actual para calcular la estimación.
+                </p>
+              ) : saldoOrigen ? (
+                <div
+                  className={`grid grid-cols-1 ${
+                    tipoOperacion === 'traslado' && destinoId ? 'md:grid-cols-2' : ''
+                  } gap-3 text-xs`}
+                >
+                  <div className="p-3 rounded-btn bg-white border border-[#E2E8F0] space-y-1.5">
+                    <p className="font-bold text-[#0F172A]">
+                      {tipoOperacion === 'traslado' ? 'Almacén origen' : 'Almacén seleccionado'}
+                    </p>
+                    <div className="grid grid-cols-2 gap-1 text-[#475569] font-mono">
+                      <span>Stock físico actual:</span>
+                      <span className="text-right font-semibold text-[#0F172A]">
+                        {saldoOrigen.fisica.toFixed(3)} {selectedProducto.unidad_base}
+                      </span>
+                      <span>Stock reservado:</span>
+                      <span className="text-right">{saldoOrigen.reservada.toFixed(3)}</span>
+                      <span>Stock disponible:</span>
+                      <span className="text-right">{saldoOrigen.disponible.toFixed(3)}</span>
+                      <span>Movimiento:</span>
+                      <span
+                        className={`text-right font-bold ${
+                          deltaMovimiento >= 0 ? 'text-[#15803D]' : 'text-[#B91C1C]'
+                        }`}
+                      >
+                        {deltaMovimiento >= 0 ? `+${deltaMovimiento}` : deltaMovimiento}
+                      </span>
+                      <span className="font-bold text-[#0F172A] pt-1 border-t border-[#E2E8F0]">
+                        Stock estimado:
+                      </span>
+                      <span className="text-right font-bold text-[#166534] pt-1 border-t border-[#E2E8F0]">
+                        {(saldoOrigen.fisica + deltaMovimiento).toFixed(3)}{' '}
+                        {selectedProducto.unidad_base}
+                      </span>
+                    </div>
+                    {tipoOperacion === 'ingreso' && costoUnitario && Number(costoUnitario) >= 0 && (
+                      <div className="pt-1.5 border-t border-[#E2E8F0] flex justify-between text-[#475569] font-mono">
+                        <span>Importe estimado (S/ {Number(costoUnitario).toFixed(2)} c/u):</span>
+                        <strong className="text-[#0F172A]">
+                          S/ {(totalBase * Number(costoUnitario)).toFixed(2)}
+                        </strong>
+                      </div>
+                    )}
+                  </div>
+
+                  {tipoOperacion === 'traslado' && destinoId && (
+                    <div className="p-3 rounded-btn bg-white border border-[#DDD6FE] space-y-1.5">
+                      <p className="font-bold text-[#4C1D95]">Almacén destino</p>
+                      <div className="grid grid-cols-2 gap-1 text-[#475569] font-mono">
+                        <span>Stock físico actual:</span>
+                        <span className="text-right font-semibold text-[#0F172A]">
+                          {(saldoDestino?.fisica ?? 0).toFixed(3)} {selectedProducto.unidad_base}
+                        </span>
+                        <span>Transferencia:</span>
+                        <span className="text-right font-bold text-[#15803D]">+{totalBase}</span>
+                        <span className="font-bold text-[#0F172A] pt-1 border-t border-[#E2E8F0]">
+                          Stock estimado:
+                        </span>
+                        <span className="text-right font-bold text-[#6D28D9] pt-1 border-t border-[#E2E8F0]">
+                          {((saldoDestino?.fisica ?? 0) + totalBase).toFixed(3)}{' '}
+                          {selectedProducto.unidad_base}
+                        </span>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          )}
+
           <div className="pt-4 border-t border-slate-100 flex justify-end">
-            <button
+            <Button
               type="submit"
-              disabled={isSubmitting}
-              className="px-6 py-2.5 bg-emerald-600 hover:bg-emerald-700 text-white font-bold rounded-lg text-xs shadow-md shadow-emerald-900/20 transition-all flex items-center gap-2 disabled:opacity-50"
+              variant="primary"
+              size="lg"
+              loading={isSubmitting}
+              loadingText="Procesando..."
             >
-              <span>Continuar y Confirmar Operación</span>
-            </button>
+              Continuar y Confirmar Operación
+            </Button>
           </div>
         </form>
       </div>
