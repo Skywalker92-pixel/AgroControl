@@ -13,6 +13,18 @@ import {
 import { auditoriaApi, usuariosApi } from '../api/services';
 import { AuditoriaSistemaItem, AccionAuditoriaSistema, Usuario } from '../types';
 import { Pagination } from '../components/Pagination';
+import { PageHeader } from '../components/ui';
+
+const SENSITIVE_KEYS = new Set(['password_hash', 'password', 'token', 'secret', 'jwt']);
+
+function sanitizeAuditObj(obj: Record<string, unknown> | null): Record<string, unknown> | null {
+  if (!obj || typeof obj !== 'object') return null;
+  const out: Record<string, unknown> = {};
+  for (const [k, v] of Object.entries(obj)) {
+    out[k] = SENSITIVE_KEYS.has(k.toLowerCase()) ? '********' : v;
+  }
+  return out;
+}
 
 const ACCIONES_OPCIONES: AccionAuditoriaSistema[] = [
   'LOGIN',
@@ -139,33 +151,28 @@ export const Auditoria: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Cabecera */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <h1 className="text-xl font-black text-slate-800 flex items-center gap-2">
-            <FileSearch className="w-6 h-6 text-emerald-700" />
-            Bitácora General de Auditoría
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Trazabilidad inmutable de inicios de sesión, cambios transaccionales, usuario responsable e IP de origen
-          </p>
-        </div>
-
-        <div className="flex items-center gap-2 self-start sm:self-auto">
-          <span className="px-3 py-1.5 rounded-lg bg-emerald-50 border border-emerald-200 text-emerald-800 text-xs font-bold">
-            {total} evento(s)
-          </span>
-          <button
-            type="button"
-            onClick={cargarAuditoria}
-            disabled={isLoading}
-            className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold rounded-lg text-xs inline-flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
-          >
-            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-            Actualizar
-          </button>
-        </div>
-      </div>
+      <PageHeader
+        title="Bitácora General de Auditoría"
+        description="Trazabilidad inmutable de inicios de sesión, cambios transaccionales, usuario responsable e IP de origen"
+        icon={<FileSearch className="w-6 h-6" />}
+        breadcrumbs={[{ label: 'Auditoría' }]}
+        actions={
+          <div className="flex items-center gap-2">
+            <span className="px-3 py-1.5 rounded-btn bg-[#DCFCE7] border border-[#BBF7D0] text-[#166534] text-xs font-bold">
+              {total} evento(s)
+            </span>
+            <button
+              type="button"
+              onClick={cargarAuditoria}
+              disabled={isLoading}
+              className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold rounded-btn text-xs inline-flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+              Actualizar
+            </button>
+          </div>
+        }
+      />
 
       {errorMsg && (
         <div className="p-3.5 rounded-lg text-xs font-semibold flex items-center gap-2 bg-rose-50 text-rose-800 border border-rose-200">
@@ -406,28 +413,80 @@ export const Auditoria: React.FC = () => {
               </button>
             </div>
 
-            <div className="p-5 overflow-y-auto grid grid-cols-1 md:grid-cols-2 gap-4 text-xs">
-              <div>
-                <h4 className="font-bold text-slate-700 mb-1.5 uppercase text-[10px] tracking-wider">
-                  Valor Anterior
-                </h4>
-                <pre className="p-3 rounded-lg bg-slate-900 text-slate-100 font-mono text-[11px] overflow-x-auto min-h-[160px] whitespace-pre-wrap break-words">
-                  {detalleSeleccionado.valor_anterior
-                    ? JSON.stringify(detalleSeleccionado.valor_anterior, null, 2)
-                    : 'null (Sin estado previo)'}
-                </pre>
-              </div>
+            <div className="p-5 overflow-y-auto space-y-4 text-xs">
+              {(() => {
+                const prevClean = sanitizeAuditObj(detalleSeleccionado.valor_anterior);
+                const nextClean = sanitizeAuditObj(detalleSeleccionado.valor_nuevo);
+                const keys = Array.from(
+                  new Set([
+                    ...Object.keys(prevClean || {}),
+                    ...Object.keys(nextClean || {}),
+                  ]),
+                );
 
-              <div>
-                <h4 className="font-bold text-emerald-800 mb-1.5 uppercase text-[10px] tracking-wider">
-                  Valor Nuevo Registrado
-                </h4>
-                <pre className="p-3 rounded-lg bg-slate-900 text-emerald-200 font-mono text-[11px] overflow-x-auto min-h-[160px] whitespace-pre-wrap break-words">
-                  {detalleSeleccionado.valor_nuevo
-                    ? JSON.stringify(detalleSeleccionado.valor_nuevo, null, 2)
-                    : 'null'}
-                </pre>
-              </div>
+                return (
+                  <>
+                    {keys.length > 0 && (
+                      <div className="rounded-lg border border-[#E2E8F0] overflow-hidden">
+                        <div className="px-3 py-2 bg-[#F1F5F9] font-bold text-[#0F172A] text-[11px] uppercase tracking-wider">
+                          Comparativa de cambios
+                        </div>
+                        <table className="w-full text-left text-xs">
+                          <thead className="bg-[#F8FAFC] text-[#64748B] border-b border-[#E2E8F0]">
+                            <tr>
+                              <th className="px-3 py-2">Campo</th>
+                              <th className="px-3 py-2">Valor anterior</th>
+                              <th className="px-3 py-2">Valor nuevo</th>
+                            </tr>
+                          </thead>
+                          <tbody className="divide-y divide-[#E2E8F0]">
+                            {keys.map((k) => {
+                              const a = prevClean?.[k];
+                              const b = nextClean?.[k];
+                              const changed = JSON.stringify(a) !== JSON.stringify(b);
+                              return (
+                                <tr key={k} className={changed ? 'bg-[#FEF3C7]/30' : ''}>
+                                  <td className="px-3 py-2 font-mono font-semibold text-[#0F172A]">
+                                    {k}
+                                  </td>
+                                  <td className="px-3 py-2 font-mono text-[#64748B] break-all">
+                                    {a !== undefined ? JSON.stringify(a) : '—'}
+                                  </td>
+                                  <td className="px-3 py-2 font-mono text-[#166534] font-semibold break-all">
+                                    {b !== undefined ? JSON.stringify(b) : '—'}
+                                  </td>
+                                </tr>
+                              );
+                            })}
+                          </tbody>
+                        </table>
+                      </div>
+                    )}
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <div>
+                        <h4 className="font-bold text-slate-700 mb-1.5 uppercase text-[10px] tracking-wider">
+                          Detalle técnico anterior
+                        </h4>
+                        <pre className="p-3 rounded-lg bg-slate-900 text-slate-100 font-mono text-[11px] overflow-x-auto min-h-[120px] whitespace-pre-wrap break-words">
+                          {prevClean
+                            ? JSON.stringify(prevClean, null, 2)
+                            : 'null (Sin estado previo)'}
+                        </pre>
+                      </div>
+
+                      <div>
+                        <h4 className="font-bold text-emerald-800 mb-1.5 uppercase text-[10px] tracking-wider">
+                          Detalle técnico nuevo
+                        </h4>
+                        <pre className="p-3 rounded-lg bg-slate-900 text-emerald-200 font-mono text-[11px] overflow-x-auto min-h-[120px] whitespace-pre-wrap break-words">
+                          {nextClean ? JSON.stringify(nextClean, null, 2) : 'null'}
+                        </pre>
+                      </div>
+                    </div>
+                  </>
+                );
+              })()}
             </div>
 
             <div className="px-5 py-3 border-t border-slate-100 bg-slate-50 flex justify-end">

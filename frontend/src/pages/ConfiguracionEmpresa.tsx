@@ -17,6 +17,7 @@ import { toast } from 'sonner';
 import { configuracionApi } from '../api/services';
 import { ConfiguracionEmpresa as ConfiguracionEmpresaType } from '../types';
 import { useAuthStore } from '../store/authStore';
+import { Alert, PageHeader } from '../components/ui';
 
 export const ConfiguracionEmpresa: React.FC = () => {
   const usuario = useAuthStore((state) => state.usuario);
@@ -38,13 +39,26 @@ export const ConfiguracionEmpresa: React.FC = () => {
     moneda_codigo: 'PEN',
     igv_porcentaje: 18,
   });
+  const [initialSnapshot, setInitialSnapshot] = useState<string>('');
+
+  const isDirty = Boolean(initialSnapshot) && JSON.stringify(form) !== initialSnapshot;
+
+  useEffect(() => {
+    if (!isDirty) return;
+    const handleBeforeUnload = (e: BeforeUnloadEvent) => {
+      e.preventDefault();
+      e.returnValue = '';
+    };
+    window.addEventListener('beforeunload', handleBeforeUnload);
+    return () => window.removeEventListener('beforeunload', handleBeforeUnload);
+  }, [isDirty]);
 
   const cargarConfiguracion = async () => {
     setIsLoading(true);
     setFeedback(null);
     try {
       const data: ConfiguracionEmpresaType = await configuracionApi.obtenerEmpresa();
-      setForm({
+      const loaded = {
         ruc: data.ruc || '',
         razon_social: data.razon_social || '',
         nombre_comercial: data.nombre_comercial || '',
@@ -54,7 +68,9 @@ export const ConfiguracionEmpresa: React.FC = () => {
         moneda_simbolo: data.moneda_simbolo || 'S/',
         moneda_codigo: data.moneda_codigo || 'PEN',
         igv_porcentaje: Number(data.igv_porcentaje ?? 18),
-      });
+      };
+      setForm(loaded);
+      setInitialSnapshot(JSON.stringify(loaded));
       setActualizadoEn(data.actualizado_en || null);
     } catch (err: any) {
       setFeedback({
@@ -92,6 +108,7 @@ export const ConfiguracionEmpresa: React.FC = () => {
       });
 
       setActualizadoEn(actualizada.actualizado_en || new Date().toISOString());
+      setInitialSnapshot(JSON.stringify(form));
       const msg =
         'Configuración fiscal y comercial actualizada correctamente (caché Edge sincronizada).';
       setFeedback({ tipo: 'ok', texto: msg });
@@ -108,28 +125,29 @@ export const ConfiguracionEmpresa: React.FC = () => {
 
   return (
     <div className="space-y-6 max-w-4xl">
-      {/* Cabecera */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <h1 className="text-xl font-black text-slate-800 flex items-center gap-2">
-            <Building2 className="w-6 h-6 text-emerald-700" />
-            Configuración de Empresa
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Datos fiscales, encabezado de documentos comerciales (órdenes de despacho y actas) y parámetros tributarios
-          </p>
-        </div>
+      <PageHeader
+        title="Configuración de Empresa"
+        description="Datos fiscales, encabezado de documentos comerciales y parámetros tributarios"
+        icon={<Building2 className="w-6 h-6" />}
+        breadcrumbs={[{ label: 'Configuración Empresa' }]}
+        actions={
+          <button
+            type="button"
+            onClick={cargarConfiguracion}
+            disabled={isLoading || isSaving}
+            className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold rounded-btn text-xs inline-flex items-center gap-1.5 shadow-sm transition-colors disabled:opacity-50"
+          >
+            <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
+            Recargar
+          </button>
+        }
+      />
 
-        <button
-          type="button"
-          onClick={cargarConfiguracion}
-          disabled={isLoading || isSaving}
-          className="px-3.5 py-2 bg-white hover:bg-slate-50 text-slate-700 border border-slate-300 font-bold rounded-lg text-xs inline-flex items-center gap-1.5 shadow-sm transition-colors self-start sm:self-auto disabled:opacity-50"
-        >
-          <RefreshCw className={`w-3.5 h-3.5 ${isLoading ? 'animate-spin' : ''}`} />
-          Recargar
-        </button>
-      </div>
+      {isDirty && esPropietario && (
+        <Alert variant="warning" title="Cambios sin guardar">
+          Tienes modificaciones pendientes en el formulario. Presiona &quot;Guardar Configuración&quot; antes de salir.
+        </Alert>
+      )}
 
       {!esPropietario && (
         <div className="p-3.5 rounded-xl bg-amber-50 border border-amber-200 text-amber-900 text-xs flex items-center gap-2.5 font-medium">

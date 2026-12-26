@@ -9,7 +9,8 @@ interface WarehouseState {
 }
 
 export const useWarehouseStore = create<WarehouseState>((set) => {
-  const almacenGuardado = localStorage.getItem('agrocontrol_almacen_activo');
+  const hasStorage = typeof localStorage !== 'undefined';
+  const almacenGuardado = hasStorage ? localStorage.getItem('agrocontrol_almacen_activo') : null;
   let almacenInicial: Ubicacion | null = null;
   if (almacenGuardado) {
     try {
@@ -23,7 +24,9 @@ export const useWarehouseStore = create<WarehouseState>((set) => {
     almacenActivo: almacenInicial,
     almacenes: [],
     setAlmacenActivo: (almacen) => {
-      localStorage.setItem('agrocontrol_almacen_activo', JSON.stringify(almacen));
+      if (typeof localStorage !== 'undefined') {
+        localStorage.setItem('agrocontrol_almacen_activo', JSON.stringify(almacen));
+      }
       set({ almacenActivo: almacen });
     },
     setAlmacenes: (almacenes) => {
@@ -37,10 +40,12 @@ export const useWarehouseStore = create<WarehouseState>((set) => {
           almacenes.find((a) => a.tipo === 'ALMACEN') ||
           almacenes[0] ||
           null;
-        if (activo) {
-          localStorage.setItem('agrocontrol_almacen_activo', JSON.stringify(activo));
-        } else {
-          localStorage.removeItem('agrocontrol_almacen_activo');
+        if (typeof localStorage !== 'undefined') {
+          if (activo) {
+            localStorage.setItem('agrocontrol_almacen_activo', JSON.stringify(activo));
+          } else {
+            localStorage.removeItem('agrocontrol_almacen_activo');
+          }
         }
         return { almacenes, almacenActivo: activo };
       });
