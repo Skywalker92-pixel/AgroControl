@@ -179,11 +179,14 @@ export const StockKardex: React.FC = () => {
           </div>
 
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 text-[10px] font-semibold text-slate-500 sm:hidden">
+              Deslice horizontalmente para ver todas las columnas →
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[10px]">
                   <tr>
-                    <th className="px-4 py-3">Código</th>
+                    <th className="px-4 py-3 sticky left-0 bg-slate-100 z-10">Código</th>
                     <th className="px-4 py-3">Producto</th>
                     <th className="px-4 py-3">Almacén</th>
                     <th className="px-4 py-3 text-right text-blue-900 bg-blue-50/50">
@@ -214,7 +217,7 @@ export const StockKardex: React.FC = () => {
                   ) : (
                     saldosFiltrados.map((item, idx) => (
                       <tr key={idx} className="hover:bg-slate-50">
-                        <td className="px-4 py-3 font-mono font-bold text-slate-900">
+                        <td className="px-4 py-3 font-mono font-bold text-slate-900 sticky left-0 bg-white z-10">
                           {item.producto.codigo_interno}
                         </td>
                         <td className="px-4 py-3 font-semibold text-slate-900">
@@ -396,11 +399,14 @@ export const StockKardex: React.FC = () => {
 
           {/* Tabla de Movimientos Kárdex (Append-Only) */}
           <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
+            <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 text-[10px] font-semibold text-slate-500 sm:hidden">
+              Deslice horizontalmente para ver cantidades, costos y saldos →
+            </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
                 <thead className="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[10px]">
                   <tr>
-                    <th className="px-4 py-3">Fecha</th>
+                    <th className="px-4 py-3 sticky left-0 bg-slate-100 z-10">Fecha</th>
                     <th className="px-4 py-3">Tipo</th>
                     <th className="px-4 py-3">Producto</th>
                     <th className="px-4 py-3">Almacén</th>
@@ -429,7 +435,7 @@ export const StockKardex: React.FC = () => {
                       const esPositivo = Number(m.cantidad_base) >= 0;
                       return (
                         <tr key={m.id} className="hover:bg-slate-50">
-                          <td className="px-4 py-3 whitespace-nowrap text-slate-500 font-mono text-[11px]">
+                          <td className="px-4 py-3 whitespace-nowrap text-slate-500 font-mono text-[11px] sticky left-0 bg-white z-10">
                             {formatearFecha(m.fecha_operacion)}
                           </td>
                           <td className="px-4 py-3">

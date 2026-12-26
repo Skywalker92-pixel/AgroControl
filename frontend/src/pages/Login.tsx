@@ -58,14 +58,14 @@ export const Login: React.FC = () => {
         <div className="relative h-64 flex-shrink-0 bg-gradient-to-br from-[#132a1c] via-[#1f472e] to-[#2e6b43]">
           <div className="absolute inset-0 opacity-15 bg-[radial-gradient(circle_at_20%_20%,#a8e0b9_0%,transparent_50%)]"></div>
 
-          <div className="relative z-10 flex flex-col items-center justify-center h-full pt-8 pb-12">
+          <div className="relative z-10 flex flex-col items-center justify-center h-full pt-8 pb-12 px-6 text-center">
             <div className="w-16 h-16 bg-[#529363] rounded-[1.25rem] flex items-center justify-center text-white shadow-lg mb-4">
               <Sprout className="w-8 h-8" />
             </div>
             <h1 className="text-[1.7rem] font-black text-white tracking-tight leading-none">
               AgroControl <span className="text-[#a8e0b9]">Pro</span>
             </h1>
-            <p className="text-[11px] text-white/90 mt-2 font-medium tracking-wide">
+            <p className="text-[11px] text-white/90 mt-2 font-medium tracking-wide max-w-[260px] leading-snug">
               Sistema Administrativo Central – Gestión Comercial & Almacén
             </p>
           </div>
@@ -83,8 +83,8 @@ export const Login: React.FC = () => {
             </svg>
           </div>
 
-          <div className="absolute right-6 bottom-5 w-14 h-14 rounded-full bg-white/10 backdrop-blur-sm flex items-center justify-center z-20 rotate-12 border border-white/20">
-            <Sprout className="w-7 h-7 text-[#a8e0b9]" />
+          <div className="hidden sm:flex absolute right-4 top-8 w-10 h-10 rounded-full bg-white/10 backdrop-blur-sm items-center justify-center z-10 rotate-12 border border-white/15 pointer-events-none">
+            <Sprout className="w-5 h-5 text-[#a8e0b9]" />
           </div>
         </div>
 

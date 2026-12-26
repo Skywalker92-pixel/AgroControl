@@ -7,7 +7,7 @@ export const Layout: React.FC = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false);
 
   return (
-    <div className="flex min-h-screen bg-[#e8ede9] text-[#2d4735] font-sans">
+    <div className="flex h-screen overflow-hidden bg-gradient-to-br from-[#e8ede9] via-[#eef3ef] to-[#e4ebe6] text-[#2d4735] font-sans">
       {/* Overlay para móviles cuando el sidebar está abierto */}
       {isMobileMenuOpen && (
         <div 
@@ -16,17 +16,18 @@ export const Layout: React.FC = () => {
         />
       )}
 
-      {/* Sidebar con clases responsivas */}
-      <div className={`fixed lg:static inset-y-0 left-0 z-50 transform ${isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'} lg:translate-x-0 transition-transform duration-300 ease-in-out`}>
+      {/* Sidebar con clases responsivas y desplazamiento propio */}
+      <div
+        className={`fixed lg:static inset-y-0 left-0 z-50 h-screen flex-shrink-0 transform ${
+          isMobileMenuOpen ? 'translate-x-0' : '-translate-x-full'
+        } lg:translate-x-0 transition-transform duration-300 ease-in-out`}
+      >
         <Sidebar onClose={() => setIsMobileMenuOpen(false)} />
       </div>
 
-      <div className="flex-1 flex flex-col min-w-0 relative overflow-hidden h-screen">
-        {/* Fondo decorativo suave local (sin dependencias externas, RNF-050) */}
-        <div className="absolute -bottom-40 -left-40 w-[500px] h-[500px] bg-emerald-200/30 blur-3xl rounded-full z-0 pointer-events-none"></div>
-
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 h-screen relative overflow-hidden">
         <Header onMenuClick={() => setIsMobileMenuOpen(true)} />
-        <main className="flex-1 p-4 md:p-6 lg:p-8 overflow-y-auto no-scrollbar">
+        <main className="flex-1 min-h-0 p-4 md:p-6 lg:p-8 overflow-y-auto relative z-10">
           <Outlet />
         </main>
       </div>

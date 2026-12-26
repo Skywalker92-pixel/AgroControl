@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import {
   ArrowLeftRight,
   PlusCircle,
@@ -10,6 +10,7 @@ import {
   History,
   RefreshCw,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useWarehouseStore } from '../store/warehouseStore';
 import { catalogoApi, inventarioApi, stockApi } from '../api/services';
 import { Producto } from '../types';
@@ -39,6 +40,10 @@ export const Movimientos: React.FC = () => {
   const [origenId, setOrigenId] = useState<string>('');
   const [destinoId, setDestinoId] = useState<string>('');
   const [disponibleOrigen, setDisponibleOrigen] = useState<number | undefined>();
+  const [stockConsultaEstado, setStockConsultaEstado] = useState<
+    'idle' | 'loading' | 'ok' | 'error'
+  >('idle');
+  const consultaSeqRef = useRef(0);
 
   // Para Ajustes
   const [diferenciaBase, setDiferenciaBase] = useState<number>(0);
@@ -80,22 +85,32 @@ export const Movimientos: React.FC = () => {
     setUnidadesSueltas(0);
   }, [productoId, productos]);
 
-  const consultarDisponibilidadActual = (ubicId: string, prodId: string) => {
-    if (prodId && ubicId) {
-      stockApi
-        .consultar(ubicId, prodId)
-        .then((data) => {
-          setDisponibleOrigen(data.length > 0 ? data[0].cantidad_disponible : 0);
-        })
-        .catch(() => setDisponibleOrigen(0));
-    } else {
+  const consultarDisponibilidadActual = useCallback((ubicId: string, prodId: string) => {
+    const reqId = ++consultaSeqRef.current;
+    if (!prodId || !ubicId) {
       setDisponibleOrigen(undefined);
+      setStockConsultaEstado('idle');
+      return;
     }
-  };
+
+    setStockConsultaEstado('loading');
+    stockApi
+      .consultar(ubicId, prodId)
+      .then((data) => {
+        if (reqId !== consultaSeqRef.current) return;
+        setDisponibleOrigen(data.length > 0 ? Number(data[0].cantidad_disponible) : 0);
+        setStockConsultaEstado('ok');
+      })
+      .catch(() => {
+        if (reqId !== consultaSeqRef.current) return;
+        setDisponibleOrigen(undefined);
+        setStockConsultaEstado('error');
+      });
+  }, []);
 
   useEffect(() => {
     consultarDisponibilidadActual(origenId, productoId);
-  }, [productoId, origenId]);
+  }, [productoId, origenId, consultarDisponibilidadActual]);
 
   const factor =
     selectedProducto?.presentacion?.find((p) => p.id === selectedPresentacionId)?.factor || 1;
@@ -132,7 +147,11 @@ export const Movimientos: React.FC = () => {
         });
         return;
       }
-      if (disponibleOrigen !== undefined && totalBase > disponibleOrigen) {
+      if (
+        stockConsultaEstado === 'ok' &&
+        disponibleOrigen !== undefined &&
+        totalBase > disponibleOrigen
+      ) {
         setFeedback({
           tipo: 'error',
           texto: `Stock insuficiente en almacén. Disponible: ${disponibleOrigen}.`,
@@ -162,7 +181,11 @@ export const Movimientos: React.FC = () => {
         });
         return;
       }
-      if (disponibleOrigen !== undefined && totalBase > disponibleOrigen) {
+      if (
+        stockConsultaEstado === 'ok' &&
+        disponibleOrigen !== undefined &&
+        totalBase > disponibleOrigen
+      ) {
         setFeedback({
           tipo: 'error',
           texto: `Stock insuficiente en origen. Disponible: ${disponibleOrigen}.`,
@@ -187,6 +210,7 @@ export const Movimientos: React.FC = () => {
   };
 
   const handleEjecutarOperacion = async () => {
+    if (isSubmitting) return;
     setIsSubmitting(true);
     setFeedback(null);
 
@@ -200,10 +224,9 @@ export const Movimientos: React.FC = () => {
           documento_tipo: documentoTipo,
           motivo: motivo.trim() || undefined,
         });
-        setFeedback({
-          tipo: 'ok',
-          texto: `Ingreso registrado. Nuevo saldo físico: ${res.saldo?.cantidad_fisica} unidades base.`,
-        });
+        const msg = `Ingreso registrado. Nuevo saldo físico: ${res.saldo?.cantidad_fisica} unidades base.`;
+        setFeedback({ tipo: 'ok', texto: msg });
+        toast.success(msg);
       } else if (tipoOperacion === 'salida') {
         const res = await inventarioApi.salida({
           producto_id: productoId,
@@ -212,10 +235,9 @@ export const Movimientos: React.FC = () => {
           documento_tipo: documentoTipoSalida,
           motivo: motivo.trim(),
         });
-        setFeedback({
-          tipo: 'ok',
-          texto: `Salida registrada. Nuevo saldo físico: ${res.saldo?.cantidad_fisica} unidades base.`,
-        });
+        const msg = `Salida registrada. Nuevo saldo físico: ${res.saldo?.cantidad_fisica} unidades base.`;
+        setFeedback({ tipo: 'ok', texto: msg });
+        toast.success(msg);
       } else if (tipoOperacion === 'traslado') {
         const res = await inventarioApi.traslado({
           producto_id: productoId,
@@ -224,10 +246,9 @@ export const Movimientos: React.FC = () => {
           cantidad_base: totalBase,
           motivo: motivo.trim(),
         });
-        setFeedback({
-          tipo: 'ok',
-          texto: `Traslado ejecutado (Delta Cero). Origen: ${res.origen?.cantidad_fisica} | Destino: ${res.destino?.cantidad_fisica}.`,
-        });
+        const msg = `Traslado ejecutado. Origen: ${res.origen?.cantidad_fisica} | Destino: ${res.destino?.cantidad_fisica}.`;
+        setFeedback({ tipo: 'ok', texto: msg });
+        toast.success(msg);
         cargarHistorialTraslados();
       } else if (tipoOperacion === 'ajuste') {
         const res = await inventarioApi.ajuste({
@@ -236,10 +257,9 @@ export const Movimientos: React.FC = () => {
           diferencia_base: diferenciaBase,
           motivo: motivo.trim(),
         });
-        setFeedback({
-          tipo: 'ok',
-          texto: `Ajuste registrado. Saldo corregido a: ${res.saldo?.cantidad_fisica} unidades base.`,
-        });
+        const msg = `Ajuste registrado. Saldo corregido a: ${res.saldo?.cantidad_fisica} unidades base.`;
+        setFeedback({ tipo: 'ok', texto: msg });
+        toast.success(msg);
       }
 
       consultarDisponibilidadActual(origenId, productoId);
@@ -251,10 +271,17 @@ export const Movimientos: React.FC = () => {
       setIsModalOpen(false);
     } catch (err: any) {
       console.error('Error al ejecutar operación:', err);
-      setFeedback({
-        tipo: 'error',
-        texto: err.response?.data?.message || 'Error al procesar la operación.',
-      });
+      const status = err.response?.status;
+      const serverMsg = err.response?.data?.message;
+      const texto = serverMsg
+        ? `${serverMsg}${status ? ` (HTTP ${status})` : ''}`
+        : !err.response
+        ? 'No se recibió confirmación del servidor (resultado pendiente de verificación). Consulte Stock & Kárdex antes de reintentar para evitar duplicados.'
+        : `Error al procesar la operación (HTTP ${status}).`;
+
+      setFeedback({ tipo: 'error', texto });
+      toast.error(texto);
+      consultarDisponibilidadActual(origenId, productoId);
       setIsModalOpen(false);
     } finally {
       setIsSubmitting(false);
@@ -284,7 +311,7 @@ export const Movimientos: React.FC = () => {
           Movimientos de Inventario Físico
         </h1>
         <p className="text-xs text-slate-500 mt-0.5">
-          Ingresos, salidas, traslados con costo real y ajustes con bloqueo pesimista FOR UPDATE
+          Registro de entradas, salidas, traslados entre almacenes y ajustes físicos de inventario
         </p>
       </div>
 
@@ -484,15 +511,31 @@ export const Movimientos: React.FC = () => {
                   </option>
                 ))}
               </select>
-              {(tipoOperacion === 'salida' || tipoOperacion === 'ajuste') &&
-                disponibleOrigen !== undefined && (
-                  <span className="text-[11px] text-slate-500 mt-1 block">
-                    Stock disponible actual:{' '}
-                    <strong className="text-slate-800 font-mono">
-                      {disponibleOrigen} {selectedProducto?.unidad_base || 'unidades'}
-                    </strong>
-                  </span>
-                )}
+              {(tipoOperacion === 'salida' || tipoOperacion === 'ajuste') && productoId && origenId && (
+                <div className="text-[11px] mt-1">
+                  {stockConsultaEstado === 'loading' ? (
+                    <span className="text-slate-400">Consultando stock disponible...</span>
+                  ) : stockConsultaEstado === 'error' ? (
+                    <span className="text-rose-700 font-semibold inline-flex items-center gap-2">
+                      No se pudo consultar el stock
+                      <button
+                        type="button"
+                        onClick={() => consultarDisponibilidadActual(origenId, productoId)}
+                        className="underline hover:text-rose-900"
+                      >
+                        Reintentar
+                      </button>
+                    </span>
+                  ) : stockConsultaEstado === 'ok' && disponibleOrigen !== undefined ? (
+                    <span className="text-slate-500">
+                      Stock disponible actual:{' '}
+                      <strong className="text-slate-800 font-mono">
+                        {disponibleOrigen} {selectedProducto?.unidad_base || 'unidades'}
+                      </strong>
+                    </span>
+                  ) : null}
+                </div>
+              )}
             </div>
           )}
 

@@ -28,13 +28,19 @@ export const useWarehouseStore = create<WarehouseState>((set) => {
     },
     setAlmacenes: (almacenes) => {
       set((state) => {
-        // Si no hay almacén activo o el activo ya no está en la lista, seleccionar el primero
-        let activo = state.almacenActivo;
-        if (!activo || !almacenes.some((a) => a.id === activo?.id)) {
-          activo = almacenes.find((a) => a.tipo === 'ALMACEN') || almacenes[0] || null;
-          if (activo) {
-            localStorage.setItem('agrocontrol_almacen_activo', JSON.stringify(activo));
-          }
+        // Sincronizar siempre el objeto activo con los datos frescos del servidor (evita caché obsoleta/mojibake)
+        const coincidencia = state.almacenActivo
+          ? almacenes.find((a) => a.id === state.almacenActivo?.id)
+          : undefined;
+        const activo =
+          coincidencia ||
+          almacenes.find((a) => a.tipo === 'ALMACEN') ||
+          almacenes[0] ||
+          null;
+        if (activo) {
+          localStorage.setItem('agrocontrol_almacen_activo', JSON.stringify(activo));
+        } else {
+          localStorage.removeItem('agrocontrol_almacen_activo');
         }
         return { almacenes, almacenActivo: activo };
       });

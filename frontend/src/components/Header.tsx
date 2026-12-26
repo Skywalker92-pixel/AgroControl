@@ -67,28 +67,31 @@ export const Header: React.FC<{ onMenuClick?: () => void }> = ({ onMenuClick }) 
 
       {/* Selector de Almacén Activo de Trabajo (Persistente) */}
       <div className="flex w-full lg:w-auto items-center gap-4">
-        <div className="flex-1 lg:flex-none flex items-center gap-3 bg-white border border-[#dce5df] rounded-[1.5rem] px-5 py-2.5 shadow-[0_4px_15px_rgba(0,0,0,0.02)]">
-          <Warehouse className="w-5 h-5 text-[#529363] flex-shrink-0" />
+        <div className="relative flex-1 lg:flex-none flex items-center gap-3 bg-white border border-[#dce5df] rounded-[1.5rem] px-5 py-2.5 shadow-[0_4px_15px_rgba(0,0,0,0.02)] hover:border-[#b7cbbd] transition-colors">
+          <Warehouse className="w-5 h-5 text-[#529363] flex-shrink-0 pointer-events-none" />
           <div className="flex flex-col flex-1 min-w-0">
-            <span className="text-[9px] uppercase font-extrabold text-[#7a9382] tracking-[0.15em] leading-none mb-1 truncate">
+            <span className="text-[9px] uppercase font-extrabold text-[#7a9382] tracking-[0.15em] leading-none mb-1 truncate pointer-events-none">
               Almacén Activo de Trabajo
             </span>
-            <select
-              value={almacenActivo?.id || ''}
-              onChange={(e) => {
-                const sel = almacenes.find((a) => a.id === e.target.value);
-                if (sel) setAlmacenActivo(sel);
-              }}
-              className="bg-transparent text-[13px] font-black text-[#2d4735] focus:outline-none cursor-pointer pr-4 appearance-none w-full truncate"
-            >
-              {almacenes.map((a) => (
-                <option key={a.id} value={a.id}>
-                  [{a.codigo}] {a.nombre} {a.tipo === 'ZONA' ? '(Zona)' : ''}
-                </option>
-              ))}
-            </select>
+            <div className="relative flex items-center">
+              <select
+                aria-label="Almacén Activo de Trabajo"
+                value={almacenActivo?.id || ''}
+                onChange={(e) => {
+                  const sel = almacenes.find((a) => a.id === e.target.value);
+                  if (sel) setAlmacenActivo(sel);
+                }}
+                className="bg-transparent text-[13px] font-black text-[#2d4735] focus:outline-none cursor-pointer pr-7 appearance-none w-full truncate"
+              >
+                {almacenes.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    [{a.codigo}] {a.nombre} {a.tipo === 'ZONA' ? '(Zona)' : ''}
+                  </option>
+                ))}
+              </select>
+              <ChevronDown className="w-4 h-4 text-[#7a9382] absolute right-0 top-1/2 -translate-y-1/2 pointer-events-none" />
+            </div>
           </div>
-          <ChevronDown className="w-4 h-4 text-[#7a9382] ml-1 flex-shrink-0" />
         </div>
 
         {almacenActivo && (
