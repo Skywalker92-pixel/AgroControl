@@ -85,20 +85,24 @@ export const MovilLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen w-full bg-slate-900 text-slate-100 flex flex-col justify-between max-w-md mx-auto shadow-2xl relative overflow-x-hidden">
+    <div className="movil-shell min-h-screen w-full bg-slate-900 text-slate-100 flex flex-col justify-between max-w-md mx-auto shadow-2xl relative overflow-x-hidden">
       {/* ========================================================================= */}
       {/* 1. CABECERA MÓVIL PERMANENTE CON INDICADOR DE SINCRONIZACIÓN               */}
       {/* ========================================================================= */}
-      <header className="bg-slate-950 border-b border-slate-800 px-3.5 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sticky top-0 z-40 shadow-md">
+      <header className="movil-header bg-slate-950 border-b border-slate-800 px-3.5 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sticky top-0 z-40 shadow-md">
         <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2 min-w-0 flex-1">
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-white text-base shadow-lg shadow-emerald-900/50">
-              AC
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-white p-0.5 flex items-center justify-center shadow-md overflow-hidden">
+              <img
+                src="/icons/logo-mendoza.jpg"
+                alt="Agroinversiones Mendoza"
+                className="w-full h-full object-contain"
+              />
             </div>
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm tracking-tight text-white truncate">AgroControl</span>
-                <span className="shrink-0 text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <span className="font-extrabold text-sm tracking-tight text-white truncate">Mendoza EIRL</span>
+                <span className="shrink-0 text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/20 text-white border border-white/30">
                   Ruta
                 </span>
               </div>
@@ -112,7 +116,7 @@ export const MovilLayout: React.FC = () => {
             {/* Configuración de Tiquetera Térmica Bluetooth (80mm / 58mm) */}
             <button
               onClick={() => setModalImpresoraOpen(true)}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-sky-600/30 text-sky-400 active:scale-95 transition-all"
+              className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white active:scale-95 transition-all"
               title="Configurar Tiquetera Bluetooth (80mm / 58mm)"
             >
               <Printer className="w-4 h-4" />
@@ -124,8 +128,8 @@ export const MovilLayout: React.FC = () => {
               disabled={isSyncing}
               className={`p-2 rounded-xl transition-all ${
                 isSyncing
-                  ? 'bg-emerald-500 text-slate-950 animate-spin'
-                  : 'bg-slate-800 hover:bg-slate-700 text-slate-200 active:scale-95'
+                  ? 'bg-amber-400 text-slate-950 animate-spin'
+                  : 'bg-white/15 hover:bg-white/25 text-white active:scale-95'
               }`}
               title="Sincronizar con servidor central"
             >
@@ -135,7 +139,7 @@ export const MovilLayout: React.FC = () => {
             {/* Salir */}
             <button
               onClick={handleLogout}
-              className="p-2 rounded-xl bg-slate-800 hover:bg-red-500/20 text-slate-400 hover:text-red-400 active:scale-95 transition-colors"
+              className="p-2 rounded-xl bg-white/15 hover:bg-rose-600/80 text-white active:scale-95 transition-colors"
               title="Cerrar sesión"
             >
               <LogOut className="w-4 h-4" />
@@ -213,7 +217,7 @@ export const MovilLayout: React.FC = () => {
       {/* ========================================================================= */}
       {/* 3. BARRA DE NAVEGACIÓN INFERIOR (TOUCH SCREEN - BOTONES GRANDES)           */}
       {/* ========================================================================= */}
-      <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-slate-950/95 backdrop-blur-md border-t border-slate-800 z-50 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-2xl">
+      <nav className="movil-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-slate-950/95 backdrop-blur-md border-t border-slate-800 z-50 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-2xl">
         <NavLink
           to="/movil/carga"
           className={({ isActive }) =>
@@ -245,10 +249,8 @@ export const MovilLayout: React.FC = () => {
         <NavLink
           to="/movil/venta"
           className={({ isActive }) =>
-            `flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all -mt-4 shadow-lg ${
-              isActive
-                ? 'bg-emerald-500 text-slate-950 font-black shadow-emerald-500/40 ring-4 ring-slate-900'
-                : 'bg-emerald-600 text-white font-bold shadow-emerald-950 ring-4 ring-slate-900'
+            `movil-cta-venta flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all -mt-4 shadow-lg ring-4 ring-slate-900 ${
+              isActive ? 'scale-105 font-black' : 'font-bold'
             }`
           }
         >

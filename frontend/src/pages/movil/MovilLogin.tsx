@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { Truck, Smartphone, ShieldCheck, Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
+import { Smartphone, ShieldCheck, Lock, User, AlertCircle, ArrowRight } from 'lucide-react';
 import { authApi } from '../../api/services';
 import { useAuthStore } from '../../store/authStore';
 import { useMobileStore } from '../../store/mobileStore';
@@ -47,14 +47,20 @@ export const MovilLogin: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-950 text-slate-100 flex flex-col justify-center px-6 py-12 max-w-md mx-auto">
-      <div className="text-center mb-8">
-        <div className="w-16 h-16 bg-emerald-600 rounded-3xl mx-auto flex items-center justify-center shadow-xl shadow-emerald-900/60 mb-4 ring-4 ring-emerald-500/20">
-          <Truck className="w-8 h-8 text-white" />
+    <div className="movil-shell min-h-screen w-full bg-slate-950 text-slate-100 flex flex-col justify-center px-5 py-8 max-w-md mx-auto relative overflow-x-hidden">
+      <div className="text-center mb-6">
+        <div className="bg-white rounded-2xl p-2.5 shadow-lg border border-[#d2e0d4] max-w-[240px] mx-auto mb-4">
+          <img
+            src="/icons/logo-mendoza.jpg"
+            alt="Agroinversiones Mendoza E.I.R.L."
+            className="w-full h-auto object-contain rounded-lg"
+          />
         </div>
-        <h1 className="text-2xl font-black tracking-tight text-white">AgroControl Móvil</h1>
-        <p className="text-sm text-slate-400 mt-1 font-medium">
-          Módulo de Vendedores y Reparto en Ruta (MOD-M01)
+        <h1 className="text-xl font-black tracking-tight text-white">
+          Agroinversiones Mendoza
+        </h1>
+        <p className="text-xs text-slate-400 mt-1 font-medium">
+          Módulo de Vendedores y Reparto en Ruta
         </p>
 
         <div className="inline-flex items-center gap-1.5 bg-slate-900 border border-slate-800 px-3 py-1 rounded-full text-xs font-mono text-emerald-400 mt-3">

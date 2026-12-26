@@ -1,0 +1,142 @@
+/* ============================================================================
+ * AGROINVERSIONES MENDOZA E.I.R.L. — Tema Oficial "Azul Técnico + Verde Ávila"
+ *   Fondo:        #020B14 (Azul noche profundo)
+ *   Tarjetas:     #0B1B26 (Azul técnico oscuro)
+ *   Cabecera:     Degradado #0B1F33 -> #0D5C46 (Azul -> Verde Ávila)
+ *   Acento CTA:   #059669 -> #34D399 (Verde Ávila / Esmeralda)
+ *   Detalles:     #38BDF8 (Azul técnico celeste)
+ *   Texto:        #EEFAF6 / #C5E3DA (Alto contraste nocturno/cabina)
+ * ============================================================================ */
+
+.movil-shell {
+  --m-bg: #020b14;
+  --m-surface: #0b1b26;
+  --m-surface-alt: #06131c;
+  --m-header: #0b1f33;
+  --m-header-end: #0d5c46;
+  --m-header-border: #38bdf8;
+  --m-nav-bg: #05131c;
+  --m-border: #173a47;
+  --m-text: #eefaf6;
+  --m-text-secondary: #c5e3da;
+  --m-muted: #82aba3;
+  --m-accent: #059669;
+  --m-accent-2: #34d399;
+  --m-cta-text: #ffffff;
+  --m-danger: #f87171;
+
+  background-color: var(--m-bg) !important;
+  color: var(--m-text) !important;
+}
+
+.movil-shell .movil-header {
+  background: linear-gradient(135deg, var(--m-header) 0%, var(--m-header-end) 100%) !important;
+  border-bottom: 2px solid var(--m-header-border) !important;
+  color: #ffffff !important;
+}
+
+.movil-shell .movil-header,
+.movil-shell .movil-header .text-white,
+.movil-shell .movil-header .text-slate-200 {
+  color: #ffffff !important;
+}
+
+.movil-shell .movil-header .text-slate-400 {
+  color: rgba(238, 250, 246, 0.82) !important;
+}
+
+.movil-shell .movil-nav {
+  background-color: var(--m-nav-bg) !important;
+  border-top: 1px solid var(--m-border) !important;
+}
+
+.movil-shell .movil-nav .text-slate-400 {
+  color: var(--m-muted) !important;
+}
+
+.movil-shell .movil-nav .text-emerald-400 {
+  color: var(--m-accent-2) !important;
+  background-color: rgba(52, 211, 153, 0.14) !important;
+}
+
+.movil-shell .movil-nav .ring-slate-900 {
+  --tw-ring-color: var(--m-nav-bg) !important;
+}
+
+.movil-shell .movil-cta-venta {
+  background: linear-gradient(135deg, var(--m-accent) 0%, var(--m-accent-2) 100%) !important;
+  color: var(--m-cta-text) !important;
+  box-shadow: 0 8px 22px rgba(5, 150, 105, 0.42) !important;
+}
+
+.movil-shell .bg-slate-800,
+.movil-shell .bg-slate-800\/90,
+.movil-shell .bg-slate-800\/80,
+.movil-shell .bg-slate-800\/70,
+.movil-shell .bg-slate-800\/60 {
+  background-color: var(--m-surface) !important;
+}
+
+.movil-shell .bg-slate-900,
+.movil-shell .bg-slate-900\/90,
+.movil-shell .bg-slate-900\/80,
+.movil-shell .bg-slate-900\/60,
+.movil-shell .bg-slate-950,
+.movil-shell .bg-slate-950\/70 {
+  background-color: var(--m-surface-alt) !important;
+}
+
+.movil-shell .border-slate-700,
+.movil-shell .border-slate-700\/80,
+.movil-shell .border-slate-700\/60,
+.movil-shell .border-slate-800,
+.movil-shell .border-slate-800\/80 {
+  border-color: var(--m-border) !important;
+}
+
+.movil-shell .text-white,
+.movil-shell input,
+.movil-shell select,
+.movil-shell textarea {
+  color: var(--m-text) !important;
+}
+
+.movil-shell .text-slate-100,
+.movil-shell .text-slate-200,
+.movil-shell .text-slate-300 {
+  color: var(--m-text-secondary) !important;
+}
+
+.movil-shell .text-slate-400,
+.movil-shell .text-slate-500 {
+  color: var(--m-muted) !important;
+}
+
+.movil-shell .bg-emerald-600 {
+  background-color: var(--m-accent) !important;
+  color: var(--m-cta-text) !important;
+}
+
+.movil-shell .bg-emerald-600 .text-white {
+  color: var(--m-cta-text) !important;
+}
+
+.movil-shell .bg-sky-600 {
+  background-color: #0ea5e9 !important;
+  color: #ffffff !important;
+}
+
+.movil-shell .text-emerald-400,
+.movil-shell .text-emerald-300 {
+  color: var(--m-accent-2) !important;
+}
+
+.movil-shell .text-cyan-400,
+.movil-shell .text-sky-400 {
+  color: #38bdf8 !important;
+}
+
+.movil-shell .text-rose-400,
+.movil-shell .text-rose-300 {
+  color: var(--m-danger) !important;
+}
