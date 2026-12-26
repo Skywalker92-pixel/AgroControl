@@ -1,5 +1,6 @@
 import React from 'react';
 import { Navigate, Outlet, useLocation } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import { useAuthStore } from '../store/authStore';
 import { RolUsuario } from '../types';
 
@@ -12,9 +13,10 @@ export const ProtectedRoute: React.FC<ProtectedRouteProps> = ({ allowedRoles }) 
   const location = useLocation();
 
   if (!isAuthenticated || !usuario) {
-    const loginPath = location.pathname.startsWith('/movil')
-      ? '/movil/login?expired=1'
-      : '/login';
+    const loginPath =
+      Capacitor.isNativePlatform() || location.pathname.startsWith('/movil')
+        ? '/movil/login?expired=1'
+        : '/login';
     return <Navigate to={loginPath} replace />;
   }
 
