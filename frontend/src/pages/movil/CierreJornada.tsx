@@ -18,6 +18,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useMobileStore } from '../../store/mobileStore';
+import { AgroFinanzasIcon } from '../../components/movil/AgroIcons';
 import {
   buildTicketCierreText,
   loadPrinterConfig,
@@ -153,8 +154,8 @@ export const CierreJornada: React.FC = () => {
       <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 shadow-xl">
         <div className="flex items-center justify-between">
           <div>
-            <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-800">
-              MOD-M06: Cierre del Día
+            <span className="text-[11px] font-black uppercase tracking-wider text-emerald-400 bg-emerald-950/80 px-2.5 py-0.5 rounded-full border border-emerald-800">
+              Cierre del Día
             </span>
             <h2 className="text-base font-black text-white mt-1.5 flex items-center gap-2">
               <Truck className="w-4 h-4 text-emerald-400" />
@@ -166,7 +167,7 @@ export const CierreJornada: React.FC = () => {
           </div>
 
           <div className="text-right">
-            <span className="text-[10px] uppercase font-bold text-slate-400 block">
+            <span className="text-[11px] uppercase font-bold text-slate-400 block">
               Ventas Totales
             </span>
             <span className="text-lg font-black text-emerald-400">
@@ -181,42 +182,42 @@ export const CierreJornada: React.FC = () => {
       {/* ========================================================================= */}
       <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 shadow-xl space-y-3">
         <h3 className="text-xs font-black uppercase tracking-wider text-slate-300 flex items-center gap-1.5">
-          <DollarSign className="w-4 h-4 text-emerald-400" />
+          <AgroFinanzasIcon className="w-4 h-4 text-emerald-400" />
           <span>Dinero Recaudado para Liquidar</span>
         </h3>
 
         <div className="grid grid-cols-3 gap-2">
           {/* Efectivo Físico */}
           <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-700/60">
-            <span className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1">
+            <span className="text-[11px] uppercase font-bold text-slate-400 flex items-center gap-1">
               <DollarSign className="w-3 h-3 text-emerald-400" /> Efectivo
             </span>
             <p className="text-sm font-black text-white mt-1">
               S/ {totalEfectivo.toFixed(2)}
             </p>
-            <span className="text-[9px] text-slate-500">Entrega en mano</span>
+            <span className="text-[11px] text-slate-500">Entrega en mano</span>
           </div>
 
           {/* Digitales (Yape/Plin/Transferencia) */}
           <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-700/60">
-            <span className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1">
+            <span className="text-[11px] uppercase font-bold text-slate-400 flex items-center gap-1">
               <Smartphone className="w-3 h-3 text-cyan-400" /> Digital
             </span>
             <p className="text-sm font-black text-white mt-1">
               S/ {totalDigital.toFixed(2)}
             </p>
-            <span className="text-[9px] text-slate-500">Yape / Bancos</span>
+            <span className="text-[11px] text-slate-500">Yape / Bancos</span>
           </div>
 
           {/* Cuentas por Cobrar (Crédito) */}
           <div className="bg-slate-900/80 p-3 rounded-xl border border-slate-700/60">
-            <span className="text-[10px] uppercase font-bold text-slate-400 flex items-center gap-1">
+            <span className="text-[11px] uppercase font-bold text-slate-400 flex items-center gap-1">
               <Clock className="w-3 h-3 text-amber-400" /> Crédito
             </span>
             <p className="text-sm font-black text-amber-300 mt-1">
               S/ {totalPendiente.toFixed(2)}
             </p>
-            <span className="text-[9px] text-slate-500">Por cobrar</span>
+            <span className="text-[11px] text-slate-500">Por cobrar</span>
           </div>
         </div>
       </div>
@@ -230,7 +231,7 @@ export const CierreJornada: React.FC = () => {
             <Package className="w-4 h-4 text-emerald-400" />
             <span>Sobrantes Físicos para Almacén</span>
           </h3>
-          <span className="text-[10px] text-slate-400">Stock en Vehículo</span>
+          <span className="text-[11px] text-slate-400">Stock en Vehículo</span>
         </div>
 
         <div className="space-y-2">
@@ -248,7 +249,7 @@ export const CierreJornada: React.FC = () => {
                   <h4 className="font-extrabold text-white truncate">
                     {item.producto_nombre}
                   </h4>
-                  <div className="flex items-center gap-2 mt-0.5 text-[10px] text-slate-400">
+                  <div className="flex items-center gap-2 mt-0.5 text-[11px] text-slate-400">
                     <span>Cargado: {item.cantidad_cargada_total_base} un</span>
                     <span>•</span>
                     <span className="text-emerald-400">Vendido: {vendidas} un</span>
@@ -256,14 +257,14 @@ export const CierreJornada: React.FC = () => {
                 </div>
 
                 <div className="text-right shrink-0 bg-slate-800 px-2.5 py-1.5 rounded-lg border border-slate-700">
-                  <span className="text-[10px] font-bold text-slate-400 block">
+                  <span className="text-[11px] font-bold text-slate-400 block">
                     Devolver:
                   </span>
                   <span className="text-xs font-black text-amber-400">
                     {sobrante} un
                   </span>
                   {factor > 1 && (
-                    <span className="text-[9px] text-slate-500 block">
+                    <span className="text-[11px] text-slate-500 block">
                       ({Math.floor(sobrante / factor)} cajas + {sobrante % factor} un)
                     </span>
                   )}
@@ -298,21 +299,21 @@ export const CierreJornada: React.FC = () => {
             <span className="text-emerald-400 font-black text-sm block">
               {operacionesSincronizadas}
             </span>
-            <span className="text-[10px] text-slate-400 font-semibold">En Servidor</span>
+            <span className="text-[11px] text-slate-400 font-semibold">En Servidor</span>
           </div>
 
           <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
             <span className={`font-black text-sm block ${operacionesPendientesSync > 0 ? 'text-amber-400' : 'text-slate-500'}`}>
               {operacionesPendientesSync}
             </span>
-            <span className="text-[10px] text-slate-400 font-semibold">Pendientes</span>
+            <span className="text-[11px] text-slate-400 font-semibold">Pendientes</span>
           </div>
 
           <div className="bg-slate-900/60 p-2.5 rounded-xl border border-slate-800">
             <span className={`font-black text-sm block ${operacionesObservadas > 0 ? 'text-rose-400' : 'text-slate-500'}`}>
               {operacionesObservadas}
             </span>
-            <span className="text-[10px] text-slate-400 font-semibold">Observadas</span>
+            <span className="text-[11px] text-slate-400 font-semibold">Observadas</span>
           </div>
         </div>
 

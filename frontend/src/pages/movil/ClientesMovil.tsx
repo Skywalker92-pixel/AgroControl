@@ -131,11 +131,11 @@ export const ClientesMovil: React.FC = () => {
             >
               <div className="space-y-1 min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="text-[10px] font-bold font-mono px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700">
+                  <span className="text-[11px] font-bold font-mono px-1.5 py-0.5 rounded bg-slate-900 text-slate-400 border border-slate-700">
                     {c.tipo_documento}: {c.numero_documento}
                   </span>
                   {c.lista_precio && (
-                    <span className="text-[10px] font-semibold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-800/40 truncate">
+                    <span className="text-[11px] font-semibold text-emerald-300 bg-emerald-950/80 px-2 py-0.5 rounded-full border border-emerald-800/40 truncate">
                       {c.lista_precio.nombre}
                     </span>
                   )}

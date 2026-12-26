@@ -1,38 +1,49 @@
 /* ============================================================================
- * AGROINVERSIONES MENDOZA E.I.R.L. — Tema Oficial "Azul Técnico + Verde Ávila"
- *   Fondo:        #020B14 (Azul noche profundo)
- *   Tarjetas:     #0B1B26 (Azul técnico oscuro)
- *   Cabecera:     Degradado #0B1F33 -> #0D5C46 (Azul -> Verde Ávila)
- *   Acento CTA:   #059669 -> #34D399 (Verde Ávila / Esmeralda)
- *   Detalles:     #38BDF8 (Azul técnico celeste)
- *   Texto:        #EEFAF6 / #C5E3DA (Alto contraste nocturno/cabina)
+ * AGROINVERSIONES MENDOZA E.I.R.L. — "Crema Cálido + Verde Bosque" EDITION
+ * Fases 01, 02, 03, 05, 06, 07 y 10 del Orquestador Frontend:
+ *   • Lienzo cálido claro (#FBF8F1) con tarjetas blancas elevadas (#FFFFFF)
+ *   • Cabecera verde bosque curvo (#0E3F24 -> #1D7544) + pill flotante
+ *   • Contraste WCAG 2.2 AA en exteriores a plena luz del sol en ruta
+ *   • Animaciones GPU 60fps + respeto estricto a prefers-reduced-motion
  * ============================================================================ */
 
 .movil-shell {
-  --m-bg: #020b14;
-  --m-surface: #0b1b26;
-  --m-surface-alt: #06131c;
-  --m-header: #0b1f33;
-  --m-header-end: #0d5c46;
-  --m-header-border: #38bdf8;
-  --m-nav-bg: #05131c;
-  --m-border: #173a47;
-  --m-text: #eefaf6;
-  --m-text-secondary: #c5e3da;
-  --m-muted: #82aba3;
-  --m-accent: #059669;
-  --m-accent-2: #34d399;
-  --m-cta-text: #ffffff;
-  --m-danger: #f87171;
+  --m-bg: #fbf8f1;
+  --m-surface: #ffffff;
+  --m-surface-solid: #ffffff;
+  --m-surface-alt: #f4f1ea;
+  --m-mint: #e6f4ec;
+  --m-mint-border: #bbe3cb;
+  --m-header-start: #0e3f24;
+  --m-header-mid: #155b34;
+  --m-header-end: #1d7544;
+  --m-border: #ece8df;
+  --m-border-strong: #dcd6c9;
+  --m-text: #0f291e;
+  --m-text-secondary: #374151;
+  --m-muted: #5a6b62;
+  --m-accent: #1b7a43;
+  --m-accent-hover: #145e33;
+  --m-orange: #d97706;
+  --m-danger: #dc2626;
+  --m-danger-text: #b91c1c;
 
   background-color: var(--m-bg) !important;
+  background-image: none !important;
   color: var(--m-text) !important;
 }
 
+/* Cabecera Verde Bosque con curva suave inferior */
 .movil-shell .movil-header {
-  background: linear-gradient(135deg, var(--m-header) 0%, var(--m-header-end) 100%) !important;
-  border-bottom: 2px solid var(--m-header-border) !important;
+  background: linear-gradient(
+    150deg,
+    var(--m-header-start) 0%,
+    var(--m-header-mid) 55%,
+    var(--m-header-end) 100%
+  ) !important;
+  border-bottom: none !important;
   color: #ffffff !important;
+  box-shadow: 0 8px 24px rgba(14, 63, 36, 0.18);
 }
 
 .movil-shell .movil-header,
@@ -41,64 +52,110 @@
   color: #ffffff !important;
 }
 
-.movil-shell .movil-header .text-slate-400 {
-  color: rgba(238, 250, 246, 0.82) !important;
+.movil-shell .movil-header .movil-header-subtitle {
+  color: #cde7d7 !important;
 }
 
+/* Pill flotante de conectividad y sincronización */
+.movil-shell .movil-status-pill {
+  background-color: #ffffff !important;
+  border: 1px solid #ece8df !important;
+  box-shadow: 0 6px 20px rgba(19, 78, 46, 0.12);
+  color: #134e2e !important;
+}
+
+/* Tarjeta blanca de alerta con acento rojo izquierdo */
+.movil-shell .movil-error-card {
+  background-color: #ffffff !important;
+  border: 1px solid #ece8df !important;
+  border-left: 5px solid #dc2626 !important;
+  box-shadow: 0 4px 16px rgba(19, 78, 46, 0.06);
+  color: #1f2937 !important;
+}
+
+/* Barra de navegación inferior blanca limpia con bordes superiores curvos */
 .movil-shell .movil-nav {
-  background-color: var(--m-nav-bg) !important;
-  border-top: 1px solid var(--m-border) !important;
+  background-color: #ffffff !important;
+  border-top: 1px solid #ece8df !important;
+  box-shadow: 0 -6px 28px rgba(19, 78, 46, 0.08);
 }
 
-.movil-shell .movil-nav .text-slate-400 {
-  color: var(--m-muted) !important;
+.movil-shell .movil-nav-pill-active {
+  background-color: var(--m-mint) !important;
+  color: #0f3d24 !important;
 }
 
-.movil-shell .movil-nav .text-emerald-400 {
-  color: var(--m-accent-2) !important;
-  background-color: rgba(52, 211, 153, 0.14) !important;
+.movil-shell .movil-nav-inactive {
+  color: #4b5e54 !important;
 }
 
-.movil-shell .movil-nav .ring-slate-900 {
-  --tw-ring-color: var(--m-nav-bg) !important;
-}
-
+/* Botón central circular '+' en verde bosque */
 .movil-shell .movil-cta-venta {
-  background: linear-gradient(135deg, var(--m-accent) 0%, var(--m-accent-2) 100%) !important;
-  color: var(--m-cta-text) !important;
-  box-shadow: 0 8px 22px rgba(5, 150, 105, 0.42) !important;
+  background: linear-gradient(145deg, #1f8a4c 0%, #166a38 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 18px rgba(27, 122, 67, 0.36) !important;
 }
 
+/* Tarjetas blancas elevadas en todas las vistas móviles */
 .movil-shell .bg-slate-800,
 .movil-shell .bg-slate-800\/90,
 .movil-shell .bg-slate-800\/80,
 .movil-shell .bg-slate-800\/70,
 .movil-shell .bg-slate-800\/60 {
-  background-color: var(--m-surface) !important;
+  background: #ffffff !important;
+  box-shadow: 0 6px 22px rgba(19, 78, 46, 0.06);
 }
 
+/* Superficies secundarias (inputs, cajas internas, badges neutros) */
 .movil-shell .bg-slate-900,
 .movil-shell .bg-slate-900\/90,
 .movil-shell .bg-slate-900\/80,
 .movil-shell .bg-slate-900\/60,
 .movil-shell .bg-slate-950,
-.movil-shell .bg-slate-950\/70 {
+.movil-shell .bg-slate-950\/70,
+.movil-shell .bg-slate-700\/60,
+.movil-shell .bg-slate-700 {
   background-color: var(--m-surface-alt) !important;
 }
 
+/* Cajas suaves verdes (KPIs y estados positivos) */
+.movil-shell .bg-emerald-950\/40,
+.movil-shell .bg-emerald-950\/60,
+.movil-shell .bg-emerald-950\/50,
+.movil-shell .bg-emerald-900\/40,
+.movil-shell .bg-emerald-500\/20,
+.movil-shell .bg-emerald-500\/10 {
+  background-color: var(--m-mint) !important;
+}
+
+.movil-shell .border-emerald-500\/40,
+.movil-shell .border-emerald-500\/30,
+.movil-shell .border-emerald-800\/40,
+.movil-shell .border-emerald-700\/50 {
+  border-color: var(--m-mint-border) !important;
+}
+
+/* Bordes suaves crema */
 .movil-shell .border-slate-700,
 .movil-shell .border-slate-700\/80,
+.movil-shell .border-slate-700\/70,
 .movil-shell .border-slate-700\/60,
 .movil-shell .border-slate-800,
 .movil-shell .border-slate-800\/80 {
   border-color: var(--m-border) !important;
 }
 
+/* Tipografía oscura de alto contraste sobre tarjetas claras */
 .movil-shell .text-white,
 .movil-shell input,
 .movil-shell select,
 .movil-shell textarea {
   color: var(--m-text) !important;
+}
+
+.movil-shell input::placeholder,
+.movil-shell textarea::placeholder {
+  color: #7a8a81 !important;
 }
 
 .movil-shell .text-slate-100,
@@ -112,31 +169,178 @@
   color: var(--m-muted) !important;
 }
 
-.movil-shell .bg-emerald-600 {
-  background-color: var(--m-accent) !important;
-  color: var(--m-cta-text) !important;
+/* Botones primarios verde bosque (manteniendo texto blanco puro) */
+.movil-shell .bg-emerald-600,
+.movil-shell .movil-btn-primary {
+  background: linear-gradient(135deg, #1f8a4c 0%, #176c3a 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 6px 16px rgba(27, 122, 67, 0.26);
 }
 
-.movil-shell .bg-emerald-600 .text-white {
-  color: var(--m-cta-text) !important;
-}
-
-.movil-shell .bg-sky-600 {
-  background-color: #0ea5e9 !important;
+.movil-shell .bg-emerald-600 *,
+.movil-shell .movil-btn-primary *,
+.movil-shell .bg-sky-600,
+.movil-shell .bg-sky-600 *,
+.movil-shell .bg-rose-600,
+.movil-shell .bg-rose-600 *,
+.movil-shell .movil-cta-venta,
+.movil-shell .movil-cta-venta *,
+.movil-shell .movil-badge-ruta {
   color: #ffffff !important;
 }
 
+.movil-shell .bg-sky-600 {
+  background: linear-gradient(135deg, #0284c7 0%, #0369a1 100%) !important;
+  box-shadow: 0 6px 16px rgba(2, 132, 199, 0.24);
+}
+
+.movil-shell .bg-rose-600 {
+  background: linear-gradient(135deg, #dc2626 0%, #b91c1c 100%) !important;
+}
+
+/* Colores semánticos accesibles sobre fondo claro (WCAG AA) */
 .movil-shell .text-emerald-400,
 .movil-shell .text-emerald-300 {
-  color: var(--m-accent-2) !important;
+  color: #166534 !important;
 }
 
 .movil-shell .text-cyan-400,
 .movil-shell .text-sky-400 {
-  color: #38bdf8 !important;
+  color: #0369a1 !important;
+}
+
+.movil-shell .text-amber-400,
+.movil-shell .text-amber-300 {
+  color: #b45309 !important;
 }
 
 .movil-shell .text-rose-400,
 .movil-shell .text-rose-300 {
-  color: var(--m-danger) !important;
+  color: var(--m-danger-text) !important;
+}
+
+/* Alertas suaves de error/aviso en modo claro */
+.movil-shell .bg-rose-500\/20,
+.movil-shell .bg-rose-950\/60 {
+  background-color: #fef2f2 !important;
+  border-color: #fecaca !important;
+}
+
+.movil-shell .bg-amber-500\/10,
+.movil-shell .bg-amber-500\/20 {
+  background-color: #fffbeb !important;
+  border-color: #fde68a !important;
+}
+
+/* ============================================================================
+ * FASE 05 (MOTION GPU 60FPS) + FASE 06 (WCAG 2.2 FOCUS & REDUCED MOTION)
+ * ============================================================================ */
+@keyframes movilBackdropIn {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes movilSheetIn {
+  from {
+    opacity: 0;
+    transform: translateY(18px) scale(0.98);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+@keyframes movilFadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.movil-backdrop-enter {
+  animation: movilBackdropIn 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.movil-sheet-enter {
+  animation: movilSheetIn 220ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.movil-fade-up {
+  animation: movilFadeUp 240ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+@keyframes movilSplashLogoIn {
+  from {
+    opacity: 0;
+    transform: scale(0.9) translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) translateY(0);
+  }
+}
+
+@keyframes movilSplashBarFill {
+  from {
+    transform: scaleX(0.08);
+    transform-origin: left center;
+  }
+  to {
+    transform: scaleX(1);
+    transform-origin: left center;
+  }
+}
+
+.movil-splash-logo {
+  animation: movilSplashLogoIn 380ms cubic-bezier(0.16, 1, 0.3, 1) both;
+  will-change: transform, opacity;
+}
+
+.movil-splash-bar {
+  animation: movilSplashBarFill 950ms cubic-bezier(0.22, 1, 0.36, 1) both;
+  will-change: transform;
+}
+
+/* Números tabulares en toda la interfaz móvil */
+.movil-shell .font-mono,
+.movil-shell .tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* Anillo de foco accesible WCAG 2.2 */
+.movil-shell button:focus-visible,
+.movil-shell a:focus-visible,
+.movil-shell input:focus-visible,
+.movil-shell select:focus-visible,
+.movil-shell textarea:focus-visible {
+  outline: 2px solid #1b7a43 !important;
+  outline-offset: 2px;
+}
+
+/* Respeto estricto a prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  .movil-backdrop-enter,
+  .movil-sheet-enter,
+  .movil-fade-up,
+  .movil-splash-logo,
+  .movil-splash-bar {
+    animation-duration: 100ms !important;
+    transform: none !important;
+  }
+  .movil-shell *,
+  .movil-shell *::before,
+  .movil-shell *::after {
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }

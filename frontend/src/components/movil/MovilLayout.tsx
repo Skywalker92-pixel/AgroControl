@@ -1,27 +1,31 @@
 import React, { useEffect, useState } from 'react';
-import { Outlet, NavLink, useNavigate, useLocation } from 'react-router-dom';
+import { Outlet, NavLink, useNavigate } from 'react-router-dom';
 import {
-  Truck,
-  Users,
-  ShoppingCart,
+  Plus,
   CheckCircle2,
   RefreshCw,
   Wifi,
   WifiOff,
   LogOut,
   AlertTriangle,
-  RotateCcw,
   Printer,
 } from 'lucide-react';
+import {
+  AgroAlmacenIcon,
+  AgroAgronomoIcon,
+  AgroCalendarioIcon,
+  AgroSensoresIcon,
+} from './AgroIcons';
 import { useMobileStore } from '../../store/mobileStore';
 import { useAuthStore } from '../../store/authStore';
 import { PrinterConfigModal } from './PrinterConfigModal';
+import { MobileConfirmSheet } from './MobileConfirmSheet';
 
 export const MovilLayout: React.FC = () => {
   const navigate = useNavigate();
-  const location = useLocation();
   const { usuario, logout } = useAuthStore();
   const [modalImpresoraOpen, setModalImpresoraOpen] = useState(false);
+  const [confirmLogoutOpen, setConfirmLogoutOpen] = useState(false);
   const {
     cargaActiva,
     colaOperaciones,
@@ -66,237 +70,276 @@ export const MovilLayout: React.FC = () => {
     }
   };
 
-  const handleLogout = async () => {
-    if (operacionesPendientes.length > 0) {
-      const confirmar = window.confirm(
-        `Tiene ${operacionesPendientes.length} operación(es) pendiente(s) de sincronizar en este dispositivo. Si cierra sesión ahora se limpiarán los datos locales (agrocontrol_movil_db) para evitar fuga de datos entre vendedores. Se recomienda sincronizar primero. ¿Está seguro de cerrar sesión de todos modos?`,
-      );
-      if (!confirmar) return;
-    }
-
+  const ejecutarLogoutFinal = async () => {
+    setConfirmLogoutOpen(false);
     try {
       await limpiarDatosLocales();
     } catch (err) {
       console.error('Error al limpiar IndexedDB al cerrar sesión:', err);
     }
-
     logout();
     navigate('/movil/login');
   };
 
+  const handleLogout = async () => {
+    if (operacionesPendientes.length > 0) {
+      setConfirmLogoutOpen(true);
+      return;
+    }
+    await ejecutarLogoutFinal();
+  };
+
   return (
-    <div className="movil-shell min-h-screen w-full bg-slate-900 text-slate-100 flex flex-col justify-between max-w-md mx-auto shadow-2xl relative overflow-x-hidden">
+    <div className="movil-shell min-h-screen w-full flex flex-col justify-between max-w-md mx-auto shadow-2xl relative overflow-x-hidden">
       {/* ========================================================================= */}
-      {/* 1. CABECERA MÓVIL PERMANENTE CON INDICADOR DE SINCRONIZACIÓN               */}
+      {/* 1. CABECERA VERDE BOSQUE CURVA + PILL FLOTANTE DE ESTADO                   */}
       {/* ========================================================================= */}
-      <header className="movil-header bg-slate-950 border-b border-slate-800 px-3.5 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sticky top-0 z-40 shadow-md">
-        <div className="flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2 min-w-0 flex-1">
-            <div className="w-9 h-9 shrink-0 rounded-xl bg-white p-0.5 flex items-center justify-center shadow-md overflow-hidden">
-              <img
-                src="/icons/logo-mendoza.jpg"
-                alt="Agroinversiones Mendoza"
-                className="w-full h-full object-contain"
-              />
-            </div>
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm tracking-tight text-white truncate">Mendoza EIRL</span>
-                <span className="shrink-0 text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-white/20 text-white border border-white/30">
-                  Ruta
-                </span>
+      <div className="sticky top-0 z-40">
+        <header className="movil-header px-4 pt-[max(1rem,env(safe-area-inset-top))] pb-9 rounded-b-[28px] relative">
+          <div className="flex items-center justify-between gap-2.5">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
+              <div className="w-11 h-11 shrink-0 rounded-full bg-white p-1 flex items-center justify-center shadow-md overflow-hidden">
+                <img
+                  src="/icons/logo-mendoza.jpg"
+                  alt="Agroinversiones Mendoza"
+                  className="w-full h-full object-contain"
+                />
               </div>
-              <p className="text-xs text-slate-400 truncate font-medium">
-                {usuario?.nombre_completo || 'Vendedor en Ruta'}
-              </p>
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="font-extrabold text-[17px] tracking-tight text-white truncate leading-tight">
+                    Mendoza EIRL
+                  </span>
+                  <span className="movil-badge-ruta shrink-0 text-[10px] font-black uppercase tracking-wider px-2 py-0.5 rounded-md bg-[#D97706] text-white shadow-sm">
+                    RUTA
+                  </span>
+                </div>
+                <p className="movil-header-subtitle text-xs truncate font-medium mt-0.5">
+                  {usuario?.nombre_completo || 'Vendedor en Ruta'}
+                  {cargaActiva?.vehiculo ? ` · ${cargaActiva.vehiculo.placa}` : ''}
+                </p>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-1.5 shrink-0">
+              {/* Configuración de Tiquetera Térmica Bluetooth (80mm / 58mm) */}
+              <button
+                type="button"
+                onClick={() => setModalImpresoraOpen(true)}
+                aria-label="Configurar tiquetera térmica Bluetooth"
+                className="w-10 h-10 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white active:scale-95 transition-transform"
+                title="Configurar Tiquetera Bluetooth (80mm / 58mm)"
+              >
+                <Printer className="w-[19px] h-[19px]" />
+              </button>
+
+              {/* Botón de Sincronización Manual */}
+              <button
+                type="button"
+                onClick={handleSincronizar}
+                disabled={isSyncing}
+                aria-label="Sincronizar con servidor central"
+                className={`w-10 h-10 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full transition-transform ${
+                  isSyncing
+                    ? 'bg-[#D97706] text-white'
+                    : 'bg-white/15 hover:bg-white/25 text-white active:scale-95'
+                }`}
+                title="Sincronizar con servidor central"
+              >
+                <RefreshCw className={`w-[19px] h-[19px] ${isSyncing ? 'animate-spin' : ''}`} />
+              </button>
+
+              {/* Salir */}
+              <button
+                type="button"
+                onClick={handleLogout}
+                aria-label="Cerrar sesión"
+                className="w-10 h-10 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/15 hover:bg-rose-600/90 text-white active:scale-95 transition-colors"
+                title="Cerrar sesión"
+              >
+                <LogOut className="w-[19px] h-[19px]" />
+              </button>
             </div>
           </div>
+        </header>
 
-          <div className="flex items-center gap-1.5 shrink-0">
-            {/* Configuración de Tiquetera Térmica Bluetooth (80mm / 58mm) */}
-            <button
-              onClick={() => setModalImpresoraOpen(true)}
-              className="p-2 rounded-xl bg-white/15 hover:bg-white/25 text-white active:scale-95 transition-all"
-              title="Configurar Tiquetera Bluetooth (80mm / 58mm)"
-            >
-              <Printer className="w-4 h-4" />
-            </button>
-
-            {/* Botón de Sincronización Manual */}
-            <button
-              onClick={handleSincronizar}
-              disabled={isSyncing}
-              className={`p-2 rounded-xl transition-all ${
-                isSyncing
-                  ? 'bg-amber-400 text-slate-950 animate-spin'
-                  : 'bg-white/15 hover:bg-white/25 text-white active:scale-95'
-              }`}
-              title="Sincronizar con servidor central"
-            >
-              <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
-            </button>
-
-            {/* Salir */}
-            <button
-              onClick={handleLogout}
-              className="p-2 rounded-xl bg-white/15 hover:bg-rose-600/80 text-white active:scale-95 transition-colors"
-              title="Cerrar sesión"
-            >
-              <LogOut className="w-4 h-4" />
-            </button>
-          </div>
-        </div>
-
-        {/* Barra de Estado de Sincronización y Conectividad */}
-        <div className="mt-2.5 pt-2 border-t border-slate-800/80 flex items-center justify-between text-xs">
-          <div className="flex items-center gap-1.5">
+        {/* Pill flotante blanca centrada sobre la curva */}
+        <div className="flex justify-center px-4 -mt-5 relative z-20">
+          <div className="movil-status-pill inline-flex items-center gap-3.5 rounded-full px-5 py-2.5 text-xs font-semibold">
+            {/* Estado de conectividad */}
             {isOnline ? (
-              <span className="flex items-center gap-1 text-emerald-400 font-semibold">
-                <span className="relative flex h-2 w-2">
-                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-                  <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              <span className="flex items-center gap-1.5 text-[#134E2E] font-bold">
+                <span className="relative flex h-2.5 w-2.5">
+                  <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#22C55E] opacity-60"></span>
+                  <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-[#22C55E]"></span>
                 </span>
-                <Wifi className="w-3.5 h-3.5" /> En línea
+                <Wifi className="w-4 h-4 text-[#155B34]" />
+                <span>En línea</span>
               </span>
             ) : (
-              <span className="flex items-center gap-1 text-rose-400 font-semibold">
-                <span className="inline-flex rounded-full h-2 w-2 bg-rose-500"></span>
-                <WifiOff className="w-3.5 h-3.5" /> Sin señal (Offline)
+              <span className="flex items-center gap-1.5 text-[#B91C1C] font-bold">
+                <span className="inline-flex rounded-full h-2.5 w-2.5 bg-[#DC2626]"></span>
+                <WifiOff className="w-4 h-4 text-[#DC2626]" />
+                <span>Sin señal</span>
               </span>
             )}
 
-            {cargaActiva?.vehiculo && (
-              <span className="text-[11px] font-mono bg-slate-800 text-slate-300 px-1.5 py-0.5 rounded border border-slate-700">
-                {cargaActiva.vehiculo.placa}
-              </span>
-            )}
-          </div>
+            <span className="w-px h-4 bg-[#E5E7EB]" aria-hidden="true" />
 
-          <button
-            onClick={() => navigate('/movil/sincronizacion')}
-            className="flex items-center gap-1 font-bold text-xs"
-          >
-            {operacionesPendientes.length > 0 ? (
-              <span className="bg-amber-500 text-slate-950 px-2 py-0.5 rounded-full flex items-center gap-1 font-black animate-pulse">
-                <AlertTriangle className="w-3 h-3" />
-                {operacionesPendientes.length} pendiente(s)
-              </span>
-            ) : operacionesObservadas.length > 0 ? (
-              <span className="bg-rose-500/20 text-rose-300 px-2 py-0.5 rounded-full border border-rose-500/30 flex items-center gap-1">
-                {operacionesObservadas.length} observada(s)
-              </span>
-            ) : (
-              <span className="text-emerald-400 flex items-center gap-1">
-                <CheckCircle2 className="w-3.5 h-3.5" />
-                Sincronizado
-              </span>
-            )}
-          </button>
-        </div>
-
-        {syncError && (
-          <div className="mt-2 bg-rose-500/20 border border-rose-500/40 rounded-lg p-2 text-rose-300 text-xs flex items-start justify-between gap-2">
-            <span className="break-words leading-snug">{syncError}</span>
+            {/* Estado de sincronización */}
             <button
-              onClick={handleSincronizar}
-              className="text-[10px] uppercase font-bold underline shrink-0"
+              type="button"
+              onClick={() => navigate('/movil/sincronizacion')}
+              className="flex items-center gap-1.5 font-bold text-xs"
             >
-              Reintentar
+              {operacionesPendientes.length > 0 ? (
+                <span className="text-[#B45309] flex items-center gap-1 font-extrabold">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#D97706]" />
+                  {operacionesPendientes.length} pendiente(s)
+                </span>
+              ) : operacionesObservadas.length > 0 ? (
+                <span className="text-[#B91C1C] flex items-center gap-1 font-extrabold">
+                  <AlertTriangle className="w-3.5 h-3.5 text-[#DC2626]" />
+                  {operacionesObservadas.length} observada(s)
+                </span>
+              ) : (
+                <span className="text-[#134E2E] flex items-center gap-1.5 font-bold">
+                  <CheckCircle2 className="w-4 h-4 text-[#155B34]" />
+                  <span>Sincronizado</span>
+                </span>
+              )}
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {/* ========================================================================= */}
+      {/* 2. ÁREA DE CONTENIDO DINÁMICO + TARJETA DE ALERTA LIMPIA                   */}
+      {/* ========================================================================= */}
+      <main className="flex-1 px-4 pt-4 pb-28 overflow-y-auto movil-fade-up space-y-4">
+        {syncError && (
+          <div className="movil-error-card rounded-2xl px-4 py-3.5 flex items-center gap-3">
+            <AlertTriangle className="w-5 h-5 text-[#DC2626] shrink-0" />
+            <p className="text-[13px] text-[#1F2937] leading-snug font-medium flex-1 break-words">
+              {syncError}
+            </p>
+            <button
+              type="button"
+              onClick={handleSincronizar}
+              className="min-h-[44px] px-1.5 text-xs uppercase font-extrabold tracking-wide text-[#B91C1C] hover:text-[#991B1B] shrink-0 active:scale-95 transition-transform"
+            >
+              REINTENTAR
             </button>
           </div>
         )}
-      </header>
 
-      {/* ========================================================================= */}
-      {/* 2. ÁREA DE CONTENIDO DINÁMICO                                             */}
-      {/* ========================================================================= */}
-      <main className="flex-1 p-4 pb-24 overflow-y-auto">
         <Outlet />
       </main>
 
       {/* ========================================================================= */}
-      {/* 3. BARRA DE NAVEGACIÓN INFERIOR (TOUCH SCREEN - BOTONES GRANDES)           */}
+      {/* 3. BARRA DE NAVEGACIÓN INFERIOR BLANCA CON PILL MENTA + BOTÓN '+' VERDE   */}
       {/* ========================================================================= */}
-      <nav className="movil-nav fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-slate-950/95 backdrop-blur-md border-t border-slate-800 z-50 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-2xl">
-        <NavLink
-          to="/movil/carga"
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center py-1.5 px-2 rounded-xl transition-all ${
-              isActive
-                ? 'text-emerald-400 bg-emerald-500/10 font-bold scale-105'
-                : 'text-slate-400 hover:text-slate-200'
-            }`
-          }
+      <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-50">
+        <nav
+          aria-label="Navegación principal móvil"
+          className="movil-nav rounded-t-[28px] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-1"
         >
-          <Truck className="w-5 h-5 mb-0.5" />
-          <span className="text-[10px] tracking-tight">Mi Carga</span>
-        </NavLink>
+          <NavLink
+            to="/movil/carga"
+            aria-label="Mi Carga"
+            title="Mi Carga"
+            className={({ isActive }) =>
+              `flex-1 min-h-[48px] rounded-full flex items-center justify-center transition-all duration-200 ${
+                isActive
+                  ? 'movil-nav-pill-active'
+                  : 'movil-nav-inactive hover:text-[#134E2E] active:scale-95'
+              }`
+            }
+          >
+            <AgroAlmacenIcon className="w-6 h-6" />
+          </NavLink>
 
-        <NavLink
-          to="/movil/clientes"
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center py-1.5 px-2 rounded-xl transition-all ${
-              isActive
-                ? 'text-emerald-400 bg-emerald-500/10 font-bold scale-105'
-                : 'text-slate-400 hover:text-slate-200'
-            }`
-          }
-        >
-          <Users className="w-5 h-5 mb-0.5" />
-          <span className="text-[10px] tracking-tight">Clientes</span>
-        </NavLink>
+          <NavLink
+            to="/movil/clientes"
+            aria-label="Clientes"
+            title="Clientes"
+            className={({ isActive }) =>
+              `flex-1 min-h-[48px] rounded-full flex items-center justify-center transition-all duration-200 ${
+                isActive
+                  ? 'movil-nav-pill-active'
+                  : 'movil-nav-inactive hover:text-[#134E2E] active:scale-95'
+              }`
+            }
+          >
+            <AgroAgronomoIcon className="w-6 h-6" />
+          </NavLink>
 
-        <NavLink
-          to="/movil/venta"
-          className={({ isActive }) =>
-            `movil-cta-venta flex flex-col items-center justify-center py-1.5 px-3 rounded-2xl transition-all -mt-4 shadow-lg ring-4 ring-slate-900 ${
-              isActive ? 'scale-105 font-black' : 'font-bold'
-            }`
-          }
-        >
-          <ShoppingCart className="w-6 h-6 mb-0.5" />
-          <span className="text-[11px] uppercase tracking-wider font-black">Vender</span>
-        </NavLink>
+          <NavLink
+            to="/movil/venta"
+            aria-label="Nueva Venta"
+            title="Nueva Venta"
+            className={({ isActive }) =>
+              `movil-cta-venta w-14 h-14 mx-1 shrink-0 rounded-full flex items-center justify-center transition-transform duration-200 ${
+                isActive ? 'scale-105 ring-4 ring-[#E6F4EC]' : 'active:scale-95'
+              }`
+            }
+          >
+            <Plus className="w-7 h-7 stroke-[2.5]" />
+          </NavLink>
 
-        <NavLink
-          to="/movil/cierre"
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center py-1.5 px-2 rounded-xl transition-all ${
-              isActive
-                ? 'text-emerald-400 bg-emerald-500/10 font-bold scale-105'
-                : 'text-slate-400 hover:text-slate-200'
-            }`
-          }
-        >
-          <RotateCcw className="w-5 h-5 mb-0.5" />
-          <span className="text-[10px] tracking-tight">Cierre</span>
-        </NavLink>
+          <NavLink
+            to="/movil/cierre"
+            aria-label="Cierre de Jornada"
+            title="Cierre de Jornada"
+            className={({ isActive }) =>
+              `flex-1 min-h-[48px] rounded-full flex items-center justify-center transition-all duration-200 ${
+                isActive
+                  ? 'movil-nav-pill-active'
+                  : 'movil-nav-inactive hover:text-[#134E2E] active:scale-95'
+              }`
+            }
+          >
+            <AgroCalendarioIcon className="w-6 h-6" />
+          </NavLink>
 
-        <NavLink
-          to="/movil/sincronizacion"
-          className={({ isActive }) =>
-            `flex flex-col items-center justify-center py-1.5 px-2 rounded-xl transition-all relative ${
-              isActive
-                ? 'text-emerald-400 bg-emerald-500/10 font-bold scale-105'
-                : 'text-slate-400 hover:text-slate-200'
-            }`
-          }
-        >
-          <div className="relative">
-            <RefreshCw className="w-5 h-5 mb-0.5" />
-            {operacionesPendientes.length > 0 && (
-              <span className="absolute -top-1 -right-2 bg-amber-500 text-slate-950 font-black text-[9px] w-4 h-4 rounded-full flex items-center justify-center">
-                {operacionesPendientes.length}
-              </span>
-            )}
-          </div>
-          <span className="text-[10px] tracking-tight">Sincro</span>
-        </NavLink>
-      </nav>
+          <NavLink
+            to="/movil/sincronizacion"
+            aria-label="Sincronización"
+            title="Sincronización"
+            className={({ isActive }) =>
+              `flex-1 min-h-[48px] rounded-full flex items-center justify-center transition-all duration-200 relative ${
+                isActive
+                  ? 'movil-nav-pill-active'
+                  : 'movil-nav-inactive hover:text-[#134E2E] active:scale-95'
+              }`
+            }
+          >
+            <div className="relative">
+              <AgroSensoresIcon className={`w-6 h-6 ${isSyncing ? 'animate-pulse' : ''}`} />
+              {operacionesPendientes.length > 0 && (
+                <span className="absolute -top-1.5 -right-2 bg-[#D97706] text-white font-black text-[10px] min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow">
+                  {operacionesPendientes.length}
+                </span>
+              )}
+            </div>
+          </NavLink>
+        </nav>
+      </div>
 
       <PrinterConfigModal
         isOpen={modalImpresoraOpen}
         onClose={() => setModalImpresoraOpen(false)}
+      />
+
+      <MobileConfirmSheet
+        isOpen={confirmLogoutOpen}
+        title="Operaciones sin sincronizar"
+        message={`Tiene ${operacionesPendientes.length} operación(es) pendiente(s) en este dispositivo. Si cierra sesión ahora se limpiarán los datos locales para proteger la cuenta. Se recomienda sincronizar primero.`}
+        confirmLabel="Cerrar sesión"
+        cancelLabel="Cancelar"
+        variant="danger"
+        onConfirm={ejecutarLogoutFinal}
+        onCancel={() => setConfirmLogoutOpen(false)}
       />
     </div>
   );

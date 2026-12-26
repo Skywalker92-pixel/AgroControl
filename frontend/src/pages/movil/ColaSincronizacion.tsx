@@ -104,13 +104,13 @@ export const ColaSincronizacion: React.FC = () => {
             <Smartphone className="w-5 h-5 text-emerald-400" />
             <div>
               <h2 className="text-sm font-black text-white">{codigoDispositivo}</h2>
-              <p className="text-[10px] text-slate-400 font-mono">
+              <p className="text-[11px] text-slate-400 font-mono">
                 {dispositivoId ? `ID: ${dispositivoId.substring(0, 18)}...` : 'No registrado en central'}
               </p>
             </div>
           </div>
 
-          <div className="shrink-0 text-[10px] font-bold">
+          <div className="shrink-0 text-[11px] font-bold">
             {isOnline ? (
               <span className="inline-flex items-center gap-1 text-emerald-300 border border-emerald-500/30 bg-emerald-950/60 px-2.5 py-1 rounded-full">
                 <Wifi className="w-3 h-3 text-emerald-400" /> Conectado
@@ -148,7 +148,7 @@ export const ColaSincronizacion: React.FC = () => {
             <button
               onClick={() => handleReintentarFallida()}
               disabled={isSyncing}
-              className="shrink-0 px-2.5 py-1 bg-rose-600/80 hover:bg-rose-500 text-white rounded-lg text-[10px] font-black flex items-center gap-1"
+              className="shrink-0 px-2.5 py-1 bg-rose-600/80 hover:bg-rose-500 text-white rounded-lg text-[11px] font-black flex items-center gap-1"
             >
               <RotateCw className="w-3 h-3" />
               Reintentar
@@ -175,10 +175,10 @@ export const ColaSincronizacion: React.FC = () => {
         >
           <div className="flex items-center justify-between text-cyan-400">
             <DownloadCloud className={`w-5 h-5 ${isSyncing ? 'animate-spin' : ''}`} />
-            <span className="text-[10px] font-bold uppercase tracking-wider">PULL</span>
+            <span className="text-[11px] font-bold uppercase tracking-wider">PULL</span>
           </div>
           <p className="text-xs font-black text-white">Descargar Catálogo</p>
-          <span className="text-[10px] text-slate-400 block">Precios, clientes, carga</span>
+          <span className="text-[11px] text-slate-400 block">Precios, clientes, carga</span>
         </button>
 
         <button
@@ -188,14 +188,14 @@ export const ColaSincronizacion: React.FC = () => {
         >
           <div className="flex items-center justify-between text-emerald-400">
             <Send className={`w-5 h-5 ${isSyncing ? 'animate-spin' : ''}`} />
-            <span className="text-[10px] font-black uppercase tracking-wider">
+            <span className="text-[11px] font-black uppercase tracking-wider">
               {pendientes.length + fallidas.length} PUSH
             </span>
           </div>
           <p className="text-xs font-black text-white">
             {fallidas.length > 0 ? 'Reintentar Envíos' : 'Enviar Pendientes'}
           </p>
-          <span className="text-[10px] text-emerald-300 block">Subir cola a central</span>
+          <span className="text-[11px] text-emerald-300 block">Subir cola a central</span>
         </button>
       </div>
 
@@ -309,31 +309,31 @@ export const ColaSincronizacion: React.FC = () => {
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5 flex-wrap">
                     {op.estado_local === 'PENDIENTE' && (
-                      <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
+                      <span className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-500/30">
                         <Clock className="w-3 h-3" /> PENDIENTE
                       </span>
                     )}
                     {op.estado_local === 'SINCRONIZADA' && (
-                      <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                      <span className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                         <CheckCircle2 className="w-3 h-3" /> APLICADA
                       </span>
                     )}
                     {op.estado_local === 'OBSERVADA' && (
-                      <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
+                      <span className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/30">
                         <AlertTriangle className="w-3 h-3" /> OBSERVADA
                       </span>
                     )}
                     {op.estado_local === 'ERROR' && (
-                      <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-600/30 text-rose-200 border border-rose-500/50">
+                      <span className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-rose-600/30 text-rose-200 border border-rose-500/50">
                         <AlertTriangle className="w-3 h-3" /> FALLIDA
                       </span>
                     )}
                     {esClienteNuevo && (
-                      <span className="flex items-center gap-1 text-[10px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
+                      <span className="flex items-center gap-1 text-[11px] font-bold px-2 py-0.5 rounded-full bg-cyan-500/20 text-cyan-300 border border-cyan-500/30">
                         <UserPlus className="w-3 h-3" /> CLIENTE NUEVO
                       </span>
                     )}
-                    <span className="text-[10px] text-slate-400 font-mono">
+                    <span className="text-[11px] text-slate-400 font-mono">
                       {new Date(op.fecha_operacion).toLocaleTimeString('es-PE', {
                         hour: '2-digit',
                         minute: '2-digit',
@@ -354,12 +354,12 @@ export const ColaSincronizacion: React.FC = () => {
                       {tituloOperacion}
                     </h4>
                     {esClienteNuevo ? (
-                      <span className="text-[10px] text-slate-400 font-mono">
+                      <span className="text-[11px] text-slate-400 font-mono">
                         {datosCli.tipo_documento || 'DOC'}: {datosCli.numero_documento || '-'}
                         {datosCli.direccion ? ` • ${datosCli.direccion}` : ''}
                       </span>
                     ) : (
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[11px] text-slate-400">
                         Pago: <strong className="text-slate-300">{op.metodo_pago || 'EFECTIVO'}</strong> • {(op.detalles || []).length} ítems
                       </span>
                     )}
@@ -370,7 +370,7 @@ export const ColaSincronizacion: React.FC = () => {
                       <button
                         onClick={() => handleReintentarFallida(op.id)}
                         disabled={isSyncing}
-                        className="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[10px] font-bold flex items-center gap-1 disabled:opacity-40"
+                        className="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/30 text-amber-300 border border-amber-500/40 text-[11px] font-bold flex items-center gap-1 disabled:opacity-40"
                         title="Reintentar envío de esta operación"
                       >
                         <RotateCw className="w-3 h-3" />
@@ -401,7 +401,7 @@ export const ColaSincronizacion: React.FC = () => {
                 {/* Detalle Desplegable */}
                 {isExpanded && (
                   <div className="pt-2 border-t border-slate-700/60 space-y-1.5 text-[11px] bg-slate-900/60 p-2.5 rounded-xl">
-                    <p className="text-[10px] text-slate-400 font-mono truncate">
+                    <p className="text-[11px] text-slate-400 font-mono truncate">
                       UUID: {op.id}
                     </p>
                     {esClienteNuevo ? (
@@ -436,7 +436,7 @@ export const ColaSincronizacion: React.FC = () => {
                       </div>
                     )}
                     {op.observaciones && (
-                      <p className="text-[10px] text-slate-400 pt-1 italic">
+                      <p className="text-[11px] text-slate-400 pt-1 italic">
                         Obs: "{op.observaciones}"
                       </p>
                     )}

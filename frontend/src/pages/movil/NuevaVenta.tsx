@@ -400,7 +400,7 @@ export const NuevaVenta: React.FC = () => {
           </div>
 
           <div>
-            <span className="text-[10px] font-black uppercase tracking-wider text-emerald-400 bg-emerald-950/80 px-2.5 py-0.5 rounded-full border border-emerald-800">
+            <span className="text-[11px] font-black uppercase tracking-wider text-emerald-400 bg-emerald-950/80 px-2.5 py-0.5 rounded-full border border-emerald-800">
               Venta Guardada con Éxito
             </span>
             <h2 className="text-xl font-black text-white mt-1">
@@ -433,7 +433,7 @@ export const NuevaVenta: React.FC = () => {
             </div>
 
             <div className="space-y-1.5 pt-1">
-              <span className="text-[10px] font-bold uppercase text-slate-400">Ítems Entregados:</span>
+              <span className="text-[11px] font-bold uppercase text-slate-400">Ítems Entregados:</span>
               {ventaConfirmada.detalles.map((d, idx) => (
                 <div key={idx} className="flex justify-between text-[11px] text-slate-300">
                   <span className="truncate pr-2">
@@ -530,12 +530,12 @@ export const NuevaVenta: React.FC = () => {
               <h4 className="text-sm font-extrabold text-white truncate">
                 {clienteActivo.razon_social}
               </h4>
-              <p className="text-[10px] text-slate-400 font-mono mt-0.5">
+              <p className="text-[11px] text-slate-400 font-mono mt-0.5">
                 {clienteActivo.tipo_documento}: {clienteActivo.numero_documento}
               </p>
             </div>
             {clienteActivo.lista_precio && (
-              <span className="text-[10px] font-bold px-2 py-0.5 bg-emerald-950 text-emerald-300 rounded border border-emerald-800 shrink-0">
+              <span className="text-[11px] font-bold px-2 py-0.5 bg-emerald-950 text-emerald-300 rounded border border-emerald-800 shrink-0">
                 {clienteActivo.lista_precio.nombre}
               </span>
             )}
@@ -568,7 +568,7 @@ export const NuevaVenta: React.FC = () => {
             <Package className="w-4 h-4 text-emerald-400" />
             <span>Mercadería en Bodega Móvil ({itemsEnCarga.length})</span>
           </h3>
-          <span className="text-[10px] text-slate-400">Precios autorizados S/</span>
+          <span className="text-[11px] text-slate-400">Precios autorizados S/</span>
         </div>
 
         {itemsEnCarga.length === 0 ? (
@@ -602,11 +602,11 @@ export const NuevaVenta: React.FC = () => {
                     </h4>
                     <div className="flex items-center gap-2 mt-1">
                       {item.presentacion_nombre && (
-                        <span className="text-[10px] font-semibold text-slate-300 bg-slate-700 px-1.5 py-0.5 rounded">
+                        <span className="text-[11px] font-semibold text-slate-300 bg-slate-700 px-1.5 py-0.5 rounded">
                           {item.presentacion_nombre}
                         </span>
                       )}
-                      <span className="text-[10px] text-slate-400">
+                      <span className="text-[11px] text-slate-400">
                         Disp: <strong className="text-emerald-400">{stockRestante} un</strong>
                       </span>
                     </div>
@@ -618,10 +618,10 @@ export const NuevaVenta: React.FC = () => {
                         <span className="text-sm font-black text-emerald-400">
                           S/ {item.precio_autorizado.toFixed(2)}
                         </span>
-                        <p className="text-[9px] text-slate-500">c/unidad base</p>
+                        <p className="text-[11px] text-slate-500">c/unidad base</p>
                       </>
                     ) : (
-                      <span className="text-[10px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 block">
+                      <span className="text-[11px] font-bold px-2 py-0.5 rounded bg-amber-500/20 text-amber-300 border border-amber-500/30 block">
                         {clienteActivo ? 'Sin precio asignado' : 'Elige cliente'}
                       </span>
                     )}
@@ -634,7 +634,7 @@ export const NuevaVenta: React.FC = () => {
                     // MODO PAQUETE / CAJA
                     <div className="flex-1 flex items-center justify-between bg-slate-900/80 rounded-xl px-2.5 py-1.5 border border-slate-800">
                       <div>
-                        <span className="text-[10px] font-bold text-slate-400 block">
+                        <span className="text-[11px] font-bold text-slate-400 block">
                           Cajas (x{factor}):
                         </span>
                         <span className="text-xs font-black text-white">
@@ -663,7 +663,7 @@ export const NuevaVenta: React.FC = () => {
                   {/* MODO SUELTAS / UNIDADES */}
                   <div className="flex-1 flex items-center justify-between bg-slate-900/80 rounded-xl px-2.5 py-1.5 border border-slate-800">
                     <div>
-                      <span className="text-[10px] font-bold text-slate-400 block">
+                      <span className="text-[11px] font-bold text-slate-400 block">
                         Unidades:
                       </span>
                       <span className="text-xs font-black text-white">
@@ -707,7 +707,7 @@ export const NuevaVenta: React.FC = () => {
       </div>
 
       {/* ========================================================================= */}
-      {/* 3. MOD-M05: REGISTRO DE COBRANZA Y PAGO                                    */}
+      {/* 3. REGISTRO DE COBRANZA Y PAGO                                    */}
       {/* ========================================================================= */}
       {lineasCarrito.length > 0 && (
         <div className="bg-slate-800/90 border border-slate-700/80 rounded-2xl p-4 shadow-xl space-y-3.5">
@@ -738,7 +738,7 @@ export const NuevaVenta: React.FC = () => {
                   }`}
                 >
                   <Icon className="w-4 h-4" />
-                  <span className="text-[10px] truncate">{p.label}</span>
+                  <span className="text-[11px] truncate">{p.label}</span>
                 </button>
               );
             })}
@@ -781,7 +781,7 @@ export const NuevaVenta: React.FC = () => {
 
           {/* Observaciones */}
           <div>
-            <label className="text-[10px] font-bold text-slate-400 block mb-1">
+            <label className="text-[11px] font-bold text-slate-400 block mb-1">
               Observaciones (opcional)
             </label>
             <input
@@ -802,7 +802,7 @@ export const NuevaVenta: React.FC = () => {
         <div className="fixed bottom-14 left-0 right-0 max-w-md mx-auto px-4 z-30">
           <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/90 rounded-2xl p-3 shadow-2xl flex items-center justify-between gap-3">
             <div>
-              <span className="text-[10px] uppercase font-bold text-slate-400 block">
+              <span className="text-[11px] uppercase font-bold text-slate-400 block">
                 Total a Cobrar ({totalUnidades} un)
               </span>
               <span className="text-lg font-black text-white tracking-tight">
@@ -871,7 +871,7 @@ export const NuevaVenta: React.FC = () => {
                   <p className="font-extrabold text-xs text-white truncate">
                     {c.razon_social}
                   </p>
-                  <div className="flex items-center justify-between text-[10px] text-slate-400 mt-1">
+                  <div className="flex items-center justify-between text-[11px] text-slate-400 mt-1">
                     <span>
                       {c.tipo_documento}: {c.numero_documento}
                     </span>

@@ -114,26 +114,35 @@ export const PrinterConfigModal: React.FC<PrinterConfigModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 bg-slate-950/80 backdrop-blur-sm flex items-end sm:items-center justify-center p-3">
-      <div className="bg-slate-900 border border-slate-700 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden text-slate-100">
+    <div
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="printer-modal-title"
+      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 movil-backdrop-enter"
+    >
+      <div className="bg-white border border-[#ECE8DF] rounded-3xl w-full max-w-md shadow-2xl overflow-hidden text-[#0F291E] movil-sheet-enter">
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3.5 bg-slate-950 border-b border-slate-800">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-lg bg-emerald-600/20 border border-emerald-500/40 flex items-center justify-center text-emerald-400">
-              <Printer className="w-4 h-4" />
+        <div className="flex items-center justify-between px-4 py-3.5 bg-gradient-to-r from-[#0E3F24] to-[#1D7544]">
+          <div className="flex items-center gap-2.5">
+            <div className="w-9 h-9 rounded-xl bg-white/15 border border-white/25 flex items-center justify-center text-white">
+              <Printer className="w-5 h-5 !text-white" />
             </div>
             <div>
-              <h3 className="text-sm font-black text-white">Tiquetera Térmica Bluetooth</h3>
-              <p className="text-[11px] text-slate-400">
-                Configuración de ancho de hoja (80mm / 58mm)
+              <h3 id="printer-modal-title" className="text-sm font-black !text-white">
+                Tiquetera Térmica Bluetooth
+              </h3>
+              <p className="text-xs text-[#CBE6D6]">
+                Ancho de hoja configurable (80mm / 58mm)
               </p>
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="p-1.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800"
+            aria-label="Cerrar configuración de impresora"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full text-white/90 hover:bg-white/15"
           >
-            <X className="w-4 h-4" />
+            <X className="w-5 h-5 !text-white" />
           </button>
         </div>
 
@@ -166,7 +175,7 @@ export const PrinterConfigModal: React.FC<PrinterConfigModalProps> = ({
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                   )}
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[11px] text-slate-400 mt-1">
                   Preferido · 48 columnas
                 </p>
               </button>
@@ -186,7 +195,7 @@ export const PrinterConfigModal: React.FC<PrinterConfigModalProps> = ({
                     <CheckCircle2 className="w-4 h-4 text-emerald-400" />
                   )}
                 </div>
-                <p className="text-[10px] text-slate-400 mt-1">
+                <p className="text-[11px] text-slate-400 mt-1">
                   Compacto · 32 columnas
                 </p>
               </button>
@@ -264,7 +273,7 @@ export const PrinterConfigModal: React.FC<PrinterConfigModalProps> = ({
                   <div className="p-2.5 rounded-lg bg-emerald-950/50 border border-emerald-700/50 text-xs flex items-center justify-between">
                     <div>
                       <p className="font-bold text-emerald-300">{config.printerName}</p>
-                      <p className="text-[10px] text-slate-400 font-mono">
+                      <p className="text-[11px] text-slate-400 font-mono">
                         {config.printerAddress}
                       </p>
                     </div>
@@ -292,9 +301,9 @@ export const PrinterConfigModal: React.FC<PrinterConfigModalProps> = ({
                       >
                         <div>
                           <div className="font-bold">{d.name}</div>
-                          <div className="text-[10px] text-slate-400 font-mono">{d.address}</div>
+                          <div className="text-[11px] text-slate-400 font-mono">{d.address}</div>
                         </div>
-                        <span className="text-[10px] font-bold text-emerald-400">Elegir</span>
+                        <span className="text-[11px] font-bold text-emerald-400">Elegir</span>
                       </button>
                     ))}
                   </div>
@@ -305,12 +314,12 @@ export const PrinterConfigModal: React.FC<PrinterConfigModalProps> = ({
         </div>
 
         {/* Footer */}
-        <div className="px-4 py-3 bg-slate-950 border-t border-slate-800 flex items-center justify-between gap-2">
+        <div className="px-4 py-3 bg-[#FBF8F1] border-t border-[#ECE8DF] flex items-center justify-between gap-2.5">
           <button
             type="button"
             onClick={handleTestPrint}
             disabled={printing}
-            className="flex-1 py-2.5 px-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-xs flex items-center justify-center gap-1.5 disabled:opacity-50"
+            className="movil-btn-primary flex-1 min-h-[44px] py-2.5 px-3 rounded-xl font-bold text-xs flex items-center justify-center gap-1.5 disabled:opacity-50 active:scale-[0.98] transition-transform"
           >
             <Printer className="w-4 h-4" />
             {printing ? 'Imprimiendo...' : `Imprimir Prueba (${config.paperWidthMm}mm)`}
@@ -318,7 +327,7 @@ export const PrinterConfigModal: React.FC<PrinterConfigModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="py-2.5 px-4 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 font-bold text-xs"
+            className="min-h-[44px] py-2.5 px-4 rounded-xl bg-white border border-[#DCD6C9] hover:bg-[#F4F1EA] text-[#0F291E] font-bold text-xs"
           >
             Cerrar
           </button>

@@ -11,7 +11,9 @@ import {
   Warehouse,
   Calendar,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useMobileStore } from '../../store/mobileStore';
+import { AgroAlmacenIcon } from '../../components/movil/AgroIcons';
 
 export const MiCarga: React.FC = () => {
   const navigate = useNavigate();
@@ -20,25 +22,81 @@ export const MiCarga: React.FC = () => {
   const handleRefresh = async () => {
     try {
       await ejecutarPull();
+      toast.success('Carga actualizada desde la central.');
     } catch (e: any) {
-      alert(`No se pudo actualizar desde la central: ${e.message}`);
+      toast.error(`No se pudo actualizar desde la central: ${e?.message || 'Sin conexión'}`);
     }
   };
 
   if (!cargaActiva) {
     return (
-      <div className="flex flex-col items-center justify-center py-12 text-center">
-        <div className="w-16 h-16 rounded-2xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center text-amber-400 mb-4">
-          <Truck className="w-8 h-8" />
+      <div className="bg-white border border-[#ECE8DF] rounded-3xl px-6 py-8 shadow-[0_8px_28px_rgba(19,78,46,0.07)] flex flex-col items-center justify-center text-center mt-1">
+        {/* Ilustración circular cálida de camión en ruta agrícola */}
+        <div className="w-32 h-32 rounded-full overflow-hidden shadow-inner border-4 border-[#FBF8F1] mb-5 shrink-0">
+          <svg
+            viewBox="0 0 128 128"
+            className="w-full h-full"
+            role="img"
+            aria-label="Camión de reparto en ruta agrícola"
+          >
+            <defs>
+              <linearGradient id="agroSky" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#F59E0B" />
+                <stop offset="55%" stopColor="#FCD34D" />
+                <stop offset="100%" stopColor="#FEF3C7" />
+              </linearGradient>
+              <linearGradient id="agroRoad" x1="0" y1="0" x2="0" y2="1">
+                <stop offset="0%" stopColor="#EA9A5A" />
+                <stop offset="100%" stopColor="#D97736" />
+              </linearGradient>
+            </defs>
+            {/* Cielo atardecer */}
+            <rect width="128" height="128" fill="url(#agroSky)" />
+            {/* Nubes cálidas */}
+            <path d="M12 32c10-6 20-2 28-4 8-2 14-8 24-6 8 2 14 7 22 5 8-2 16-6 26-1v14H12V32z" fill="#FDE68A" opacity="0.55" />
+            {/* Colinas verdes */}
+            <path d="M0 78 Q32 62 68 74 T128 72 L128 128 L0 128 Z" fill="#84A942" />
+            <path d="M0 86 Q44 74 92 84 T128 80 L128 128 L0 128 Z" fill="#658B32" />
+            {/* Carretera curva */}
+            <path d="M0 94 Q58 88 128 104 L128 128 L0 128 Z" fill="url(#agroRoad)" />
+            <path d="M4 106 Q56 101 118 118" fill="none" stroke="#FEF3C7" strokeWidth="2.5" strokeDasharray="8 6" strokeLinecap="round" opacity="0.85" />
+            {/* Sombra del camión */}
+            <ellipse cx="66" cy="94" rx="34" ry="5" fill="#1F2937" opacity="0.22" />
+            {/* Caja de carga del camión */}
+            <path d="M24 54 L66 47 L78 52 L78 82 L24 85 Z" fill="#FDE6C4" stroke="#2D372E" strokeWidth="2.4" strokeLinejoin="round" />
+            <path d="M66 47 L78 52 L78 82 L66 83 Z" fill="#E8C79B" stroke="#2D372E" strokeWidth="2.2" strokeLinejoin="round" />
+            {/* Cabina naranja */}
+            <path d="M74 60 L96 60 L104 72 L104 86 L74 86 Z" fill="#F59E0B" stroke="#2D372E" strokeWidth="2.4" strokeLinejoin="round" />
+            <path d="M78 63 L94 63 L100 72 L78 72 Z" fill="#FEF3C7" stroke="#2D372E" strokeWidth="2" strokeLinejoin="round" />
+            {/* Parrilla y faros */}
+            <rect x="85" y="75" width="15" height="6" rx="1.5" fill="#D97706" stroke="#2D372E" strokeWidth="1.5" />
+            <circle cx="81" cy="79" r="2.2" fill="#FEF9C3" stroke="#2D372E" strokeWidth="1.2" />
+            <circle cx="101" cy="79" r="2.2" fill="#FEF9C3" stroke="#2D372E" strokeWidth="1.2" />
+            {/* Ruedas */}
+            <circle cx="40" cy="87" r="7.5" fill="#374151" stroke="#1F2937" strokeWidth="2" />
+            <circle cx="40" cy="87" r="3" fill="#D1D5DB" />
+            <circle cx="76" cy="89" r="8" fill="#374151" stroke="#1F2937" strokeWidth="2" />
+            <circle cx="76" cy="89" r="3.2" fill="#D1D5DB" />
+            {/* Brotes agrícolas en primer plano */}
+            <path d="M26 124 Q24 106 38 98 Q36 112 26 124 Z" fill="#4D7C0F" stroke="#1F2937" strokeWidth="1.5" />
+            <path d="M26 124 Q14 112 14 100 Q26 106 26 124 Z" fill="#65A30D" stroke="#1F2937" strokeWidth="1.5" />
+            <path d="M100 126 Q98 112 110 106 Q108 118 100 126 Z" fill="#4D7C0F" stroke="#1F2937" strokeWidth="1.5" />
+          </svg>
         </div>
-        <h2 className="text-lg font-black text-white">Sin Carga Asignada en Ruta</h2>
-        <p className="text-xs text-slate-400 mt-2 max-w-xs leading-relaxed">
-          No se ha detectado una carga de distribución activa en estado <span className="text-emerald-400 font-bold">EN RUTA</span> para su usuario.
+
+        <h2 className="text-[21px] font-black text-[#0F291E] tracking-tight leading-snug">
+          Sin Carga Asignada en Ruta
+        </h2>
+        <p className="text-[13px] text-[#4B5563] mt-2.5 max-w-[270px] leading-relaxed">
+          No se ha detectado una carga de distribución activa en estado{' '}
+          <strong className="text-[#111827] font-extrabold">EN RUTA</strong> para su usuario.
         </p>
+
         <button
+          type="button"
           onClick={handleRefresh}
           disabled={isSyncing}
-          className="mt-6 px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl text-xs font-bold flex items-center gap-2"
+          className="movil-btn-primary w-full mt-7 min-h-[48px] px-5 py-3.5 rounded-xl font-bold text-sm flex items-center justify-center gap-2.5 active:scale-[0.98] transition-transform disabled:opacity-60"
         >
           <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
           <span>Consultar Carga en la Central</span>
@@ -72,7 +130,7 @@ export const MiCarga: React.FC = () => {
                 <span className="text-base font-black text-white tracking-tight">
                   {cargaActiva.vehiculo.placa}
                 </span>
-                <span className="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
+                <span className="text-[11px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-500/30">
                   {cargaActiva.estado}
                 </span>
               </div>
@@ -83,26 +141,28 @@ export const MiCarga: React.FC = () => {
           </div>
 
           <button
+            type="button"
             onClick={handleRefresh}
             disabled={isSyncing}
-            className="p-2 rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 active:scale-95"
+            aria-label="Refrescar carga desde la central"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-xl bg-slate-700/60 hover:bg-slate-700 text-slate-300 active:scale-95 transition-transform focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#38BDF8]"
             title="Refrescar Carga"
           >
-            <RefreshCw className={`w-4 h-4 ${isSyncing ? 'animate-spin' : ''}`} />
+            <RefreshCw className={`w-5 h-5 ${isSyncing ? 'animate-spin' : ''}`} />
           </button>
         </div>
 
         <div className="mt-3.5 pt-3 border-t border-slate-700/60 grid grid-cols-2 gap-2 text-xs">
           <div>
-            <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1">
-              <Warehouse className="w-3 h-3 text-slate-400" /> Origen
+            <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1">
+              <AgroAlmacenIcon className="w-3.5 h-3.5 text-emerald-400" /> Origen
             </span>
             <p className="text-slate-200 font-semibold truncate mt-0.5">
               {cargaActiva.almacen_origen.nombre}
             </p>
           </div>
           <div>
-            <span className="text-[10px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1">
+            <span className="text-[11px] uppercase font-bold text-slate-400 tracking-wider flex items-center gap-1">
               <Calendar className="w-3 h-3 text-slate-400" /> Salida
             </span>
             <p className="text-slate-200 font-semibold mt-0.5">
@@ -112,25 +172,55 @@ export const MiCarga: React.FC = () => {
         </div>
       </div>
 
-      {/* KPI Rápido de Stock a Bordo */}
-      <div className="grid grid-cols-2 gap-2.5">
-        <div className="bg-slate-800/60 border border-slate-700/60 rounded-xl p-3">
-          <span className="text-[10px] uppercase tracking-wider font-bold text-slate-400">
-            Total Inicial Cargado
+      {/* KPI Bento 2.0 + Acceso Directo a Venta (Ley de Fitts) */}
+      <div className="grid grid-cols-2 gap-3">
+        <div className="bg-slate-800/60 border border-slate-700/60 rounded-2xl p-3.5">
+          <span className="text-[11px] uppercase tracking-wider font-bold text-slate-400">
+            Inicial Cargado
           </span>
-          <p className="text-xl font-black text-slate-200 mt-1 font-mono">
+          <p className="text-2xl font-black text-slate-200 mt-1 font-mono tabular-nums">
             {totalUnidadesCargadas.toLocaleString('es-PE')}
           </p>
-        </div>
-        <div className="bg-emerald-950/40 border border-emerald-500/40 rounded-xl p-3">
-          <span className="text-[10px] uppercase tracking-wider font-bold text-emerald-400">
-            Stock Actual a Bordo
+          <span className="text-[11px] text-slate-400 mt-1 block">
+            {cargaActiva.items.length} producto(s)
           </span>
-          <p className="text-xl font-black text-emerald-400 mt-1 font-mono">
+        </div>
+        <div className="bg-emerald-950/40 border border-emerald-500/40 rounded-2xl p-3.5">
+          <div className="flex items-center justify-between gap-1">
+            <span className="text-[11px] uppercase tracking-wider font-bold text-emerald-400">
+              A Bordo
+            </span>
+            {totalUnidadesCargadas > 0 && (
+              <span className="text-[11px] font-black font-mono text-[#38BDF8] tabular-nums">
+                {Math.round((totalUnidadesDisponibles / totalUnidadesCargadas) * 100)}%
+              </span>
+            )}
+          </div>
+          <p className="text-2xl font-black text-emerald-400 mt-1 font-mono tabular-nums">
             {totalUnidadesDisponibles.toLocaleString('es-PE')}
           </p>
+          {totalUnidadesCargadas > 0 && (
+            <div className="mt-2 h-1.5 w-full rounded-full bg-slate-900 overflow-hidden">
+              <div
+                className="h-full rounded-full bg-gradient-to-r from-[#059669] to-[#34D399] transition-all duration-300"
+                style={{
+                  width: `${Math.min(100, Math.max(0, Math.round((totalUnidadesDisponibles / totalUnidadesCargadas) * 100)))}%`,
+                }}
+              />
+            </div>
+          )}
         </div>
       </div>
+
+      {/* CTA Rápido de Venta desde Mi Carga (1 toque menos — Fase 01 UX) */}
+      <button
+        type="button"
+        onClick={() => navigate('/movil/venta')}
+        className="w-full min-h-[48px] py-3 px-4 rounded-2xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+      >
+        <ShoppingCart className="w-5 h-5" />
+        <span>Registrar Nueva Venta Ahora</span>
+      </button>
 
       {/* ========================================================================= */}
       {/* 2. LISTADO DETALLADO DE MERCADERÍA DISPONIBLE                              */}
@@ -140,7 +230,7 @@ export const MiCarga: React.FC = () => {
           <h3 className="text-xs font-black uppercase tracking-wider text-slate-400">
             Productos en Bodega Móvil ({cargaActiva.items.length})
           </h3>
-          <span className="text-[10px] text-emerald-400 font-semibold">
+          <span className="text-[11px] text-emerald-400 font-semibold">
             Actualización local en vivo
           </span>
         </div>
@@ -170,14 +260,14 @@ export const MiCarga: React.FC = () => {
             >
               <div className="flex items-start justify-between gap-2">
                 <div>
-                  <span className="text-[10px] font-mono font-bold text-slate-400 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-700">
+                  <span className="text-[11px] font-mono font-bold text-slate-400 bg-slate-900 px-1.5 py-0.5 rounded border border-slate-700">
                     {item.producto_codigo}
                   </span>
                   <h4 className="font-extrabold text-sm text-white mt-1 leading-snug">
                     {item.producto_nombre}
                   </h4>
                   {item.presentacion_nombre && (
-                    <span className="inline-block text-[10px] font-semibold text-emerald-300 bg-emerald-950/60 border border-emerald-800/40 px-2 py-0.5 rounded-full mt-1">
+                    <span className="inline-block text-[11px] font-semibold text-emerald-300 bg-emerald-950/60 border border-emerald-800/40 px-2 py-0.5 rounded-full mt-1">
                       {item.presentacion_nombre} (Factor: {factor})
                     </span>
                   )}
