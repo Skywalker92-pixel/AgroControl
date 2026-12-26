@@ -1,5 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { Capacitor } from '@capacitor/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { Layout } from './components/Layout';
@@ -38,13 +39,18 @@ const queryClient = new QueryClient({
 });
 
 export const App: React.FC = () => {
+  const isNativeApk = Capacitor.isNativePlatform();
+
   return (
     <QueryClientProvider client={queryClient}>
       <Toaster richColors position="top-right" closeButton />
       <BrowserRouter>
         <Routes>
           {/* Autenticación Web Central y Móvil */}
-          <Route path="/login" element={<Login />} />
+          <Route
+            path="/login"
+            element={isNativeApk ? <Navigate to="/movil/login" replace /> : <Login />}
+          />
           <Route path="/movil/login" element={<MovilLogin />} />
 
           {/* ================================================================= */}
@@ -74,7 +80,11 @@ export const App: React.FC = () => {
 
           {/* ================================================================= */}
           {/* SUPERFICIE PC: ADMINISTRACIÓN Y CONTROL COMERCIAL CENTRAL           */}
+          {/* En el APK nativo Android, la raíz redirige siempre al módulo Ruta   */}
           {/* ================================================================= */}
+          {isNativeApk ? (
+            <Route path="*" element={<Navigate to="/movil/carga" replace />} />
+          ) : (
           <Route element={<ProtectedRoute />}>
             <Route element={<Layout />}>
               <Route path="/" element={<Dashboard />} />
@@ -166,8 +176,12 @@ export const App: React.FC = () => {
               </Route>
             </Route>
           </Route>
+          )}
 
-          <Route path="*" element={<Navigate to="/" replace />} />
+          <Route
+            path="*"
+            element={<Navigate to={isNativeApk ? '/movil/carga' : '/'} replace />}
+          />
         </Routes>
       </BrowserRouter>
     </QueryClientProvider>

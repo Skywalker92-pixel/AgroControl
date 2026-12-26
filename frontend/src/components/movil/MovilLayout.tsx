@@ -85,30 +85,30 @@ export const MovilLayout: React.FC = () => {
   };
 
   return (
-    <div className="min-h-screen bg-slate-900 text-slate-100 flex flex-col justify-between max-w-md mx-auto shadow-2xl relative">
+    <div className="min-h-screen w-full bg-slate-900 text-slate-100 flex flex-col justify-between max-w-md mx-auto shadow-2xl relative overflow-x-hidden">
       {/* ========================================================================= */}
       {/* 1. CABECERA MÓVIL PERMANENTE CON INDICADOR DE SINCRONIZACIÓN               */}
       {/* ========================================================================= */}
-      <header className="bg-slate-950 border-b border-slate-800 px-4 py-3 sticky top-0 z-40 shadow-md">
-        <div className="flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <div className="w-9 h-9 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-white text-base shadow-lg shadow-emerald-900/50">
+      <header className="bg-slate-950 border-b border-slate-800 px-3.5 py-3 pt-[max(0.75rem,env(safe-area-inset-top))] sticky top-0 z-40 shadow-md">
+        <div className="flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2 min-w-0 flex-1">
+            <div className="w-9 h-9 shrink-0 rounded-xl bg-emerald-600 flex items-center justify-center font-black text-white text-base shadow-lg shadow-emerald-900/50">
               AC
             </div>
-            <div>
+            <div className="min-w-0 flex-1">
               <div className="flex items-center gap-1.5">
-                <span className="font-extrabold text-sm tracking-tight text-white">AgroControl</span>
-                <span className="text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
+                <span className="font-extrabold text-sm tracking-tight text-white truncate">AgroControl</span>
+                <span className="shrink-0 text-[10px] font-black uppercase tracking-wider px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-400 border border-emerald-500/30">
                   Ruta
                 </span>
               </div>
-              <p className="text-xs text-slate-400 truncate max-w-[130px] font-medium">
+              <p className="text-xs text-slate-400 truncate font-medium">
                 {usuario?.nombre_completo || 'Vendedor en Ruta'}
               </p>
             </div>
           </div>
 
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-1.5 shrink-0">
             {/* Configuración de Tiquetera Térmica Bluetooth (80mm / 58mm) */}
             <button
               onClick={() => setModalImpresoraOpen(true)}
@@ -191,11 +191,11 @@ export const MovilLayout: React.FC = () => {
         </div>
 
         {syncError && (
-          <div className="mt-2 bg-rose-500/20 border border-rose-500/40 rounded-lg p-2 text-rose-300 text-xs flex items-center justify-between">
-            <span className="truncate">{syncError}</span>
+          <div className="mt-2 bg-rose-500/20 border border-rose-500/40 rounded-lg p-2 text-rose-300 text-xs flex items-start justify-between gap-2">
+            <span className="break-words leading-snug">{syncError}</span>
             <button
               onClick={handleSincronizar}
-              className="text-[10px] uppercase font-bold underline ml-2"
+              className="text-[10px] uppercase font-bold underline shrink-0"
             >
               Reintentar
             </button>
@@ -213,7 +213,7 @@ export const MovilLayout: React.FC = () => {
       {/* ========================================================================= */}
       {/* 3. BARRA DE NAVEGACIÓN INFERIOR (TOUCH SCREEN - BOTONES GRANDES)           */}
       {/* ========================================================================= */}
-      <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-slate-950/95 backdrop-blur-md border-t border-slate-800 z-50 px-2 py-1.5 flex items-center justify-around shadow-2xl">
+      <nav className="fixed bottom-0 left-0 right-0 max-w-md mx-auto bg-slate-950/95 backdrop-blur-md border-t border-slate-800 z-50 px-2 py-1.5 pb-[max(0.375rem,env(safe-area-inset-bottom))] flex items-center justify-around shadow-2xl">
         <NavLink
           to="/movil/carga"
           className={({ isActive }) =>
