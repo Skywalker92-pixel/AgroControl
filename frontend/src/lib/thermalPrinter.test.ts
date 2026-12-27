@@ -40,8 +40,10 @@ describe('Thermal Printer ESC/POS (80mm y 58mm)', () => {
 
     expect(ticket80).toContain('TOTAL A PAGAR:');
     expect(ticket80).toContain('S/ 230.00');
-    expect(ticket80).toContain('AgroControl Pro (80mm)');
-    expect(ticket58).toContain('AgroControl Pro (58mm)');
+    expect(ticket80).toContain('AgroControl Pro');
+    expect(ticket80).toContain('Sistema desarrollado por Automatrix');
+    expect(ticket58).toContain('AgroControl Pro');
+    expect(ticket58).toContain('Automatrix');
 
     for (const line of ticket58.split('\n')) {
       expect(line.length).toBeLessThanOrEqual(32);

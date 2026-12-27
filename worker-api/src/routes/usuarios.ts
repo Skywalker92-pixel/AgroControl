@@ -1,10 +1,10 @@
 import { Hono } from 'hono';
 import { z } from 'zod';
-import * as bcrypt from 'bcryptjs';
 import { and, asc, eq, ilike, or, sql, type SQL } from 'drizzle-orm';
 import { withDb } from '../db/client';
 import { usuario } from '../db/schema';
 import { registrarAuditoria } from '../lib/auditoria';
+import { hashPassword } from '../lib/password';
 import {
   authMiddleware,
   invalidateUserSessionCache,
@@ -568,7 +568,7 @@ export function createUsuariosRoutes(store: UsuariosStore = drizzleUsuariosStore
       );
     }
 
-    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const passwordHash = await hashPassword(dto.password);
     const created = await store.create(c.env, {
       username: dto.username,
       passwordHash,
@@ -720,7 +720,7 @@ export function createUsuariosRoutes(store: UsuariosStore = drizzleUsuariosStore
 
     assertNotEscalatingOwnerPrivilege(actor, { targetCurrentRole: target.rol });
 
-    const passwordHash = await bcrypt.hash(dto.password, 10);
+    const passwordHash = await hashPassword(dto.password);
     await store.resetPassword(c.env, {
       id,
       passwordHash,

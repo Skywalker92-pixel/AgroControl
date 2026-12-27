@@ -132,7 +132,7 @@ export const PrinterConfigModal: React.FC<PrinterConfigModalProps> = ({
                 Tiquetera Térmica Bluetooth
               </h3>
               <p className="text-xs text-[#CBE6D6]">
-                Ancho de hoja configurable (80mm / 58mm)
+                Formato estándar 80 mm (48 columnas)
               </p>
             </div>
           </div>
@@ -154,52 +154,15 @@ export const PrinterConfigModal: React.FC<PrinterConfigModalProps> = ({
             </div>
           )}
 
-          {/* 1. Selector de Ancho de Papel */}
-          <div>
-            <label className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block mb-2">
-              Ancho de Hoja Térmica
-            </label>
-            <div className="grid grid-cols-2 gap-2.5">
-              <button
-                type="button"
-                onClick={() => handleSelectPaper(80)}
-                className={`p-3 rounded-xl border text-left transition-all ${
-                  config.paperWidthMm === 80
-                    ? 'bg-emerald-600/20 border-emerald-500 text-white shadow-sm'
-                    : 'bg-slate-800/70 border-slate-700 text-slate-300 hover:border-slate-600'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-black">80 mm</span>
-                  {config.paperWidthMm === 80 && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Preferido · 48 columnas
-                </p>
-              </button>
-
-              <button
-                type="button"
-                onClick={() => handleSelectPaper(58)}
-                className={`p-3 rounded-xl border text-left transition-all ${
-                  config.paperWidthMm === 58
-                    ? 'bg-emerald-600/20 border-emerald-500 text-white shadow-sm'
-                    : 'bg-slate-800/70 border-slate-700 text-slate-300 hover:border-slate-600'
-                }`}
-              >
-                <div className="flex items-center justify-between">
-                  <span className="text-sm font-black">58 mm</span>
-                  {config.paperWidthMm === 58 && (
-                    <CheckCircle2 className="w-4 h-4 text-emerald-400" />
-                  )}
-                </div>
-                <p className="text-[11px] text-slate-400 mt-1">
-                  Compacto · 32 columnas
-                </p>
-              </button>
+          {/* 1. Formato de Papel Estándar 80 mm */}
+          <div className="p-3 rounded-xl bg-emerald-950/40 border border-emerald-500/40 flex items-center justify-between">
+            <div>
+              <span className="text-[11px] font-bold uppercase tracking-wider text-slate-400 block">
+                Ancho de Hoja Térmica
+              </span>
+              <span className="text-sm font-black text-white">80 mm · 48 columnas</span>
             </div>
+            <CheckCircle2 className="w-5 h-5 text-emerald-400 shrink-0" />
           </div>
 
           {/* 2. Corte automático y copias */}

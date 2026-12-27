@@ -107,10 +107,10 @@ export const ClientesMovil: React.FC = () => {
         </div>
       </div>
 
-      {/* Listado de Clientes */}
-      <div className="space-y-2.5">
+      {/* Listado de Clientes (1 columna en celular, 2 columnas en tablet) */}
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {clientesFiltrados.length === 0 ? (
-          <div className="text-center py-10 bg-slate-800/40 rounded-2xl border border-slate-800 p-4">
+          <div className="md:col-span-2 text-center py-10 bg-slate-800/40 rounded-2xl border border-slate-800 p-4">
             <Users className="w-10 h-10 text-slate-600 mx-auto mb-2" />
             <p className="text-xs text-slate-400">No se encontraron clientes para "{busqueda}".</p>
             <button
@@ -170,7 +170,7 @@ export const ClientesMovil: React.FC = () => {
       {/* ========================================================================= */}
       {modalNuevoCliente && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-sm p-5 space-y-4 shadow-2xl">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-sm md:max-w-md p-5 space-y-4 shadow-2xl">
             <div className="flex items-center justify-between">
               <h3 className="text-sm font-black text-white flex items-center gap-2">
                 <UserPlus className="w-4 h-4 text-emerald-400" />

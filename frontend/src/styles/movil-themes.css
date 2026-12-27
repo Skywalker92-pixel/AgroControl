@@ -118,10 +118,13 @@
   background-color: var(--m-surface-alt) !important;
 }
 
-/* Cajas suaves verdes (KPIs y estados positivos) */
-.movil-shell .bg-emerald-950\/40,
+/* Cajas y etiquetas suaves verdes (KPIs, badges y estados positivos) */
+.movil-shell .bg-emerald-950,
+.movil-shell .bg-emerald-950\/80,
 .movil-shell .bg-emerald-950\/60,
 .movil-shell .bg-emerald-950\/50,
+.movil-shell .bg-emerald-950\/40,
+.movil-shell .bg-emerald-950\/30,
 .movil-shell .bg-emerald-900\/40,
 .movil-shell .bg-emerald-500\/20,
 .movil-shell .bg-emerald-500\/10 {
@@ -130,7 +133,10 @@
 
 .movil-shell .border-emerald-500\/40,
 .movil-shell .border-emerald-500\/30,
+.movil-shell .border-emerald-800,
+.movil-shell .border-emerald-800\/80,
 .movil-shell .border-emerald-800\/40,
+.movil-shell .border-emerald-900\/40,
 .movil-shell .border-emerald-700\/50 {
   border-color: var(--m-mint-border) !important;
 }

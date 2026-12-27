@@ -234,7 +234,7 @@ export const CierreJornada: React.FC = () => {
           <span className="text-[11px] text-slate-400">Stock en Vehículo</span>
         </div>
 
-        <div className="space-y-2">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-2.5">
           {cargaActiva.items.map((item) => {
             const vendidas = item.cantidad_cargada_total_base - item.stock_actual_bodega_movil;
             const sobrante = item.stock_actual_bodega_movil;

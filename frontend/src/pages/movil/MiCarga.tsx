@@ -78,7 +78,7 @@ export const MiCarga: React.FC = () => {
 
   if (!cargaActiva) {
     return (
-      <div className="bg-white border border-[#ECE8DF] rounded-3xl px-6 py-8 shadow-[0_8px_28px_rgba(19,78,46,0.07)] flex flex-col items-center justify-center text-center mt-1">
+      <div className="bg-white border border-[#ECE8DF] rounded-3xl px-6 py-8 shadow-[0_8px_28px_rgba(19,78,46,0.07)] flex flex-col items-center justify-center text-center mt-1 max-w-md mx-auto">
         {/* Ilustración circular cálida de camión en ruta agrícola */}
         <div className="w-32 h-32 rounded-full overflow-hidden shadow-inner border-4 border-[#FBF8F1] mb-5 shrink-0">
           <svg
@@ -299,6 +299,7 @@ export const MiCarga: React.FC = () => {
           </span>
         </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
         {cargaActiva.items.map((item) => {
           const factor = item.presentacion_factor || 1;
           const cajasDisponibles = Math.floor(item.stock_actual_bodega_movil / factor);
@@ -380,6 +381,7 @@ export const MiCarga: React.FC = () => {
             </div>
           );
         })}
+        </div>
       </div>
 
       {/* Botón flotante para Vender */}

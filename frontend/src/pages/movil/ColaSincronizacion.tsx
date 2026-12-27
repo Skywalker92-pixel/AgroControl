@@ -14,9 +14,17 @@ import {
   ChevronUp,
   UserPlus,
   RotateCw,
+  Printer,
+  MessageCircle,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useMobileStore } from '../../store/mobileStore';
 import { OperacionSyncLocal } from '../../types';
+import {
+  buildTicketVentaText,
+  loadPrinterConfig,
+  printThermalText,
+} from '../../lib/thermalPrinter';
 
 export const ColaSincronizacion: React.FC = () => {
   const {
@@ -25,6 +33,8 @@ export const ColaSincronizacion: React.FC = () => {
     dispositivo,
     ultimaSincronizacion,
     colaOperaciones,
+    cargaActiva,
+    clientes,
     isOnline,
     isSyncing,
     syncError,
@@ -40,6 +50,76 @@ export const ColaSincronizacion: React.FC = () => {
   >('TODAS');
   const [expandidaId, setExpandidaId] = useState<string | null>(null);
   const [mensajeExito, setMensajeExito] = useState<string | null>(null);
+  const [imprimiendoOpId, setImprimiendoOpId] = useState<string | null>(null);
+
+  const handleReimprimirTicket = async (op: OperacionSyncLocal) => {
+    setImprimiendoOpId(op.id);
+    try {
+      const cfg = await loadPrinterConfig();
+      const cli = clientes.find((c) => c.id === op.cliente_id);
+      const text = buildTicketVentaText(
+        {
+          codigoOperacion: op.id,
+          fechaIso: op.fecha_operacion,
+          vendedorNombre: cargaActiva?.chofer?.nombre || 'Vendedor en Ruta',
+          vehiculoPlaca: cargaActiva?.vehiculo?.placa,
+          clienteNombre: op.cliente_nombre || cli?.razon_social || 'Cliente',
+          clienteDocumento: cli?.numero_documento,
+          metodoPago: op.metodo_pago || 'EFECTIVO',
+          items: (op.detalles || []).map((d) => ({
+            nombre: d.producto_nombre || 'Producto',
+            cantidadTexto: `${d.cantidad} un`,
+            precioUnitario: d.precio_unitario,
+            subtotal: d.subtotal,
+          })),
+          total: op.total,
+          montoCobrado: op.monto_cobrado ?? 0,
+          observaciones: op.observaciones,
+        },
+        cfg.paperWidthMm,
+      );
+      const res = await printThermalText(text, cfg);
+      toast.success(
+        res.mode === 'bluetooth'
+          ? `Ticket reimpreso (${res.paperWidthMm}mm) por Bluetooth.`
+          : `Vista previa de reimpresión (${res.paperWidthMm}mm) abierta.`,
+      );
+    } catch (e: any) {
+      toast.error(e?.message || 'No se pudo reimprimir el ticket.');
+    } finally {
+      setImprimiendoOpId(null);
+    }
+  };
+
+  const handleReenviarWhatsApp = (op: OperacionSyncLocal) => {
+    const fechaFormateada = new Date(op.fecha_operacion).toLocaleString('es-PE', {
+      dateStyle: 'short',
+      timeStyle: 'short',
+    });
+    const lineasDetalle = (op.detalles || [])
+      .map(
+        (d) =>
+          `• ${d.cantidad} x ${d.producto_nombre} (S/ ${d.precio_unitario.toFixed(2)}) = S/ ${d.subtotal.toFixed(2)}`,
+      )
+      .join('\n');
+
+    const texto = [
+      '*AGROINVERSIONES MENDOZA E.I.R.L. — NOTA DE VENTA*',
+      `Fecha: ${fechaFormateada}`,
+      `Ticket: NV01-${op.id.replace(/-/g, '').slice(0, 8).toUpperCase()}`,
+      `Cliente: ${op.cliente_nombre || 'Cliente'}`,
+      `Pago: ${op.metodo_pago || 'EFECTIVO'}`,
+      '--------------------------------',
+      lineasDetalle,
+      '--------------------------------',
+      `*TOTAL: S/ ${op.total.toFixed(2)}*`,
+      `Cobrado: S/ ${(op.monto_cobrado || 0).toFixed(2)}`,
+      ...(op.observaciones ? [`Obs: ${op.observaciones}`] : []),
+      'Documento de control interno — ¡Gracias por su compra!',
+    ].join('\n');
+
+    window.open(`https://wa.me/?text=${encodeURIComponent(texto)}`, '_blank', 'noopener,noreferrer');
+  };
 
   const pendientes = colaOperaciones.filter((op) => op.estado_local === 'PENDIENTE');
   const fallidas = colaOperaciones.filter((op) => op.estado_local === 'ERROR');
@@ -284,7 +364,7 @@ export const ColaSincronizacion: React.FC = () => {
           )}
         </div>
 
-        {/* Lista de Operaciones */}
+        {/* Lista de Operaciones (1 columna en celular, 2 columnas en tablet) */}
         {operacionesFiltradas.length === 0 ? (
           <div className="text-center py-8 bg-slate-800/40 rounded-2xl border border-slate-800 p-4">
             <CheckCircle2 className="w-8 h-8 text-slate-600 mx-auto mb-2" />
@@ -293,7 +373,8 @@ export const ColaSincronizacion: React.FC = () => {
             </p>
           </div>
         ) : (
-          operacionesFiltradas.map((op) => {
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {operacionesFiltradas.map((op) => {
             const isExpanded = expandidaId === op.id;
             const esClienteNuevo = op.tipo_operacion === 'CLIENTE_NUEVO';
             const datosCli = (op as any).payload || (op as any).datos || {};
@@ -366,6 +447,19 @@ export const ColaSincronizacion: React.FC = () => {
                   </div>
 
                   <div className="flex items-center gap-1.5">
+                    {op.tipo_operacion === 'VENTA' && (
+                      <button
+                        type="button"
+                        onClick={() => handleReimprimirTicket(op)}
+                        disabled={imprimiendoOpId === op.id}
+                        className="p-1.5 rounded-lg bg-[#E6F4EC] text-[#134E2E] border border-[#BBE3CB] active:scale-95 transition-transform disabled:opacity-50"
+                        title="Reimprimir Ticket Térmico"
+                        aria-label="Reimprimir ticket de esta venta"
+                      >
+                        <Printer className="w-4 h-4" />
+                      </button>
+                    )}
+
                     {(op.estado_local === 'ERROR' || (op.estado_local === 'PENDIENTE' && Boolean(syncError))) && isOnline && (
                       <button
                         onClick={() => handleReintentarFallida(op.id)}
@@ -440,11 +534,35 @@ export const ColaSincronizacion: React.FC = () => {
                         Obs: "{op.observaciones}"
                       </p>
                     )}
+                    {op.tipo_operacion === 'VENTA' && (
+                      <div className="pt-2 grid grid-cols-2 gap-2">
+                        <button
+                          type="button"
+                          onClick={() => handleReimprimirTicket(op)}
+                          disabled={imprimiendoOpId === op.id}
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-sky-600 text-white font-bold text-[11px] flex items-center justify-center gap-1.5 active:scale-95 disabled:opacity-50"
+                        >
+                          <Printer className="w-3.5 h-3.5" />
+                          <span>
+                            {imprimiendoOpId === op.id ? 'Imprimiendo...' : 'Reimprimir Ticket'}
+                          </span>
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleReenviarWhatsApp(op)}
+                          className="min-h-[38px] px-3 py-1.5 rounded-xl bg-[#25D366] text-slate-950 font-black text-[11px] flex items-center justify-center gap-1.5 active:scale-95"
+                        >
+                          <MessageCircle className="w-3.5 h-3.5" />
+                          <span>WhatsApp</span>
+                        </button>
+                      </div>
+                    )}
                   </div>
                 )}
               </div>
             );
-          })
+          })}
+          </div>
         )}
       </div>
     </div>

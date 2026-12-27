@@ -146,7 +146,7 @@ export const MovilLogin: React.FC = () => {
 
   return (
     <div
-      className="min-h-screen w-full max-w-md mx-auto relative flex flex-col justify-between px-6 py-8 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-x-hidden bg-cover bg-center bg-no-repeat"
+      className="min-h-screen w-full relative flex flex-col justify-between px-6 py-8 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] overflow-x-hidden bg-cover bg-center bg-no-repeat"
       style={{
         backgroundImage: `url('/icons/login-bg-campo.jpg')`,
         backgroundColor: '#0b2214',
@@ -158,8 +158,8 @@ export const MovilLogin: React.FC = () => {
         className="absolute inset-0 bg-gradient-to-b from-black/20 via-black/15 to-black/55 pointer-events-none"
       />
 
-      {/* Contenido principal */}
-      <div className="relative z-10 flex-1 flex flex-col justify-center items-center w-full movil-fade-up">
+      {/* Contenido principal (centrado y proporcionado en celular y tablet) */}
+      <div className="relative z-10 flex-1 flex flex-col justify-center items-center w-full max-w-md mx-auto movil-fade-up">
         {/* Logo Transparente Oficial con delineado blanco tipo sticker (contraste 100% sobre el campo) */}
         <div className="mb-2 text-center w-full relative">
           <img

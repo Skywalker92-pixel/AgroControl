@@ -34,20 +34,63 @@ export const MovilLayout: React.FC = () => {
     syncError,
     setIsOnline,
     sincronizarTodo,
+    reintentarOperacionFallida,
     inicializarTerminal,
     limpiarDatosLocales,
   } = useMobileStore();
 
-  // Escuchar cambios de conectividad de red del navegador
+  // Escuchar cambios de conectividad + Blindaje 1 (volver de llamada/WhatsApp) + Blindaje 2 (auto-reintento 45s)
   useEffect(() => {
+    const dispararSyncSiPendientes = () => {
+      const state = useMobileStore.getState();
+      const hayRed = typeof navigator !== 'undefined' ? navigator.onLine : true;
+      state.setIsOnline(hayRed);
+      if (!hayRed || state.isSyncing) return;
+
+      const tieneFallidas = state.colaOperaciones.some((op) => op.estado_local === 'ERROR');
+      const tienePendientes = state.colaOperaciones.some((op) => op.estado_local === 'PENDIENTE');
+
+      if (tieneFallidas) {
+        state.reintentarOperacionFallida().catch(() => {});
+      } else if (tienePendientes) {
+        state.sincronizarTodo().catch(() => {});
+      }
+    };
+
     const handleOnline = () => {
       setIsOnline(true);
-      sincronizarTodo().catch(() => {});
+      const tieneFallidas = useMobileStore
+        .getState()
+        .colaOperaciones.some((op) => op.estado_local === 'ERROR');
+      if (tieneFallidas) {
+        reintentarOperacionFallida().catch(() => {});
+      } else {
+        sincronizarTodo().catch(() => {});
+      }
     };
     const handleOffline = () => setIsOnline(false);
 
+    // Blindaje 1: Al volver a la app desde una llamada, WhatsApp o desbloqueo de pantalla
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'visible') {
+        dispararSyncSiPendientes();
+      }
+    };
+    const handleWindowFocus = () => {
+      dispararSyncSiPendientes();
+    };
+
     window.addEventListener('online', handleOnline);
     window.addEventListener('offline', handleOffline);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    window.addEventListener('focus', handleWindowFocus);
+
+    // Blindaje 2: Auto-reintento silencioso cada 45s si hay señal débil y pendientes en cola
+    const autoRetryInterval = window.setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        dispararSyncSiPendientes();
+      }
+    }, 45_000);
 
     // Inicializar terminal y cargar datos
     inicializarTerminal();
@@ -55,10 +98,15 @@ export const MovilLayout: React.FC = () => {
     return () => {
       window.removeEventListener('online', handleOnline);
       window.removeEventListener('offline', handleOffline);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+      window.removeEventListener('focus', handleWindowFocus);
+      window.clearInterval(autoRetryInterval);
     };
   }, []);
 
-  const operacionesPendientes = colaOperaciones.filter((op) => op.estado_local === 'PENDIENTE');
+  const operacionesPendientes = colaOperaciones.filter(
+    (op) => op.estado_local === 'PENDIENTE' || op.estado_local === 'ERROR',
+  );
   const operacionesObservadas = colaOperaciones.filter((op) => op.estado_local === 'OBSERVADA');
 
   const handleSincronizar = async () => {
@@ -90,7 +138,7 @@ export const MovilLayout: React.FC = () => {
   };
 
   return (
-    <div className="movil-shell min-h-screen w-full flex flex-col justify-between max-w-md mx-auto shadow-2xl relative overflow-x-hidden">
+    <div className="movil-shell min-h-screen w-full flex flex-col justify-between max-w-md md:max-w-3xl lg:max-w-4xl mx-auto shadow-2xl relative overflow-x-hidden">
       {/* ========================================================================= */}
       {/* 1. CABECERA VERDE BOSQUE CURVA + PILL FLOTANTE DE ESTADO                   */}
       {/* ========================================================================= */}
@@ -128,7 +176,7 @@ export const MovilLayout: React.FC = () => {
                 onClick={() => setModalImpresoraOpen(true)}
                 aria-label="Configurar tiquetera térmica Bluetooth"
                 className="w-10 h-10 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full bg-white/15 hover:bg-white/25 text-white active:scale-95 transition-transform"
-                title="Configurar Tiquetera Bluetooth (80mm / 58mm)"
+                title="Configurar Tiquetera Bluetooth (80mm)"
               >
                 <Printer className="w-[19px] h-[19px]" />
               </button>
@@ -237,26 +285,29 @@ export const MovilLayout: React.FC = () => {
       </main>
 
       {/* ========================================================================= */}
-      {/* 3. BARRA DE NAVEGACIÓN INFERIOR BLANCA CON PILL MENTA + BOTÓN '+' VERDE   */}
+      {/* 3. BARRA DE NAVEGACIÓN INFERIOR BLANCA CON ETIQUETAS + BOTÓN '+' VERDE    */}
       {/* ========================================================================= */}
-      <div className="fixed bottom-0 left-0 right-0 max-w-md mx-auto z-50">
+      <div className="fixed bottom-0 left-0 right-0 max-w-md md:max-w-3xl lg:max-w-4xl mx-auto z-50">
         <nav
           aria-label="Navegación principal móvil"
-          className="movil-nav rounded-t-[28px] px-3 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] flex items-center justify-between gap-1"
+          className="movil-nav rounded-t-[28px] px-2 md:px-6 pt-2 pb-[max(0.65rem,env(safe-area-inset-bottom))] flex items-end justify-between gap-1 md:gap-4"
         >
           <NavLink
             to="/movil/carga"
             aria-label="Mi Carga"
             title="Mi Carga"
             className={({ isActive }) =>
-              `flex-1 min-h-[48px] rounded-full flex items-center justify-center transition-all duration-200 ${
+              `flex-1 min-h-[54px] py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-200 ${
                 isActive
-                  ? 'movil-nav-pill-active'
-                  : 'movil-nav-inactive hover:text-[#134E2E] active:scale-95'
+                  ? 'movil-nav-pill-active font-extrabold'
+                  : 'movil-nav-inactive font-semibold hover:text-[#134E2E] active:scale-95'
               }`
             }
           >
-            <AgroAlmacenIcon className="w-6 h-6" />
+            <AgroAlmacenIcon className="w-[22px] h-[22px] shrink-0" />
+            <span className="text-[11px] leading-none tracking-tight whitespace-nowrap">
+              Mi Carga
+            </span>
           </NavLink>
 
           <NavLink
@@ -264,14 +315,17 @@ export const MovilLayout: React.FC = () => {
             aria-label="Clientes"
             title="Clientes"
             className={({ isActive }) =>
-              `flex-1 min-h-[48px] rounded-full flex items-center justify-center transition-all duration-200 ${
+              `flex-1 min-h-[54px] py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-200 ${
                 isActive
-                  ? 'movil-nav-pill-active'
-                  : 'movil-nav-inactive hover:text-[#134E2E] active:scale-95'
+                  ? 'movil-nav-pill-active font-extrabold'
+                  : 'movil-nav-inactive font-semibold hover:text-[#134E2E] active:scale-95'
               }`
             }
           >
-            <AgroAgronomoIcon className="w-6 h-6" />
+            <AgroAgronomoIcon className="w-[22px] h-[22px] shrink-0" />
+            <span className="text-[11px] leading-none tracking-tight whitespace-nowrap">
+              Clientes
+            </span>
           </NavLink>
 
           <NavLink
@@ -279,12 +333,29 @@ export const MovilLayout: React.FC = () => {
             aria-label="Nueva Venta"
             title="Nueva Venta"
             className={({ isActive }) =>
-              `movil-cta-venta w-14 h-14 mx-1 shrink-0 rounded-full flex items-center justify-center transition-transform duration-200 ${
-                isActive ? 'scale-105 ring-4 ring-[#E6F4EC]' : 'active:scale-95'
+              `flex flex-col items-center justify-center gap-1 mx-0.5 shrink-0 transition-transform duration-200 ${
+                isActive ? 'scale-[1.03]' : 'active:scale-95'
               }`
             }
           >
-            <Plus className="w-7 h-7 stroke-[2.5]" />
+            {({ isActive }) => (
+              <>
+                <span
+                  className={`movil-cta-venta w-12 h-12 rounded-full flex items-center justify-center ${
+                    isActive ? 'ring-4 ring-[#E6F4EC]' : ''
+                  }`}
+                >
+                  <Plus className="w-6 h-6 stroke-[2.6]" />
+                </span>
+                <span
+                  className={`text-[11px] leading-none tracking-tight whitespace-nowrap ${
+                    isActive ? 'font-extrabold text-[#134E2E]' : 'font-bold text-[#1B7A43]'
+                  }`}
+                >
+                  Venta
+                </span>
+              </>
+            )}
           </NavLink>
 
           <NavLink
@@ -292,14 +363,17 @@ export const MovilLayout: React.FC = () => {
             aria-label="Cierre de Jornada"
             title="Cierre de Jornada"
             className={({ isActive }) =>
-              `flex-1 min-h-[48px] rounded-full flex items-center justify-center transition-all duration-200 ${
+              `flex-1 min-h-[54px] py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-200 ${
                 isActive
-                  ? 'movil-nav-pill-active'
-                  : 'movil-nav-inactive hover:text-[#134E2E] active:scale-95'
+                  ? 'movil-nav-pill-active font-extrabold'
+                  : 'movil-nav-inactive font-semibold hover:text-[#134E2E] active:scale-95'
               }`
             }
           >
-            <AgroCalendarioIcon className="w-6 h-6" />
+            <AgroCalendarioIcon className="w-[22px] h-[22px] shrink-0" />
+            <span className="text-[11px] leading-none tracking-tight whitespace-nowrap">
+              Cierre
+            </span>
           </NavLink>
 
           <NavLink
@@ -307,21 +381,26 @@ export const MovilLayout: React.FC = () => {
             aria-label="Sincronización"
             title="Sincronización"
             className={({ isActive }) =>
-              `flex-1 min-h-[48px] rounded-full flex items-center justify-center transition-all duration-200 relative ${
+              `flex-1 min-h-[54px] py-1.5 px-1 rounded-2xl flex flex-col items-center justify-center gap-1 transition-all duration-200 relative ${
                 isActive
-                  ? 'movil-nav-pill-active'
-                  : 'movil-nav-inactive hover:text-[#134E2E] active:scale-95'
+                  ? 'movil-nav-pill-active font-extrabold'
+                  : 'movil-nav-inactive font-semibold hover:text-[#134E2E] active:scale-95'
               }`
             }
           >
             <div className="relative">
-              <AgroSensoresIcon className={`w-6 h-6 ${isSyncing ? 'animate-pulse' : ''}`} />
+              <AgroSensoresIcon
+                className={`w-[22px] h-[22px] shrink-0 ${isSyncing ? 'animate-pulse' : ''}`}
+              />
               {operacionesPendientes.length > 0 && (
-                <span className="absolute -top-1.5 -right-2 bg-[#D97706] text-white font-black text-[10px] min-w-[18px] h-[18px] px-1 rounded-full flex items-center justify-center shadow">
+                <span className="absolute -top-1.5 -right-2 bg-[#D97706] text-white font-black text-[10px] min-w-[17px] h-[17px] px-1 rounded-full flex items-center justify-center shadow">
                   {operacionesPendientes.length}
                 </span>
               )}
             </div>
+            <span className="text-[11px] leading-none tracking-tight whitespace-nowrap">
+              Sync
+            </span>
           </NavLink>
         </nav>
       </div>
@@ -333,12 +412,15 @@ export const MovilLayout: React.FC = () => {
 
       <MobileConfirmSheet
         isOpen={confirmLogoutOpen}
-        title="Operaciones sin sincronizar"
-        message={`Tiene ${operacionesPendientes.length} operación(es) pendiente(s) en este dispositivo. Si cierra sesión ahora se limpiarán los datos locales para proteger la cuenta. Se recomienda sincronizar primero.`}
-        confirmLabel="Cerrar sesión"
-        cancelLabel="Cancelar"
-        variant="danger"
-        onConfirm={ejecutarLogoutFinal}
+        title="Sincronización obligatoria antes de salir"
+        message={`Tiene ${operacionesPendientes.length} operación(es) pendiente(s) en este dispositivo. Por seguridad de caja e inventario, no se permite cerrar sesión hasta sincronizarlas con señal.`}
+        confirmLabel="Ir a Sincronizar"
+        cancelLabel="Volver"
+        variant="primary"
+        onConfirm={() => {
+          setConfirmLogoutOpen(false);
+          navigate('/movil/sincronizacion');
+        }}
         onCancel={() => setConfirmLogoutOpen(false)}
       />
     </div>

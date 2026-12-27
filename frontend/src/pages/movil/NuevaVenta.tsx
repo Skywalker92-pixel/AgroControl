@@ -31,10 +31,47 @@ import {
   printThermalText,
 } from '../../lib/thermalPrinter';
 
+const VENTA_DRAFT_KEY = 'agrocontrol_movil_venta_draft_v1';
+
+interface VentaDraftStored {
+  clienteSeleccionadoId: string;
+  carrito: Record<
+    string,
+    {
+      producto_id: string;
+      producto_nombre: string;
+      presentacion_id?: string;
+      presentacion_nombre?: string;
+      factor_conversion: number;
+      precio_unitario: number;
+      cantidad_cajas: number;
+      cantidad_sueltas: number;
+      cantidad_total_base: number;
+      subtotal: number;
+    }
+  >;
+  metodoPago: 'EFECTIVO' | 'YAPE' | 'PLIN' | 'TRANSFERENCIA' | 'PENDIENTE';
+  montoRecibido: string;
+  observaciones: string;
+}
+
+function leerBorradorVenta(): VentaDraftStored | null {
+  try {
+    const raw = localStorage.getItem(VENTA_DRAFT_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as VentaDraftStored;
+    if (!parsed || typeof parsed !== 'object') return null;
+    return parsed;
+  } catch {
+    return null;
+  }
+}
+
 export const NuevaVenta: React.FC = () => {
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
   const preselectedClienteId = searchParams.get('clienteId');
+  const draftInicial = useMemo(() => leerBorradorVenta(), []);
 
   const {
     clientes,
@@ -43,15 +80,14 @@ export const NuevaVenta: React.FC = () => {
     registrarVentaLocal,
   } = useMobileStore();
 
-  // 1. ESTADO: Cliente seleccionado
+  // 1. ESTADO: Cliente seleccionado (recupera borrador si Android cerró la app — Blindaje 3)
   const [clienteSeleccionadoId, setClienteSeleccionadoId] = useState<string>(
-    preselectedClienteId || '',
+    preselectedClienteId || draftInicial?.clienteSeleccionadoId || '',
   );
   const [busquedaCliente, setBusquedaCliente] = useState('');
   const [mostrarSelectorClientes, setMostrarSelectorClientes] = useState(false);
 
   // 2. ESTADO: Carrito de ítems seleccionados (clave = producto_id)
-  // Guarda: cantidad_paquetes (cajas), cantidad_sueltas (unidades)
   interface LineaCarrito {
     producto_id: string;
     producto_nombre: string;
@@ -64,14 +100,19 @@ export const NuevaVenta: React.FC = () => {
     cantidad_total_base: number;
     subtotal: number;
   }
-  const [carrito, setCarrito] = useState<{ [productoId: string]: LineaCarrito }>({});
+  const [carrito, setCarrito] = useState<{ [productoId: string]: LineaCarrito }>(
+    draftInicial?.carrito || {},
+  );
 
   // 3. ESTADO: Método de Pago y Cobranza
   const [metodoPago, setMetodoPago] = useState<
     'EFECTIVO' | 'YAPE' | 'PLIN' | 'TRANSFERENCIA' | 'PENDIENTE'
-  >('EFECTIVO');
-  const [montoRecibido, setMontoRecibido] = useState<string>('');
-  const [observaciones, setObservaciones] = useState<string>('');
+  >(draftInicial?.metodoPago || 'EFECTIVO');
+  const [montoRecibido, setMontoRecibido] = useState<string>(draftInicial?.montoRecibido || '');
+  const [observaciones, setObservaciones] = useState<string>(draftInicial?.observaciones || '');
+  const [borradorRecuperado, setBorradorRecuperado] = useState<boolean>(
+    Boolean(draftInicial && Object.keys(draftInicial.carrito || {}).length > 0),
+  );
 
   // 4. ESTADO: Feedback y modal de éxito
   const [guardando, setGuardando] = useState(false);
@@ -86,6 +127,30 @@ export const NuevaVenta: React.FC = () => {
       setClienteSeleccionadoId(preselectedClienteId);
     }
   }, [preselectedClienteId]);
+
+  // Blindaje 3: Autoguardado continuo del borrador del carrito en localStorage
+  useEffect(() => {
+    try {
+      const tieneContenido =
+        Boolean(clienteSeleccionadoId) ||
+        Object.keys(carrito).length > 0 ||
+        Boolean(observaciones.trim());
+      if (tieneContenido) {
+        const draft: VentaDraftStored = {
+          clienteSeleccionadoId,
+          carrito,
+          metodoPago,
+          montoRecibido,
+          observaciones,
+        };
+        localStorage.setItem(VENTA_DRAFT_KEY, JSON.stringify(draft));
+      } else {
+        localStorage.removeItem(VENTA_DRAFT_KEY);
+      }
+    } catch {
+      // Ignorar si localStorage no está disponible
+    }
+  }, [clienteSeleccionadoId, carrito, metodoPago, montoRecibido, observaciones]);
 
   // Cliente activo
   const clienteActivo = useMemo(() => {
@@ -303,7 +368,13 @@ export const NuevaVenta: React.FC = () => {
         observaciones: observaciones.trim() || undefined,
       });
 
-      // Limpiar formulario y desplegar comprobante digital
+      // Limpiar formulario, borrador local y desplegar comprobante digital
+      try {
+        localStorage.removeItem(VENTA_DRAFT_KEY);
+      } catch {
+        // Ignorar
+      }
+      setBorradorRecuperado(false);
       setVueltoConfirmado(vueltoCalculado);
       setVentaConfirmada(operacionCreada);
       setCarrito({});
@@ -354,6 +425,7 @@ export const NuevaVenta: React.FC = () => {
     setImprimiendoTicket(true);
     try {
       const cfg = await loadPrinterConfig();
+      const cliTicket = clientes.find((c) => c.id === ventaConfirmada.cliente_id);
       const text = buildTicketVentaText(
         {
           codigoOperacion: ventaConfirmada.id,
@@ -361,6 +433,7 @@ export const NuevaVenta: React.FC = () => {
           vendedorNombre: cargaActiva?.chofer?.nombre || 'Vendedor en Ruta',
           vehiculoPlaca: cargaActiva?.vehiculo?.placa,
           clienteNombre: ventaConfirmada.cliente_nombre || 'Cliente',
+          clienteDocumento: cliTicket?.numero_documento,
           metodoPago: ventaConfirmada.metodo_pago || 'EFECTIVO',
           items: ventaConfirmada.detalles.map((d) => ({
             nombre: d.producto_nombre || 'Producto',
@@ -551,6 +624,32 @@ export const NuevaVenta: React.FC = () => {
         )}
       </div>
 
+      {/* Aviso de borrador recuperado automáticamente (Blindaje 3) */}
+      {borradorRecuperado && (
+        <div className="p-3 bg-emerald-50 border border-emerald-300 rounded-2xl flex items-center justify-between gap-2 text-xs text-[#134E2E]">
+          <span className="font-semibold">
+            Se recuperó tu venta en borrador automáticamente.
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              setCarrito({});
+              setObservaciones('');
+              setMontoRecibido('');
+              setBorradorRecuperado(false);
+              try {
+                localStorage.removeItem(VENTA_DRAFT_KEY);
+              } catch {
+                // Ignorar
+              }
+            }}
+            className="text-[11px] font-extrabold underline text-[#B91C1C] shrink-0"
+          >
+            Descartar
+          </button>
+        </div>
+      )}
+
       {/* Alerta de Error */}
       {errorVenta && (
         <div className="p-3 bg-rose-500/10 border border-rose-500/30 rounded-xl flex items-center gap-2 text-rose-300 text-xs">
@@ -579,7 +678,8 @@ export const NuevaVenta: React.FC = () => {
             </p>
           </div>
         ) : (
-          itemsEnCarga.map((item) => {
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+          {itemsEnCarga.map((item) => {
             const lineaEnCarrito = carrito[item.producto_id];
             const stockRestante = item.stock_actual_bodega_movil;
             const factor = item.presentacion_factor || item.factor_conversion || 1;
@@ -702,7 +802,8 @@ export const NuevaVenta: React.FC = () => {
                 )}
               </div>
             );
-          })
+          })}
+          </div>
         )}
       </div>
 
@@ -717,7 +818,7 @@ export const NuevaVenta: React.FC = () => {
           </h3>
 
           {/* Selector de Medios de Pago */}
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 md:grid-cols-5 gap-2">
             {[
               { id: 'EFECTIVO', label: 'Efectivo', icon: DollarSign },
               { id: 'YAPE', label: 'Yape', icon: Smartphone },
@@ -799,7 +900,7 @@ export const NuevaVenta: React.FC = () => {
       {/* 4. BARRA FIJA INFERIOR: RESUMEN Y BOTÓN CONFIRMAR                         */}
       {/* ========================================================================= */}
       {lineasCarrito.length > 0 && (
-        <div className="fixed bottom-14 left-0 right-0 max-w-md mx-auto px-4 z-30">
+        <div className="fixed bottom-[76px] left-0 right-0 max-w-md md:max-w-3xl lg:max-w-4xl mx-auto px-4 z-30">
           <div className="bg-slate-900/95 backdrop-blur-md border border-slate-700/90 rounded-2xl p-3 shadow-2xl flex items-center justify-between gap-3">
             <div>
               <span className="text-[11px] uppercase font-bold text-slate-400 block">
@@ -827,7 +928,7 @@ export const NuevaVenta: React.FC = () => {
       {/* ========================================================================= */}
       {mostrarSelectorClientes && (
         <div className="fixed inset-0 bg-slate-950/80 backdrop-blur-sm z-50 flex items-end sm:items-center justify-center p-4">
-          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-sm max-h-[85vh] flex flex-col p-4 space-y-3 shadow-2xl">
+          <div className="bg-slate-900 border border-slate-800 rounded-3xl w-full max-w-sm md:max-w-lg max-h-[85vh] flex flex-col p-4 space-y-3 shadow-2xl">
             <div className="flex items-center justify-between pb-2 border-b border-slate-800">
               <h3 className="text-sm font-black text-white flex items-center gap-2">
                 <Users className="w-4 h-4 text-emerald-400" />
