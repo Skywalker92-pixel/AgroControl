@@ -27,6 +27,12 @@ const Auditoria = lazy(() => import('./pages/Auditoria').then((m) => ({ default:
 const ConfiguracionEmpresa = lazy(() =>
   import('./pages/ConfiguracionEmpresa').then((m) => ({ default: m.ConfiguracionEmpresa })),
 );
+const CuentasPorCobrar = lazy(() =>
+  import('./pages/CuentasPorCobrar').then((m) => ({ default: m.CuentasPorCobrar })),
+);
+const DevRespaldos = lazy(() =>
+  import('./pages/DevRespaldos').then((m) => ({ default: m.DevRespaldos })),
+);
 
 // Módulos Móviles Offline-First (HITO 12 - MOD-M01 al MOD-M07)
 import { MovilLayout } from './components/movil/MovilLayout';
@@ -69,6 +75,8 @@ export const App: React.FC = () => {
             element={isNativeApk ? <Navigate to="/movil/login" replace /> : <Login />}
           />
           <Route path="/movil/login" element={<MovilLogin />} />
+          {/* Ruta oculta blindada exclusiva de desarrolladores ProFarm (RF-130) */}
+          <Route path="/dev/respaldos" element={<DevRespaldos />} />
 
           {/* ================================================================= */}
           {/* SUPERFICIE MÓVIL: VENDEDORES Y REPARTIDORES EN RUTA (HITO 12)       */}
@@ -124,6 +132,20 @@ export const App: React.FC = () => {
               <Route path="/despacho" element={<Despacho />} />
               <Route path="/distribucion" element={<Distribucion />} />
               <Route path="/clientes" element={<Clientes />} />
+              <Route
+                path="/creditos"
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[
+                      'ADMINISTRADOR_PROPIETARIO',
+                      'ADMINISTRADOR_SECUNDARIO',
+                      'OPERADOR_ALMACEN',
+                    ]}
+                  />
+                }
+              >
+                <Route index element={<CuentasPorCobrar />} />
+              </Route>
               <Route path="/reportes" element={<Reportes />} />
               <Route
                 path="/operaciones-observadas"

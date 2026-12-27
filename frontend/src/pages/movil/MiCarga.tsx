@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import {
   Truck,
@@ -10,6 +10,8 @@ import {
   ShoppingCart,
   Warehouse,
   Calendar,
+  RotateCcw,
+  X,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useMobileStore } from '../../store/mobileStore';
@@ -17,7 +19,53 @@ import { AgroAlmacenIcon } from '../../components/movil/AgroIcons';
 
 export const MiCarga: React.FC = () => {
   const navigate = useNavigate();
-  const { cargaActiva, ejecutarPull, isSyncing } = useMobileStore();
+  const { cargaActiva, clientes, ejecutarPull, registrarDevolucionLocal, isSyncing } =
+    useMobileStore();
+  const [modalDevolucion, setModalDevolucion] = useState(false);
+  const [devProductoId, setDevProductoId] = useState('');
+  const [devClienteId, setDevClienteId] = useState('');
+  const [devCantidad, setDevCantidad] = useState('1');
+  const [devMotivo, setDevMotivo] = useState('');
+  const [guardandoDev, setGuardandoDev] = useState(false);
+
+  const handleRegistrarDevolucion = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!cargaActiva) return;
+    const item = cargaActiva.items.find((i) => i.producto_id === devProductoId);
+    if (!item) {
+      toast.error('Seleccione un producto de su carga.');
+      return;
+    }
+    const cantNum = Number(devCantidad);
+    if (!Number.isFinite(cantNum) || cantNum <= 0) {
+      toast.error('La cantidad devuelta debe ser mayor a cero.');
+      return;
+    }
+    const cli = clientes.find((c) => c.id === devClienteId);
+    setGuardandoDev(true);
+    try {
+      await registrarDevolucionLocal({
+        productoId: item.producto_id,
+        productoNombre: item.producto_nombre,
+        cantidad: cantNum,
+        motivo: devMotivo,
+        clienteId: cli?.id,
+        clienteNombre: cli?.razon_social,
+      });
+      toast.success(
+        `Devolución registrada (+${cantNum} ${item.unidad_base} a bordo). Encolada para sincronización.`,
+      );
+      setModalDevolucion(false);
+      setDevProductoId('');
+      setDevClienteId('');
+      setDevCantidad('1');
+      setDevMotivo('');
+    } catch (err: any) {
+      toast.error(err?.message || 'No se pudo registrar la devolución.');
+    } finally {
+      setGuardandoDev(false);
+    }
+  };
 
   const handleRefresh = async () => {
     try {
@@ -212,15 +260,31 @@ export const MiCarga: React.FC = () => {
         </div>
       </div>
 
-      {/* CTA Rápido de Venta desde Mi Carga (1 toque menos — Fase 01 UX) */}
-      <button
-        type="button"
-        onClick={() => navigate('/movil/venta')}
-        className="w-full min-h-[48px] py-3 px-4 rounded-2xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
-      >
-        <ShoppingCart className="w-5 h-5" />
-        <span>Registrar Nueva Venta Ahora</span>
-      </button>
+      {/* CTA Rápido de Venta + Devolución en Ruta Offline (RF-105) */}
+      <div className="space-y-2">
+        <button
+          type="button"
+          onClick={() => navigate('/movil/venta')}
+          className="w-full min-h-[48px] py-3 px-4 rounded-2xl bg-emerald-600 text-white font-black text-sm flex items-center justify-center gap-2 active:scale-[0.98] transition-transform"
+        >
+          <ShoppingCart className="w-5 h-5" />
+          <span>Registrar Nueva Venta Ahora</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            if (cargaActiva.items.length > 0 && !devProductoId) {
+              setDevProductoId(cargaActiva.items[0].producto_id);
+            }
+            setModalDevolucion(true);
+          }}
+          className="w-full min-h-[44px] py-2.5 px-4 rounded-2xl bg-white border border-[#DCD6C9] text-[#0F291E] font-bold text-xs flex items-center justify-center gap-2 active:scale-[0.98] transition-transform shadow-sm"
+        >
+          <RotateCcw className="w-4 h-4 text-[#1B7A43]" />
+          <span>Registrar Devolución de Cliente (Offline)</span>
+        </button>
+      </div>
 
       {/* ========================================================================= */}
       {/* 2. LISTADO DETALLADO DE MERCADERÍA DISPONIBLE                              */}
@@ -328,6 +392,123 @@ export const MiCarga: React.FC = () => {
           <span>Registrar Venta o Entrega en Ruta</span>
         </button>
       </div>
+
+      {/* Modal Bottom Sheet: Devolución de Producto en Ruta (RF-105 Offline) */}
+      {modalDevolucion && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-sm flex items-end sm:items-center justify-center p-3 movil-backdrop-enter"
+          onClick={() => setModalDevolucion(false)}
+        >
+          <div
+            className="w-full max-w-md rounded-3xl bg-white border border-[#ECE8DF] text-[#0F291E] shadow-2xl overflow-hidden movil-sheet-enter"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between px-4 py-3.5 bg-gradient-to-r from-[#0E3F24] to-[#1D7544]">
+              <div className="flex items-center gap-2">
+                <RotateCcw className="w-5 h-5 !text-white" />
+                <div>
+                  <h3 className="text-sm font-black !text-white">Devolución en Ruta (Offline)</h3>
+                  <p className="text-[11px] text-[#CBE6D6]">
+                    Reingresa stock a tu bodega móvil y sincroniza con central
+                  </p>
+                </div>
+              </div>
+              <button
+                type="button"
+                onClick={() => setModalDevolucion(false)}
+                aria-label="Cerrar"
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-full hover:bg-white/15"
+              >
+                <X className="w-5 h-5 !text-white" />
+              </button>
+            </div>
+
+            <form onSubmit={handleRegistrarDevolucion} className="p-4 space-y-3 text-xs">
+              <div>
+                <label className="block font-bold text-[#0F291E] mb-1">Producto devuelto *</label>
+                <select
+                  required
+                  value={devProductoId}
+                  onChange={(e) => setDevProductoId(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-[#F4F1EA] border border-[#DCD6C9] font-semibold"
+                >
+                  <option value="">Seleccione producto...</option>
+                  {cargaActiva.items.map((it) => (
+                    <option key={it.producto_id} value={it.producto_id}>
+                      {it.producto_nombre} (A bordo: {it.stock_actual_bodega_movil} {it.unidad_base})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-[#0F291E] mb-1">Cliente (opcional)</label>
+                <select
+                  value={devClienteId}
+                  onChange={(e) => setDevClienteId(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-[#F4F1EA] border border-[#DCD6C9] font-semibold"
+                >
+                  <option value="">Sin especificar</option>
+                  {clientes.map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.razon_social}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block font-bold text-[#0F291E] mb-1">
+                  Cantidad devuelta (unidades base) *
+                </label>
+                <input
+                  type="number"
+                  step="0.001"
+                  min="0.001"
+                  required
+                  value={devCantidad}
+                  onChange={(e) => setDevCantidad(e.target.value)}
+                  className="w-full p-2.5 rounded-xl bg-[#F4F1EA] border border-[#DCD6C9] font-mono font-bold text-sm"
+                />
+              </div>
+
+              <div>
+                <label className="block font-bold text-[#0F291E] mb-1">
+                  Motivo de la devolución *
+                </label>
+                <input
+                  type="text"
+                  required
+                  minLength={3}
+                  value={devMotivo}
+                  onChange={(e) => setDevMotivo(e.target.value)}
+                  placeholder="Ej. Cliente rechazó por cambio de pedido"
+                  className="w-full p-2.5 rounded-xl bg-[#F4F1EA] border border-[#DCD6C9] font-medium"
+                />
+              </div>
+
+              <div className="pt-2 grid grid-cols-2 gap-2.5">
+                <button
+                  type="button"
+                  onClick={() => setModalDevolucion(false)}
+                  className="min-h-[44px] rounded-xl bg-[#F4F1EA] border border-[#DCD6C9] font-bold text-[#0F291E]"
+                >
+                  Cancelar
+                </button>
+                <button
+                  type="submit"
+                  disabled={guardandoDev}
+                  className="movil-btn-primary min-h-[44px] rounded-xl font-black disabled:opacity-50"
+                >
+                  {guardandoDev ? 'Guardando...' : 'Guardar Devolución'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </div>
   );
 };

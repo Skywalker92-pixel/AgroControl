@@ -15,6 +15,7 @@ import {
   ShieldAlert,
   FileSearch,
   Building2,
+  Wallet,
   X
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
@@ -97,6 +98,16 @@ export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
         'ADMINISTRADOR_SECUNDARIO',
         'OPERADOR_ALMACEN',
         'VENDEDOR',
+      ],
+    },
+    {
+      to: '/creditos',
+      label: 'Cuentas por Cobrar',
+      icon: Wallet,
+      roles: [
+        'ADMINISTRADOR_PROPIETARIO',
+        'ADMINISTRADOR_SECUNDARIO',
+        'OPERADOR_ALMACEN',
       ],
     },
     {

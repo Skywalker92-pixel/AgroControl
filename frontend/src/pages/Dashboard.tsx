@@ -10,34 +10,87 @@ import {
   Clock,
   Sprout,
   FileClock,
+  AlertTriangle,
+  Truck,
+  Calendar,
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
 import { useWarehouseStore } from '../store/warehouseStore';
-import { stockApi, despachoApi, catalogoApi } from '../api/services';
+import {
+  stockApi,
+  despachoApi,
+  catalogoApi,
+  reportesApi,
+  kardexApi,
+  distribucionApi,
+} from '../api/services';
+
+type PeriodoDashboard = 'hoy' | '7d' | '30d' | 'todo';
+
+function calcularFechaDesde(periodo: PeriodoDashboard): string | undefined {
+  if (periodo === 'todo') return undefined;
+  const now = new Date();
+  if (periodo === 'hoy') {
+    return now.toISOString().slice(0, 10);
+  }
+  const d = new Date(now);
+  d.setDate(d.getDate() - (periodo === '7d' ? 7 : 30));
+  return d.toISOString().slice(0, 10);
+}
 
 export const Dashboard: React.FC = () => {
   const { usuario } = useAuthStore();
   const { almacenActivo } = useWarehouseStore();
 
+  const [periodo, setPeriodo] = useState<PeriodoDashboard>('30d');
   const [stats, setStats] = useState({
     totalProductos: 0,
     totalFisico: 0,
     totalReservado: 0,
     totalDisponible: 0,
     proformasPendientes: 0,
+    cargasEnRuta: 0,
   });
   const [proformasRecientes, setProformasRecientes] = useState<any[]>([]);
+  const [alertasStock, setAlertasStock] = useState<any[]>([]);
+  const [movimientosRecientes, setMovimientosRecientes] = useState<any[]>([]);
   const [isLoading, setIsLoading] = useState(true);
+
+  const rol = usuario?.rol;
+  const esVendedor = rol === 'VENDEDOR';
 
   useEffect(() => {
     const cargarDatos = async () => {
       setIsLoading(true);
+      const fechaDesde = calcularFechaDesde(periodo);
       try {
-        const [productos, stock, proformas] = await Promise.all([
-          catalogoApi.listarProductos(),
-          stockApi.consultar(almacenActivo?.id),
-          despachoApi.listarProformas({ limit: 5 }),
-        ]);
+        const [productos, stock, proformas, menorStockRes, kardexRes, cargasRes] =
+          await Promise.all([
+            catalogoApi.listarProductos(),
+            stockApi.consultar(almacenActivo?.id),
+            despachoApi.listarProformas({
+              limit: 5,
+              ubicacion_id: almacenActivo?.id,
+              fecha_desde: fechaDesde,
+            }),
+            esVendedor
+              ? Promise.resolve(null)
+              : reportesApi
+                  .menorStock({ ubicacion_id: almacenActivo?.id })
+                  .catch(() => null),
+            esVendedor
+              ? Promise.resolve(null)
+              : kardexApi
+                  .consultar({
+                    ubicacion_id: almacenActivo?.id,
+                    fecha_desde: fechaDesde,
+                    limit: 6,
+                  })
+                  .catch(() => null),
+            distribucionApi
+              .listarCargas({ estado: 'EN_RUTA' })
+              .catch(() => []),
+          ]);
 
         const fisico = stock.reduce((acc, s) => acc + s.cantidad_fisica, 0);
         const reservado = stock.reduce((acc, s) => acc + s.cantidad_reservada, 0);
@@ -48,15 +101,25 @@ export const Dashboard: React.FC = () => {
           (p: any) => p.estado === 'RESERVADO' || p.estado === 'PREPARADO',
         ).length;
 
+        const listaCargas = Array.isArray(cargasRes)
+          ? cargasRes
+          : (cargasRes as any)?.items || [];
+
+        const listaAlertas = menorStockRes?.items || [];
+        const listaMovs = kardexRes?.items || [];
+
         setStats({
           totalProductos: productos.length,
           totalFisico: fisico,
           totalReservado: reservado,
           totalDisponible: disponible,
           proformasPendientes: pendientes,
+          cargasEnRuta: listaCargas.length,
         });
 
         setProformasRecientes(listaProformas);
+        setAlertasStock(listaAlertas.slice(0, 6));
+        setMovimientosRecientes(listaMovs);
       } catch (err) {
         console.error('Error al cargar dashboard:', err);
       } finally {
@@ -65,10 +128,7 @@ export const Dashboard: React.FC = () => {
     };
 
     cargarDatos();
-  }, [almacenActivo?.id]);
-
-  const rol = usuario?.rol;
-  const esVendedor = rol === 'VENDEDOR';
+  }, [almacenActivo?.id, periodo, esVendedor]);
 
   return (
     <div className="space-y-6 md:space-y-8">
@@ -131,8 +191,39 @@ export const Dashboard: React.FC = () => {
         </div>
       </div>
 
-      {/* Tarjetas de Métricas Clave (Triple Saldo + Proformas Pendientes) */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
+      {/* Filtro de Periodo Operativo (RF-015) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 bg-white px-5 py-3 rounded-2xl border border-[#dce5df]/70 shadow-sm">
+        <div className="flex items-center gap-2 text-xs font-bold text-[#2d4735]">
+          <Calendar className="w-4 h-4 text-[#529363]" />
+          <span>Periodo de Indicadores:</span>
+        </div>
+        <div className="flex flex-wrap gap-1.5">
+          {(
+            [
+              { id: 'hoy', label: 'Hoy' },
+              { id: '7d', label: 'Últimos 7 días' },
+              { id: '30d', label: 'Últimos 30 días' },
+              { id: 'todo', label: 'Histórico' },
+            ] as const
+          ).map((p) => (
+            <button
+              key={p.id}
+              type="button"
+              onClick={() => setPeriodo(p.id)}
+              className={`px-3.5 py-1.5 rounded-full text-xs font-bold transition-colors ${
+                periodo === p.id
+                  ? 'bg-[#21a559] text-white shadow-sm'
+                  : 'bg-[#eef3ef] text-[#4a6352] hover:bg-[#dce5df]'
+              }`}
+            >
+              {p.label}
+            </button>
+          ))}
+        </div>
+      </div>
+
+      {/* Tarjetas de Métricas Clave (Triple Saldo + Proformas Pendientes + Cargas en Ruta RF-013) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-6 gap-4">
         <div className="bg-white p-6 rounded-[1.5rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-[#dce5df]/60 relative overflow-hidden group hover:shadow-md transition-shadow">
           <Sprout className="w-16 h-16 text-[#3b5e47]/5 absolute -bottom-3 -right-3 rotate-12 pointer-events-none" />
           <div className="flex items-center gap-3 text-[#7a9382] mb-3 relative z-10">
@@ -235,7 +326,144 @@ export const Dashboard: React.FC = () => {
             </span>
           </div>
         </Link>
+
+        <Link
+          to="/distribucion"
+          className="bg-emerald-50/80 hover:bg-emerald-100/70 p-6 rounded-[1.5rem] shadow-[0_10px_40px_rgba(0,0,0,0.02)] border border-emerald-200/80 relative overflow-hidden group transition-colors block"
+        >
+          <Truck className="w-16 h-16 text-emerald-600/10 absolute -bottom-3 -right-3 rotate-12 pointer-events-none" />
+          <div className="flex items-center gap-3 mb-3 relative z-10">
+            <div className="w-9 h-9 rounded-[12px] bg-white flex items-center justify-center shadow-sm">
+              <Truck className="w-4 h-4 text-emerald-700" />
+            </div>
+            <span className="text-[9px] font-black uppercase tracking-widest text-emerald-900 block">
+              Cargas en Ruta
+            </span>
+          </div>
+          <div className="relative z-10 pl-1">
+            <div className="text-3xl font-black text-emerald-950 tracking-tight">
+              {isLoading ? '...' : stats.cargasEnRuta}
+            </div>
+            <span className="text-[10px] text-emerald-800 font-bold mt-1 block">
+              Vehículos activos hoy →
+            </span>
+          </div>
+        </Link>
       </div>
+
+      {/* Alertas de Stock Mínimo (RF-011) + Movimientos Recientes (RF-012) */}
+      {!esVendedor && (
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+          {/* Alertas de Stock Mínimo y Agotados */}
+          <div className="bg-white rounded-[1.5rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-[#dce5df]/60 p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-black text-[#2d4735] text-sm md:text-base flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-rose-50 flex items-center justify-center">
+                  <AlertTriangle className="w-4 h-4 text-rose-600" />
+                </div>
+                Alertas de Stock Mínimo ({alertasStock.length})
+              </h3>
+              <Link
+                to="/reportes"
+                className="text-xs font-bold text-[#3b5e47] hover:underline"
+              >
+                Ver reporte →
+              </Link>
+            </div>
+
+            {alertasStock.length === 0 ? (
+              <div className="py-8 text-center text-xs text-[#7a9382] font-semibold">
+                Todo el inventario se encuentra por encima del stock mínimo.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {alertasStock.map((al: any, idx: number) => {
+                  const stockDisp = Number(al.cantidad_disponible ?? al.cantidad_fisica ?? 0);
+                  const agotado = stockDisp <= 0;
+                  return (
+                    <div
+                      key={`${al.producto_id || idx}-${al.ubicacion_id || idx}`}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#f9fbf9] border border-[#eef3ef] text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-[#2d4735] truncate">
+                          {al.producto_nombre || al.producto?.nombre || 'Producto'}
+                        </div>
+                        <div className="text-[11px] text-[#7a9382] truncate">
+                          {al.ubicacion_nombre || al.ubicacion?.nombre || 'Almacén'} · Mín:{' '}
+                          {al.stock_minimo ?? 10}
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 px-2.5 py-1 rounded-full font-mono font-black text-[11px] ${
+                          agotado
+                            ? 'bg-rose-100 text-rose-800'
+                            : 'bg-amber-100 text-amber-800'
+                        }`}
+                      >
+                        {agotado ? 'AGOTADO (0)' : `${stockDisp.toFixed(1)} un`}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+
+          {/* Movimientos Recientes de Inventario */}
+          <div className="bg-white rounded-[1.5rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] border border-[#dce5df]/60 p-5">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-black text-[#2d4735] text-sm md:text-base flex items-center gap-2.5">
+                <div className="w-9 h-9 rounded-xl bg-[#eef3ef] flex items-center justify-center">
+                  <ArrowLeftRight className="w-4 h-4 text-[#529363]" />
+                </div>
+                Movimientos Recientes de Inventario
+              </h3>
+              <Link
+                to="/stock"
+                className="text-xs font-bold text-[#3b5e47] hover:underline"
+              >
+                Ver Kárdex →
+              </Link>
+            </div>
+
+            {movimientosRecientes.length === 0 ? (
+              <div className="py-8 text-center text-xs text-[#7a9382] font-semibold">
+                No se registran movimientos en el periodo seleccionado.
+              </div>
+            ) : (
+              <div className="space-y-2.5">
+                {movimientosRecientes.map((m: any) => {
+                  const cant = Number(m.cantidad_base ?? 0);
+                  return (
+                    <div
+                      key={m.id}
+                      className="flex items-center justify-between gap-3 p-3 rounded-xl bg-[#f9fbf9] border border-[#eef3ef] text-xs"
+                    >
+                      <div className="min-w-0">
+                        <div className="font-bold text-[#2d4735] truncate">
+                          {m.producto?.nombre || 'Producto'}
+                        </div>
+                        <div className="text-[11px] text-[#7a9382] truncate">
+                          {m.tipo} · {m.ubicacion?.nombre || 'Almacén'} ·{' '}
+                          {new Date(m.fecha_operacion).toLocaleDateString('es-PE')}
+                        </div>
+                      </div>
+                      <span
+                        className={`shrink-0 font-mono font-black text-xs ${
+                          cant >= 0 ? 'text-emerald-700' : 'text-rose-700'
+                        }`}
+                      >
+                        {cant >= 0 ? `+${cant.toFixed(1)}` : cant.toFixed(1)}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
 
       {/* Proformas Recientes */}
       <div className="bg-white rounded-[1.5rem] md:rounded-[2.5rem] shadow-[0_10px_40px_rgba(0,0,0,0.03)] overflow-hidden relative p-2 md:p-4 pb-2 border border-[#dce5df]/50">

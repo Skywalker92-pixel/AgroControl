@@ -12,11 +12,13 @@ import { cargasRoutes } from './routes/cargas';
 import { catalogoRoutes } from './routes/catalogo';
 import { clientesRoutes } from './routes/clientes';
 import { configuracionRoutes } from './routes/configuracion';
+import { creditosRoutes } from './routes/creditos';
 import { despachoRoutes } from './routes/despacho';
 import { inventarioRoutes, stockRoutes } from './routes/inventario';
 import { kardexRoutes } from './routes/kardex';
 import { liquidacionesRoutes } from './routes/liquidaciones';
 import { reportesRoutes } from './routes/reportes';
+import { respaldosRoutes } from './routes/respaldos';
 import { sincronizacionRoutes } from './routes/sincronizacion';
 import { createUsuariosRoutes, usuariosRoutes, type UsuariosStore } from './routes/usuarios';
 import { vehiculosRoutes } from './routes/vehiculos';
@@ -64,7 +66,7 @@ export function createApp(deps: AppDependencies = {}) {
         return allowedOrigins.includes(origin) ? origin : null;
       },
       allowMethods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
-      allowHeaders: ['Content-Type', 'Authorization', 'X-Device-Id', 'X-App-Version'],
+      allowHeaders: ['Content-Type', 'Authorization', 'X-Device-Id', 'X-App-Version', 'X-Dev-Access-Key'],
       exposeHeaders: ['X-Request-Id', 'X-Total-Count', 'X-Page', 'X-Limit'],
       credentials: true,
     });
@@ -140,13 +142,15 @@ export function createApp(deps: AppDependencies = {}) {
   // Dev 2: /api/sync, /api/dispositivos
   app.route('/api/sync', sincronizacionRoutes);
 
-  // Dev 3: /api/clientes, /api/despacho, /api/distribucion, /api/reportes
+  // Dev 3: /api/clientes, /api/despacho, /api/distribucion, /api/reportes, /api/creditos, /api/sistema/respaldos
   app.route('/api/clientes', clientesRoutes);
   app.route('/api/despacho/proformas', despachoRoutes);
   app.route('/api/distribucion/vehiculos', vehiculosRoutes);
   app.route('/api/distribucion', cargasRoutes);
   app.route('/api/distribucion', liquidacionesRoutes);
   app.route('/api/reportes', reportesRoutes);
+  app.route('/api/creditos', creditosRoutes);
+  app.route('/api/sistema/respaldos', respaldosRoutes);
 
   app.notFound((c) =>
     c.json(

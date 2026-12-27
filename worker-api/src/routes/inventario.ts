@@ -48,6 +48,21 @@ export const registrarSalidaSchema = z.object({
   dispositivo_id: uuidCustomSchema.nullable().optional(),
 });
 
+export const registrarMermaSchema = z.object({
+  producto_id: uuidCustomSchema,
+  ubicacion_id: uuidCustomSchema,
+  cantidad_base: z.coerce
+    .number({ error: 'La cantidad debe ser numérica.' })
+    .gt(0, 'La cantidad de merma/baja debe ser mayor a cero.'),
+  motivo: z
+    .string({ error: 'El motivo es obligatorio para registrar una merma o baja.' })
+    .trim()
+    .min(5, 'El motivo de la merma/baja debe tener al menos 5 caracteres.')
+    .max(250, 'El motivo no debe exceder 250 caracteres.'),
+  documento_tipo: z.string().trim().max(30).optional(),
+  dispositivo_id: uuidCustomSchema.nullable().optional(),
+});
+
 export const registrarAjusteSchema = z.object({
   producto_id: uuidCustomSchema,
   ubicacion_id: uuidCustomSchema,
@@ -470,6 +485,96 @@ inventarioRoutes.post('/ajuste', inventarioWriteRoles, async (c) => {
 
       return {
         mensaje: 'Ajuste de inventario registrado correctamente',
+        movimiento_id: movimiento.id,
+        saldo: {
+          producto_id: dto.producto_id,
+          ubicacion_id: dto.ubicacion_id,
+          cantidad_fisica: nuevaFisica,
+          cantidad_reservada: reservadaActual,
+          cantidad_disponible: Number((nuevaFisica - reservadaActual).toFixed(3)),
+        },
+      };
+    });
+  });
+
+  return c.json(result, 201);
+});
+
+// POST /api/inventario/merma (RF-041: Mermas, daños o bajas de inventario)
+inventarioRoutes.post('/merma', inventarioWriteRoles, async (c) => {
+  const actor = c.get('user')!;
+  const clientIp = c.get('clientIp') ?? '127.0.0.1';
+  const dto = await parseJsonBody(c, registrarMermaSchema);
+
+  const result = await withDb(c.env, async (db) => {
+    return db.transaction(async (tx) => {
+      await validarProductoYUbicacionActivos(tx, dto.producto_id, dto.ubicacion_id);
+
+      const locked = await tx.execute<LockedSaldoRow>(sql`
+        SELECT ubicacion_id, cantidad_fisica, cantidad_reservada
+        FROM stock_saldo
+        WHERE producto_id = ${dto.producto_id}::uuid AND ubicacion_id = ${dto.ubicacion_id}::uuid
+        FOR UPDATE
+      `);
+
+      if (locked.rows.length === 0) {
+        throw new AppError(
+          400,
+          'No existe stock disponible para registrar la merma/baja en esta ubicación.',
+          'INSUFFICIENT_STOCK',
+        );
+      }
+
+      const fisicaActual = Number(locked.rows[0].cantidad_fisica);
+      const reservadaActual = Number(locked.rows[0].cantidad_reservada);
+      const disponibleActual = Number((fisicaActual - reservadaActual).toFixed(3));
+
+      if (dto.cantidad_base > disponibleActual) {
+        throw new AppError(
+          400,
+          `Stock disponible insuficiente para merma/baja. Disponible: ${disponibleActual}, Solicitado: ${dto.cantidad_base}`,
+          'INSUFFICIENT_STOCK',
+        );
+      }
+
+      const nuevaFisica = Number((fisicaActual - dto.cantidad_base).toFixed(3));
+
+      await tx.execute(sql`
+        UPDATE stock_saldo
+        SET cantidad_fisica = ${nuevaFisica}::numeric,
+            actualizado_en = NOW()
+        WHERE producto_id = ${dto.producto_id}::uuid AND ubicacion_id = ${dto.ubicacion_id}::uuid
+      `);
+
+      const movimiento = await registrarMovimientoKardex(tx, {
+        producto_id: dto.producto_id,
+        ubicacion_id: dto.ubicacion_id,
+        tipo: 'MERMA_BAJA',
+        cantidad_base: -dto.cantidad_base,
+        documento_tipo: dto.documento_tipo ?? 'ACTA_MERMA_BAJA',
+        motivo: dto.motivo.trim(),
+        usuario_id: actor.id,
+        dispositivo_id: dto.dispositivo_id ?? null,
+      });
+
+      await registrarAuditoria(tx, {
+        entidad: 'stock_saldo',
+        registroId: movimiento.id,
+        accion: 'MERMA_BAJA',
+        usuarioId: actor.id,
+        ipOrigen: clientIp,
+        valorAnterior: { cantidad_fisica: fisicaActual },
+        valorNuevo: {
+          producto_id: dto.producto_id,
+          ubicacion_id: dto.ubicacion_id,
+          cantidad_fisica: nuevaFisica,
+          cantidad_merma: dto.cantidad_base,
+          motivo: dto.motivo.trim(),
+        },
+      });
+
+      return {
+        mensaje: 'Merma / baja de inventario registrada correctamente',
         movimiento_id: movimiento.id,
         saldo: {
           producto_id: dto.producto_id,

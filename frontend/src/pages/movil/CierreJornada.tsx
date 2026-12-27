@@ -58,11 +58,11 @@ export const CierreJornada: React.FC = () => {
     );
   }
 
-  // Ventas de la jornada actual (excluir CLIENTE_NUEVO del contador de ventas)
+  // Ventas de la jornada actual (excluir CLIENTE_NUEVO y DEVOLUCION del contador de ventas)
   const ventasJornada = colaOperaciones.filter(
     (op) =>
       op.carga_distribucion_id === cargaActiva.id &&
-      op.tipo_operacion !== 'CLIENTE_NUEVO',
+      op.tipo_operacion === 'VENTA',
   );
 
   // Totales financieros (solo sobre ventas de la jornada)

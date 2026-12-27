@@ -318,3 +318,17 @@ export const configuracionEmpresa = pgTable('configuracion_empresa', {
   actualizadoPor: uuid('actualizado_por').references(() => usuario.id),
   actualizadoEn: timestamp('actualizado_en', { withTimezone: true }).notNull().defaultNow(),
 });
+
+// 22. abono_credito (RF-087: Cobros y abonos de ventas a crédito en ruta)
+export const abonoCredito = pgTable('abono_credito', {
+  id: uuid('id').defaultRandom().primaryKey(),
+  operacionId: uuid('operacion_id').notNull().references(() => operacionSincronizada.id),
+  clienteId: uuid('cliente_id').references(() => cliente.id),
+  monto: numeric('monto', { precision: 14, scale: 2 }).notNull(),
+  metodoPago: varchar('metodo_pago', { length: 30 }).notNull().default('EFECTIVO'),
+  referencia: varchar('referencia', { length: 100 }),
+  observaciones: text('observaciones'),
+  registradoPor: uuid('registrado_por').notNull().references(() => usuario.id),
+  fechaPago: timestamp('fecha_pago', { withTimezone: true }).notNull().defaultNow(),
+  creadoEn: timestamp('creado_en', { withTimezone: true }).notNull().defaultNow(),
+});

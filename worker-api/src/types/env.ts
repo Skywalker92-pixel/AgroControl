@@ -26,6 +26,9 @@ export interface EnvBindings {
   HYPERDRIVE?: Hyperdrive;
   AGRO_KV?: KVNamespace;
   BACKUPS_R2?: R2Bucket;
+  DEV_BACKUPS_KEY?: string;
+  GITHUB_TOKEN?: string;
+  GITHUB_REPO?: string;
 }
 
 export interface AppVariables {

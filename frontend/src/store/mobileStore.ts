@@ -86,6 +86,15 @@ interface MobileState {
     telefono?: string;
   }) => Promise<Cliente>;
 
+  registrarDevolucionLocal: (params: {
+    productoId: string;
+    productoNombre: string;
+    cantidad: number;
+    motivo: string;
+    clienteId?: string;
+    clienteNombre?: string;
+  }) => Promise<OperacionSyncLocal>;
+
   limpiarHistorialSincronizado: () => Promise<void>;
   limpiarDatosLocales: () => Promise<void>;
   reintentarOperacionFallida: (operacionId?: string) => Promise<void>;
@@ -554,6 +563,82 @@ export const useMobileStore = create<MobileState>((set, get) => {
         setTimeout(() => {
           ejecutarPush().catch((err) => {
             console.log('Operación salvaguardada en IndexedDB. Sincronización diferida:', err.message);
+          });
+        }, 100);
+      }
+
+      return nuevaOperacion;
+    },
+
+    registrarDevolucionLocal: async ({
+      productoId,
+      productoNombre,
+      cantidad,
+      motivo,
+      clienteId,
+      clienteNombre,
+    }) => {
+      const { cargaActiva, colaOperaciones, isOnline, ejecutarPush } = get();
+      if (!cargaActiva) {
+        throw new Error('No hay una carga EN RUTA activa para registrar devoluciones.');
+      }
+      if (!Number.isFinite(cantidad) || cantidad <= 0) {
+        throw new Error('La cantidad devuelta debe ser mayor a cero.');
+      }
+      if (!motivo || motivo.trim().length < 3) {
+        throw new Error('Ingrese un motivo válido para la devolución (mínimo 3 caracteres).');
+      }
+
+      const operacionId = generarUUID();
+      const fechaOperacion = new Date().toISOString();
+
+      const nuevaOperacion: OperacionSyncLocal = {
+        id: operacionId,
+        tipo_operacion: 'DEVOLUCION',
+        carga_distribucion_id: cargaActiva.id,
+        cliente_id: clienteId,
+        cliente_nombre: clienteNombre || 'Devolución en Ruta',
+        fecha_operacion: fechaOperacion,
+        total: 0,
+        detalles: [
+          {
+            producto_id: productoId,
+            producto_nombre: productoNombre,
+            cantidad,
+            precio_unitario: 0,
+            subtotal: 0,
+          },
+        ],
+        observaciones: motivo.trim(),
+        estado_local: 'PENDIENTE',
+      };
+
+      const cargaActualizada: CargaActivaMovil = {
+        ...cargaActiva,
+        items: cargaActiva.items.map((item) =>
+          item.producto_id === productoId
+            ? {
+                ...item,
+                stock_actual_bodega_movil: Number(
+                  (item.stock_actual_bodega_movil + cantidad).toFixed(3),
+                ),
+              }
+            : item,
+        ),
+      };
+
+      await guardarVentaAtomicaIndexedDB(cargaActualizada, nuevaOperacion);
+
+      const colaActualizada = [nuevaOperacion, ...colaOperaciones];
+      set({
+        cargaActiva: cargaActualizada,
+        colaOperaciones: colaActualizada,
+      });
+
+      if (isOnline) {
+        setTimeout(() => {
+          ejecutarPush().catch((err) => {
+            console.log('Devolución guardada en IndexedDB. Sincronización diferida:', err.message);
           });
         }, 100);
       }

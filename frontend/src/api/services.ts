@@ -145,6 +145,10 @@ export const inventarioApi = {
     const { data } = await apiClient.post('/inventario/ajuste', datos);
     return data;
   },
+  merma: async (datos: any) => {
+    const { data } = await apiClient.post('/inventario/merma', datos);
+    return data;
+  },
   traslado: async (datos: any) => {
     const { data } = await apiClient.post('/inventario/traslado', datos);
     return data;
@@ -201,6 +205,34 @@ export const clientesApi = {
   },
   actualizar: async (id: string, datos: any): Promise<Cliente> => {
     const { data } = await apiClient.patch<Cliente>(`/clientes/${id}`, datos);
+    return data;
+  },
+};
+
+export const creditosApi = {
+  listar: async (params?: { cliente_id?: string; estado?: string; busqueda?: string }) => {
+    const { data } = await apiClient.get('/creditos', { params });
+    return data;
+  },
+  registrarAbono: async (
+    operacionId: string,
+    datos: {
+      monto: number;
+      metodo_pago: 'EFECTIVO' | 'YAPE' | 'PLIN' | 'TRANSFERENCIA';
+      referencia?: string;
+      observaciones?: string;
+    },
+  ) => {
+    const { data } = await apiClient.post(`/creditos/${operacionId}/abonos`, datos);
+    return data;
+  },
+};
+
+export const sistemaApi = {
+  consultarRespaldos: async (devAccessKey: string) => {
+    const { data } = await apiClient.get('/sistema/respaldos', {
+      headers: { 'X-Dev-Access-Key': devAccessKey },
+    });
     return data;
   },
 };

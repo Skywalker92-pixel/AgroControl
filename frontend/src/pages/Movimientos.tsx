@@ -18,9 +18,9 @@ import { ConfirmModal } from '../components/ConfirmModal';
 
 export const Movimientos: React.FC = () => {
   const { almacenActivo, almacenes } = useWarehouseStore();
-  const [tipoOperacion, setTipoOperacion] = useState<'ingreso' | 'salida' | 'traslado' | 'ajuste'>(
-    'ingreso',
-  );
+  const [tipoOperacion, setTipoOperacion] = useState<
+    'ingreso' | 'salida' | 'merma' | 'traslado' | 'ajuste'
+  >('ingreso');
 
   const [productos, setProductos] = useState<Producto[]>([]);
   const [productoId, setProductoId] = useState('');
@@ -139,6 +139,25 @@ export const Movimientos: React.FC = () => {
         });
         return;
       }
+    } else if (tipoOperacion === 'merma') {
+      if (totalBase <= 0) {
+        setFeedback({ tipo: 'error', texto: 'La cantidad de merma/baja debe ser mayor a cero.' });
+        return;
+      }
+      if (!motivo || motivo.trim().length < 5) {
+        setFeedback({
+          tipo: 'error',
+          texto: 'El motivo de la merma o baja es obligatorio (mínimo 5 caracteres).',
+        });
+        return;
+      }
+      if (disponibleOrigen !== undefined && totalBase > disponibleOrigen) {
+        setFeedback({
+          tipo: 'error',
+          texto: `Stock insuficiente para merma/baja. Disponible: ${disponibleOrigen}.`,
+        });
+        return;
+      }
     } else if (tipoOperacion === 'traslado') {
       if (origenId === destinoId) {
         setFeedback({
@@ -215,6 +234,17 @@ export const Movimientos: React.FC = () => {
         setFeedback({
           tipo: 'ok',
           texto: `Salida registrada. Nuevo saldo físico: ${res.saldo?.cantidad_fisica} unidades base.`,
+        });
+      } else if (tipoOperacion === 'merma') {
+        const res = await inventarioApi.merma({
+          producto_id: productoId,
+          ubicacion_id: origenId,
+          cantidad_base: totalBase,
+          motivo: motivo.trim(),
+        });
+        setFeedback({
+          tipo: 'ok',
+          texto: `Merma / baja registrada en Kárdex. Nuevo saldo físico: ${res.saldo?.cantidad_fisica} unidades base.`,
         });
       } else if (tipoOperacion === 'traslado') {
         const res = await inventarioApi.traslado({
@@ -305,8 +335,8 @@ export const Movimientos: React.FC = () => {
         </div>
       )}
 
-      {/* Selector de 4 Tipos de Movimiento */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+      {/* Selector de 5 Tipos de Movimiento (incluye Merma / Baja RF-041) */}
+      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
         <button
           type="button"
           onClick={() => {
@@ -345,7 +375,28 @@ export const Movimientos: React.FC = () => {
             Salida de Almacén
           </div>
           <span className="text-[11px] text-slate-500">
-            Retiro por merma, baja o consumo interno
+            Retiro manual o consumo interno
+          </span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => {
+            setTipoOperacion('merma');
+            setFeedback(null);
+          }}
+          className={`p-4 rounded-xl border text-left flex flex-col gap-1 transition-all ${
+            tipoOperacion === 'merma'
+              ? 'border-orange-500 bg-orange-50/60 shadow-sm text-orange-950 ring-1 ring-orange-500'
+              : 'border-slate-200 bg-white hover:bg-slate-50 text-slate-700'
+          }`}
+        >
+          <div className="flex items-center gap-2 font-bold text-sm">
+            <AlertCircle className="w-4 h-4 text-orange-600" />
+            Merma / Baja
+          </div>
+          <span className="text-[11px] text-slate-500">
+            Daños, envases rotos o vencidos (RF-041)
           </span>
         </button>
 
@@ -484,7 +535,9 @@ export const Movimientos: React.FC = () => {
                   </option>
                 ))}
               </select>
-              {(tipoOperacion === 'salida' || tipoOperacion === 'ajuste') &&
+              {(tipoOperacion === 'salida' ||
+                tipoOperacion === 'merma' ||
+                tipoOperacion === 'ajuste') &&
                 disponibleOrigen !== undefined && (
                   <span className="text-[11px] text-slate-500 mt-1 block">
                     Stock disponible actual:{' '}
@@ -508,7 +561,9 @@ export const Movimientos: React.FC = () => {
               onChangeUnidadesSueltas={setUnidadesSueltas}
               unidadBase={selectedProducto?.unidad_base || 'unidad'}
               stockDisponible={
-                tipoOperacion === 'traslado' || tipoOperacion === 'salida'
+                tipoOperacion === 'traslado' ||
+                tipoOperacion === 'salida' ||
+                tipoOperacion === 'merma'
                   ? disponibleOrigen
                   : undefined
               }

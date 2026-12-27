@@ -22,6 +22,8 @@ export const consultarKardexQuerySchema = z.object({
   productoId: uuidCustomSchema.optional(),
   ubicacion_id: uuidCustomSchema.optional(),
   ubicacionId: uuidCustomSchema.optional(),
+  usuario_id: uuidCustomSchema.optional(),
+  usuarioId: uuidCustomSchema.optional(),
   tipo: z.enum(TIPOS_MOVIMIENTO_KARDEX, { error: 'Tipo de movimiento Kárdex inválido.' }).optional(),
   fecha_desde: optionalDateStr,
   fecha_hasta: optionalDateStr,
@@ -61,6 +63,7 @@ kardexRoutes.get('/', async (c) => {
   const query = parseQueryParams(c, consultarKardexQuerySchema);
   const productoId = query.producto_id ?? query.productoId;
   const ubicacionId = query.ubicacion_id ?? query.ubicacionId;
+  const usuarioId = query.usuario_id ?? query.usuarioId;
   const fechaDesde = query.fecha_desde ? new Date(query.fecha_desde) : undefined;
   const fechaHasta = query.fecha_hasta ? parseEndOfDayIfDateOnly(query.fecha_hasta) : undefined;
 
@@ -86,6 +89,9 @@ kardexRoutes.get('/', async (c) => {
     }
     if (query.tipo) {
       conditions.push(eq(movimientoKardex.tipo, query.tipo));
+    }
+    if (usuarioId) {
+      conditions.push(eq(movimientoKardex.usuarioId, usuarioId));
     }
     if (fechaDesde) {
       conditions.push(gte(movimientoKardex.fechaOperacion, fechaDesde));

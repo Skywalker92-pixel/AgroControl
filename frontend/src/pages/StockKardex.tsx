@@ -6,7 +6,7 @@ import {
   ShieldCheck,
 } from 'lucide-react';
 import { useWarehouseStore } from '../store/warehouseStore';
-import { stockApi, kardexApi, catalogoApi } from '../api/services';
+import { stockApi, kardexApi, catalogoApi, usuariosApi } from '../api/services';
 import { StockItem, MovimientoKardex, Producto } from '../types';
 
 export const StockKardex: React.FC = () => {
@@ -25,8 +25,10 @@ export const StockKardex: React.FC = () => {
     saldo_final?: number;
   }>({});
   const [productos, setProductos] = useState<Producto[]>([]);
+  const [usuarios, setUsuarios] = useState<Array<{ id: string; nombre_completo: string; username: string }>>([]);
   const [kardexProductoId, setKardexProductoId] = useState('');
   const [kardexTipo, setKardexTipo] = useState('');
+  const [kardexUsuarioId, setKardexUsuarioId] = useState('');
   const [fechaDesde, setFechaDesde] = useState('');
   const [fechaHasta, setFechaHasta] = useState('');
   const [isLoadingKardex, setIsLoadingKardex] = useState(false);
@@ -58,6 +60,7 @@ export const StockKardex: React.FC = () => {
         producto_id: kardexProductoId || undefined,
         ubicacion_id: almacenActivo?.id || undefined,
         tipo: kardexTipo || undefined,
+        usuario_id: kardexUsuarioId || undefined,
         fecha_desde: fechaDesde || undefined,
         fecha_hasta: fechaHasta || undefined,
         limit: 50,
@@ -94,6 +97,7 @@ export const StockKardex: React.FC = () => {
 
   useEffect(() => {
     catalogoApi.listarProductos().then(setProductos).catch(console.error);
+    usuariosApi.listarTrabajadoresActivos().then(setUsuarios).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -102,7 +106,7 @@ export const StockKardex: React.FC = () => {
     } else {
       cargarKardex();
     }
-  }, [tabActiva, almacenActivo?.id, kardexProductoId, kardexTipo, fechaDesde, fechaHasta]);
+  }, [tabActiva, almacenActivo?.id, kardexProductoId, kardexTipo, kardexUsuarioId, fechaDesde, fechaHasta]);
 
   const saldosFiltrados = saldos.filter(
     (s) =>
@@ -259,8 +263,8 @@ export const StockKardex: React.FC = () => {
       {/* PESTAÑA 2: KÁRDEX INMUTABLE */}
       {tabActiva === 'kardex' && (
         <div className="space-y-4">
-          {/* Filtros de Kárdex */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
+          {/* Filtros de Kárdex (incluye Usuario Responsable RF-056) */}
+          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 md:grid-cols-5 gap-3 text-xs">
             <div>
               <label className="block text-slate-500 font-semibold mb-1">Producto</label>
               <select
@@ -286,7 +290,8 @@ export const StockKardex: React.FC = () => {
               >
                 <option value="">Todos los tipos</option>
                 <option value="ENTRADA">ENTRADA (Compra/Ingreso)</option>
-                <option value="SALIDA">SALIDA (Despacho/Merma)</option>
+                <option value="SALIDA">SALIDA (Despacho/Retiro)</option>
+                <option value="MERMA_BAJA">MERMA_BAJA (Daño/Vencido)</option>
                 <option value="TRASLADO_ENTRADA">TRASLADO_ENTRADA</option>
                 <option value="TRASLADO_SALIDA">TRASLADO_SALIDA</option>
                 <option value="AJUSTE">AJUSTE (Inventario físico)</option>
@@ -296,6 +301,22 @@ export const StockKardex: React.FC = () => {
                 <option value="DEVOLUCION_RUTA">DEVOLUCION_RUTA</option>
                 <option value="SOBRANTE_RUTA">SOBRANTE_RUTA</option>
                 <option value="ANULACION_DESPACHO">ANULACION_DESPACHO</option>
+              </select>
+            </div>
+
+            <div>
+              <label className="block text-slate-500 font-semibold mb-1">Usuario Responsable</label>
+              <select
+                value={kardexUsuarioId}
+                onChange={(e) => setKardexUsuarioId(e.target.value)}
+                className="w-full p-2 border border-slate-300 rounded-lg bg-white"
+              >
+                <option value="">Todos los usuarios</option>
+                {usuarios.map((u) => (
+                  <option key={u.id} value={u.id}>
+                    {u.nombre_completo} ({u.username})
+                  </option>
+                ))}
               </select>
             </div>
 

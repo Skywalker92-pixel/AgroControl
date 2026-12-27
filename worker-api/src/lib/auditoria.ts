@@ -7,6 +7,7 @@ export type AccionAuditoria =
   | 'DELETE'
   | 'ANULACION'
   | 'AJUSTE'
+  | 'MERMA_BAJA'
   | 'LOGIN'
   | 'LOGOUT'
   | 'CAMBIO_PASSWORD'
