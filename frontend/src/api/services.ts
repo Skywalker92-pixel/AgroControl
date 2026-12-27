@@ -515,8 +515,33 @@ export const syncApi = {
 };
 
 export const almacenesApi = {
-  listar: async (params?: { tipo?: string; padreId?: string; soloActivos?: boolean }): Promise<Ubicacion[]> => {
+  listar: async (params?: {
+    tipo?: string;
+    padreId?: string;
+    soloActivos?: boolean;
+  }): Promise<Ubicacion[]> => {
     const { data } = await apiClient.get<Ubicacion[]>('/almacenes', { params });
+    return data;
+  },
+  crear: async (datos: {
+    tipo: 'ALMACEN' | 'ZONA';
+    codigo: string;
+    nombre: string;
+    padre_id?: string | null;
+  }): Promise<Ubicacion> => {
+    const { data } = await apiClient.post<Ubicacion>('/almacenes', datos);
+    return data;
+  },
+  actualizar: async (
+    id: string,
+    datos: {
+      codigo?: string;
+      nombre?: string;
+      padre_id?: string | null;
+      activo?: boolean;
+    },
+  ): Promise<Ubicacion> => {
+    const { data } = await apiClient.patch<Ubicacion>(`/almacenes/${id}`, datos);
     return data;
   },
 };

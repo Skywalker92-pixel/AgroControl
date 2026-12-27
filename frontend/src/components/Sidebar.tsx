@@ -15,6 +15,7 @@ import {
   ShieldAlert,
   FileSearch,
   Building2,
+  Warehouse,
   PanelLeftClose,
   PanelLeftOpen,
   X,
@@ -78,6 +79,16 @@ const NAV_GROUPS: NavGroup[] = [
         to: '/movimientos',
         label: 'Movimientos',
         icon: ArrowLeftRight,
+        roles: [
+          'ADMINISTRADOR_PROPIETARIO',
+          'ADMINISTRADOR_SECUNDARIO',
+          'OPERADOR_ALMACEN',
+        ],
+      },
+      {
+        to: '/almacenes',
+        label: 'Almacenes y Zonas',
+        icon: Warehouse,
         roles: [
           'ADMINISTRADOR_PROPIETARIO',
           'ADMINISTRADOR_SECUNDARIO',

@@ -4,13 +4,14 @@ import {
   Layers,
   AlertCircle,
   ShieldCheck,
+  Download,
 } from 'lucide-react';
+import { toast } from 'sonner';
 import { useWarehouseStore } from '../store/warehouseStore';
-import { stockApi, kardexApi, catalogoApi } from '../api/services';
+import { stockApi, kardexApi, catalogoApi, usuariosApi, reportesApi } from '../api/services';
 import { isRequestCanceled, normalizeHttpError } from '../lib/httpError';
-import { StockItem, MovimientoKardex, Producto } from '../types';
+import { StockItem, MovimientoKardex, Producto, Usuario } from '../types';
 import {
-  Alert,
   Badge,
   Button,
   EmptyState,
@@ -43,10 +44,13 @@ export const StockKardex: React.FC = () => {
     saldo_final?: number;
   }>({});
   const [productos, setProductos] = useState<Producto[]>([]);
+  const [usuarios, setUsuarios] = useState<Usuario[]>([]);
   const [kardexProductoId, setKardexProductoId] = useState(initialProd);
   const [kardexTipo, setKardexTipo] = useState('');
+  const [kardexUsuarioId, setKardexUsuarioId] = useState('');
   const [fechaDesde, setFechaDesde] = useState('');
   const [fechaHasta, setFechaHasta] = useState('');
+  const [isExportingCsv, setIsExportingCsv] = useState(false);
   const [isLoadingKardex, setIsLoadingKardex] = useState(false);
   const [errorSaldos, setErrorSaldos] = useState<string | null>(null);
   const [errorKardex, setErrorKardex] = useState<string | null>(null);
@@ -84,6 +88,7 @@ export const StockKardex: React.FC = () => {
         {
           producto_id: kardexProductoId || undefined,
           ubicacion_id: almacenActivo?.id || undefined,
+          usuario_id: kardexUsuarioId || undefined,
           tipo: kardexTipo || undefined,
           fecha_desde: fechaDesde || undefined,
           fecha_hasta: fechaHasta || undefined,
@@ -138,6 +143,7 @@ export const StockKardex: React.FC = () => {
 
   useEffect(() => {
     catalogoApi.listarProductos().then(setProductos).catch(console.error);
+    usuariosApi.listarTrabajadoresActivos().then(setUsuarios).catch(() => {});
   }, []);
 
   useEffect(() => {
@@ -148,7 +154,33 @@ export const StockKardex: React.FC = () => {
       cargarKardex(controller.signal);
     }
     return () => controller.abort();
-  }, [tabActiva, almacenActivo?.id, kardexProductoId, kardexTipo, fechaDesde, fechaHasta]);
+  }, [tabActiva, almacenActivo?.id, kardexProductoId, kardexTipo, kardexUsuarioId, fechaDesde, fechaHasta]);
+
+  const handleExportarKardexCsv = async () => {
+    setIsExportingCsv(true);
+    try {
+      await reportesApi.descargarCsv(
+        'movimientos-kardex',
+        {
+          ubicacion_id: almacenActivo?.id || undefined,
+          producto_id: kardexProductoId || undefined,
+          usuario_id: kardexUsuarioId || undefined,
+          tipo: kardexTipo || undefined,
+          fecha_desde: fechaDesde || undefined,
+          fecha_hasta: fechaHasta || undefined,
+        },
+        `kardex_${almacenActivo?.codigo || 'general'}.csv`,
+      );
+      toast.success('Kárdex exportado en formato CSV.');
+    } catch (err) {
+      toast.error(
+        normalizeHttpError(err, { fallbackMessage: 'No se pudo exportar el Kárdex a CSV.' })
+          .message,
+      );
+    } finally {
+      setIsExportingCsv(false);
+    }
+  };
 
   const minimosPorProducto = useMemo(() => {
     const map = new Map<string, number>();
@@ -373,63 +405,94 @@ export const StockKardex: React.FC = () => {
       {tabActiva === 'kardex' && (
         <div className="space-y-4">
           {/* Filtros de Kárdex */}
-          <div className="bg-white p-4 rounded-xl border border-slate-200 shadow-sm grid grid-cols-1 sm:grid-cols-2 md:grid-cols-4 gap-3 text-xs">
-            <div>
-              <label className="block text-slate-500 font-semibold mb-1">Producto</label>
-              <select
-                value={kardexProductoId}
-                onChange={(e) => setKardexProductoId(e.target.value)}
-                className="w-full p-2 border border-slate-300 rounded-lg bg-white"
+          <div className="bg-white p-4 rounded-card border border-[#E2E8F0] shadow-sm space-y-3 text-xs">
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+              <div>
+                <label className="block text-[#475569] font-semibold mb-1">Producto</label>
+                <select
+                  value={kardexProductoId}
+                  onChange={(e) => setKardexProductoId(e.target.value)}
+                  className="w-full min-h-[38px] p-2 border border-[#CBD5E1] rounded-field bg-white"
+                >
+                  <option value="">Todos los productos</option>
+                  {productos.map((p) => (
+                    <option key={p.id} value={p.id}>
+                      {p.nombre} ({p.codigo_interno})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[#475569] font-semibold mb-1">Tipo de Operación</label>
+                <select
+                  value={kardexTipo}
+                  onChange={(e) => setKardexTipo(e.target.value)}
+                  className="w-full min-h-[38px] p-2 border border-[#CBD5E1] rounded-field bg-white"
+                >
+                  <option value="">Todos los tipos</option>
+                  <option value="ENTRADA">ENTRADA (Compra/Ingreso)</option>
+                  <option value="SALIDA">SALIDA (Despacho/Merma)</option>
+                  <option value="TRASLADO_ENTRADA">TRASLADO_ENTRADA</option>
+                  <option value="TRASLADO_SALIDA">TRASLADO_SALIDA</option>
+                  <option value="AJUSTE">AJUSTE (Inventario físico)</option>
+                  <option value="ASIGNACION_DISTRIBUCION">ASIGNACION_DISTRIBUCION</option>
+                  <option value="VENTA_RUTA">VENTA_RUTA</option>
+                  <option value="RETORNO_DISTRIBUCION">RETORNO_DISTRIBUCION</option>
+                  <option value="DEVOLUCION_RUTA">DEVOLUCION_RUTA</option>
+                  <option value="SOBRANTE_RUTA">SOBRANTE_RUTA</option>
+                  <option value="ANULACION_DESPACHO">ANULACION_DESPACHO</option>
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[#475569] font-semibold mb-1">Usuario</label>
+                <select
+                  value={kardexUsuarioId}
+                  onChange={(e) => setKardexUsuarioId(e.target.value)}
+                  className="w-full min-h-[38px] p-2 border border-[#CBD5E1] rounded-field bg-white"
+                >
+                  <option value="">Todos los usuarios</option>
+                  {usuarios.map((u) => (
+                    <option key={u.id} value={u.id}>
+                      {u.nombre_completo} (@{u.username})
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="block text-[#475569] font-semibold mb-1">Desde</label>
+                <input
+                  type="date"
+                  value={fechaDesde}
+                  onChange={(e) => setFechaDesde(e.target.value)}
+                  className="w-full min-h-[38px] p-2 border border-[#CBD5E1] rounded-field"
+                />
+              </div>
+
+              <div>
+                <label className="block text-[#475569] font-semibold mb-1">Hasta</label>
+                <input
+                  type="date"
+                  value={fechaHasta}
+                  onChange={(e) => setFechaHasta(e.target.value)}
+                  className="w-full min-h-[38px] p-2 border border-[#CBD5E1] rounded-field"
+                />
+              </div>
+            </div>
+
+            <div className="flex justify-end pt-2 border-t border-[#E2E8F0]">
+              <Button
+                variant="outline"
+                size="sm"
+                loading={isExportingCsv}
+                loadingText="Exportando..."
+                leftIcon={<Download className="w-3.5 h-3.5" />}
+                onClick={handleExportarKardexCsv}
               >
-                <option value="">Todos los productos</option>
-                {productos.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nombre} ({p.codigo_interno})
-                  </option>
-                ))}
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-slate-500 font-semibold mb-1">Tipo de Operación</label>
-              <select
-                value={kardexTipo}
-                onChange={(e) => setKardexTipo(e.target.value)}
-                className="w-full p-2 border border-slate-300 rounded-lg bg-white"
-              >
-                <option value="">Todos los tipos</option>
-                <option value="ENTRADA">ENTRADA (Compra/Ingreso)</option>
-                <option value="SALIDA">SALIDA (Despacho/Merma)</option>
-                <option value="TRASLADO_ENTRADA">TRASLADO_ENTRADA</option>
-                <option value="TRASLADO_SALIDA">TRASLADO_SALIDA</option>
-                <option value="AJUSTE">AJUSTE (Inventario físico)</option>
-                <option value="ASIGNACION_DISTRIBUCION">ASIGNACION_DISTRIBUCION</option>
-                <option value="VENTA_RUTA">VENTA_RUTA</option>
-                <option value="RETORNO_DISTRIBUCION">RETORNO_DISTRIBUCION</option>
-                <option value="DEVOLUCION_RUTA">DEVOLUCION_RUTA</option>
-                <option value="SOBRANTE_RUTA">SOBRANTE_RUTA</option>
-                <option value="ANULACION_DESPACHO">ANULACION_DESPACHO</option>
-              </select>
-            </div>
-
-            <div>
-              <label className="block text-slate-500 font-semibold mb-1">Desde</label>
-              <input
-                type="date"
-                value={fechaDesde}
-                onChange={(e) => setFechaDesde(e.target.value)}
-                className="w-full p-2 border border-slate-300 rounded-lg"
-              />
-            </div>
-
-            <div>
-              <label className="block text-slate-500 font-semibold mb-1">Hasta</label>
-              <input
-                type="date"
-                value={fechaHasta}
-                onChange={(e) => setFechaHasta(e.target.value)}
-                className="w-full p-2 border border-slate-300 rounded-lg"
-              />
+                Exportar Kárdex (CSV)
+              </Button>
             </div>
           </div>
 
@@ -540,90 +603,98 @@ export const StockKardex: React.FC = () => {
           )}
 
           {/* Tabla de Movimientos Kárdex (Append-Only) */}
-          {errorSaldos && (
-            <div className="p-3.5 rounded-xl bg-rose-50 border border-rose-200 text-rose-800 text-xs font-semibold flex items-center justify-between gap-2">
-              <span className="flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 text-rose-600 shrink-0" />
-                {errorSaldos}
-              </span>
-              <button
-                type="button"
-                onClick={() => cargarSaldos()}
-                className="underline hover:text-rose-950"
-              >
-                Reintentar
-              </button>
-            </div>
-          )}
-
-          <div className="bg-white rounded-xl border border-slate-200 shadow-sm overflow-hidden">
-            <div className="px-4 py-2 bg-slate-50 border-b border-slate-100 text-[10px] font-semibold text-slate-500 sm:hidden">
-              Deslice horizontalmente para ver cantidades, costos y saldos →
+          <div className="bg-white rounded-card border border-[#E2E8F0] shadow-sm overflow-hidden">
+            <div className="px-4 py-2 bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-medium text-[#64748B] sm:hidden">
+              Deslice horizontalmente para ver cantidades, saldos y costos →
             </div>
             <div className="overflow-x-auto">
               <table className="w-full text-left text-xs">
-                <thead className="bg-slate-100 text-slate-700 font-bold uppercase tracking-wider text-[10px]">
+                <thead className="bg-[#F1F5F9] text-[#475569] font-bold uppercase tracking-wider text-[10px] border-b border-[#E2E8F0]">
                   <tr>
-                    <th className="px-4 py-3 sticky left-0 bg-slate-100 z-10">Fecha</th>
+                    <th className="px-4 py-3 sticky left-0 bg-[#F1F5F9] z-10">Fecha</th>
                     <th className="px-4 py-3">Tipo</th>
                     <th className="px-4 py-3">Producto</th>
                     <th className="px-4 py-3">Almacén</th>
                     <th className="px-4 py-3 text-right">Cantidad</th>
-                    <th className="px-4 py-3 text-right">Costo Unit.</th>
+                    <th className="px-4 py-3 text-right">Saldo Resultante</th>
+                    <th className="px-4 py-3 text-right">
+                      <span className="inline-flex items-center justify-end gap-1">
+                        Costo Unit.
+                        <Tooltip
+                          label="¿Qué es Costo Unitario?"
+                          content="Costo correspondiente a una unidad del producto"
+                        />
+                      </span>
+                    </th>
                     <th className="px-4 py-3">Documento</th>
                     <th className="px-4 py-3">Motivo</th>
                     <th className="px-4 py-3">Usuario</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-100 text-slate-700">
+                <tbody className="divide-y divide-[#E2E8F0] text-[#0F172A]">
                   {isLoadingKardex ? (
                     <tr>
-                      <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
-                        Cargando movimientos...
+                      <td colSpan={10} className="p-5">
+                        <Skeleton rows={4} className="h-6 w-full" />
                       </td>
                     </tr>
                   ) : movimientos.length === 0 ? (
                     <tr>
-                      <td colSpan={9} className="px-4 py-8 text-center text-slate-400">
-                        No se registraron movimientos con los filtros aplicados.
+                      <td colSpan={10} className="p-4">
+                        <EmptyState
+                          title="No se registraron movimientos con los filtros aplicados"
+                          description="Prueba ampliar el rango de fechas o limpiar el filtro de tipo o usuario."
+                        />
                       </td>
                     </tr>
                   ) : (
                     movimientos.map((m) => {
                       const esPositivo = Number(m.cantidad_base) >= 0;
                       return (
-                        <tr key={m.id} className="hover:bg-slate-50">
-                          <td className="px-4 py-3 whitespace-nowrap text-slate-500 font-mono text-[11px] sticky left-0 bg-white z-10">
+                        <tr key={m.id} className="hover:bg-[#F8FAFC]">
+                          <td className="px-4 py-3 whitespace-nowrap text-[#64748B] font-mono text-[11px] sticky left-0 bg-white z-10">
                             {formatearFecha(m.fecha_operacion)}
                           </td>
                           <td className="px-4 py-3">
                             <span
                               className={`px-2 py-0.5 rounded text-[10px] font-bold ${
                                 esPositivo
-                                  ? 'bg-emerald-100 text-emerald-800'
-                                  : 'bg-rose-100 text-rose-800'
+                                  ? 'bg-[#DCFCE7] text-[#15803D]'
+                                  : 'bg-[#FEE2E2] text-[#B91C1C]'
                               }`}
                             >
                               {m.tipo}
                             </span>
                           </td>
-                          <td className="px-4 py-3 font-semibold text-slate-900">
+                          <td className="px-4 py-3 font-semibold text-[#0F172A]">
                             {m.producto.nombre}
                           </td>
-                          <td className="px-4 py-3 text-slate-600">{m.ubicacion.nombre}</td>
+                          <td className="px-4 py-3 text-[#475569]">{m.ubicacion.nombre}</td>
                           <td
                             className={`px-4 py-3 text-right font-mono font-bold ${
-                              esPositivo ? 'text-emerald-700' : 'text-rose-700'
+                              esPositivo ? 'text-[#15803D]' : 'text-[#B91C1C]'
                             }`}
                           >
                             {esPositivo
                               ? `+${Number(m.cantidad_base).toFixed(3)}`
                               : Number(m.cantidad_base).toFixed(3)}
                           </td>
-                          <td className="px-4 py-3 text-right font-mono text-slate-700">
+                          <td
+                            className="px-4 py-3 text-right font-mono font-bold text-[#0F172A]"
+                            title={
+                              m.saldo_previo !== undefined
+                                ? `Saldo previo: ${Number(m.saldo_previo).toFixed(3)}`
+                                : undefined
+                            }
+                          >
+                            {m.saldo_posterior !== undefined && m.saldo_posterior !== null
+                              ? Number(m.saldo_posterior).toFixed(3)
+                              : '—'}
+                          </td>
+                          <td className="px-4 py-3 text-right font-mono text-[#475569]">
                             {m.costo_unitario !== null && m.costo_unitario !== undefined
                               ? `S/ ${Number(m.costo_unitario).toFixed(2)}`
-                              : '-'}
+                              : '—'}
                           </td>
                           <td className="px-4 py-3 text-slate-600 font-mono text-[11px]">
                             {m.documento_tipo || '-'}
