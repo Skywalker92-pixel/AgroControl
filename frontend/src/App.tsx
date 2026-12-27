@@ -1,26 +1,34 @@
-import React from 'react';
+import React, { Suspense, lazy } from 'react';
 import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { Capacitor } from '@capacitor/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { Layout } from './components/Layout';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { LoadingState } from './components/ui';
 import { Login } from './pages/Login';
-import { Dashboard } from './pages/Dashboard';
-import { Catalogo } from './pages/Catalogo';
-import { StockKardex } from './pages/StockKardex';
-import { Movimientos } from './pages/Movimientos';
-import { Despacho } from './pages/Despacho';
-import { Clientes } from './pages/Clientes';
-import { Reportes } from './pages/Reportes';
-import { Distribucion } from './pages/Distribucion';
-import { OperacionesObservadas } from './pages/OperacionesObservadas';
-import { DispositivosMoviles } from './pages/DispositivosMoviles';
-import { Usuarios } from './pages/Usuarios';
-import { Auditoria } from './pages/Auditoria';
-import { ConfiguracionEmpresa } from './pages/ConfiguracionEmpresa';
 
-// Módulos Móviles Offline-First (HITO 12 - MOD-M01 al MOD-M07)
+const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
+const Catalogo = lazy(() => import('./pages/Catalogo').then((m) => ({ default: m.Catalogo })));
+const StockKardex = lazy(() => import('./pages/StockKardex').then((m) => ({ default: m.StockKardex })));
+const Movimientos = lazy(() => import('./pages/Movimientos').then((m) => ({ default: m.Movimientos })));
+const Despacho = lazy(() => import('./pages/Despacho').then((m) => ({ default: m.Despacho })));
+const Clientes = lazy(() => import('./pages/Clientes').then((m) => ({ default: m.Clientes })));
+const Reportes = lazy(() => import('./pages/Reportes').then((m) => ({ default: m.Reportes })));
+const Distribucion = lazy(() => import('./pages/Distribucion').then((m) => ({ default: m.Distribucion })));
+const OperacionesObservadas = lazy(() =>
+  import('./pages/OperacionesObservadas').then((m) => ({ default: m.OperacionesObservadas })),
+);
+const DispositivosMoviles = lazy(() =>
+  import('./pages/DispositivosMoviles').then((m) => ({ default: m.DispositivosMoviles })),
+);
+const Usuarios = lazy(() => import('./pages/Usuarios').then((m) => ({ default: m.Usuarios })));
+const Auditoria = lazy(() => import('./pages/Auditoria').then((m) => ({ default: m.Auditoria })));
+const ConfiguracionEmpresa = lazy(() =>
+  import('./pages/ConfiguracionEmpresa').then((m) => ({ default: m.ConfiguracionEmpresa })),
+);
+
+// Módulos Móviles Offline-First (MOD-M01 al MOD-M07)
 import { MovilLayout } from './components/movil/MovilLayout';
 import { MovilLogin } from './pages/movil/MovilLogin';
 import { MiCarga } from './pages/movil/MiCarga';
@@ -45,7 +53,8 @@ export const App: React.FC = () => {
     <QueryClientProvider client={queryClient}>
       <Toaster richColors position="top-right" closeButton />
       <BrowserRouter>
-        <Routes>
+        <Suspense fallback={<LoadingState label="Cargando módulo..." className="min-h-[60dvh]" />}>
+          <Routes>
           {/* Autenticación Web Central y Móvil */}
           <Route
             path="/login"
@@ -182,7 +191,8 @@ export const App: React.FC = () => {
             path="*"
             element={<Navigate to={isNativeApk ? '/movil/carga' : '/'} replace />}
           />
-        </Routes>
+          </Routes>
+        </Suspense>
       </BrowserRouter>
     </QueryClientProvider>
   );

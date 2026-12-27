@@ -12,11 +12,14 @@ import {
   Power,
   Edit2,
   Mail,
+  Eye,
+  EyeOff,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { usuariosApi } from '../api/services';
 import { Usuario, RolUsuario } from '../types';
 import { useAuthStore } from '../store/authStore';
+import { Badge, ConfirmDialog, PageHeader, SearchInput } from '../components/ui';
 
 const ROLES_DISPONIBLES: { valor: RolUsuario; etiqueta: string; color: string }[] = [
   { valor: 'ADMINISTRADOR_PROPIETARIO', etiqueta: 'Admin Propietario', color: 'bg-purple-50 text-purple-700 border-purple-200' },
@@ -62,6 +65,9 @@ export const Usuarios: React.FC = () => {
 
   // Formulario reset password
   const [nuevaPassword, setNuevaPassword] = useState('');
+  const [verPassNuevo, setVerPassNuevo] = useState(false);
+  const [verPassReset, setVerPassReset] = useState(false);
+  const [confirmEstadoUser, setConfirmEstadoUser] = useState<Usuario | null>(null);
 
   const cargarUsuarios = async () => {
     setIsLoading(true);
@@ -166,17 +172,13 @@ export const Usuarios: React.FC = () => {
   };
 
   const handleAlternarEstado = async (u: Usuario) => {
-    if (u.id === usuarioActual?.id && u.activo) {
-      if (!window.confirm('¿Está seguro de desactivar su propia cuenta? Perderá acceso inmediato al sistema.')) {
-        return;
-      }
-    }
     setFeedback(null);
     try {
       await usuariosApi.cambiarEstado(u.id, !u.activo);
       const msg = `Usuario '${u.username}' ${!u.activo ? 'activado' : 'desactivado'} exitosamente.`;
       setFeedback({ tipo: 'ok', texto: msg });
       toast.success(msg);
+      setConfirmEstadoUser(null);
       cargarUsuarios();
     } catch (err: any) {
       const msg = err.response?.data?.message || 'Error al cambiar estado del usuario.';
@@ -198,30 +200,25 @@ export const Usuarios: React.FC = () => {
 
   return (
     <div className="space-y-6">
-      {/* Cabecera */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-200 pb-5">
-        <div>
-          <h1 className="text-xl font-black text-slate-800 flex items-center gap-2">
-            <Users className="w-6 h-6 text-indigo-600" />
-            Gestión Central de Usuarios
-          </h1>
-          <p className="text-xs text-slate-500 mt-0.5">
-            Administración de cuentas, roles de acceso y contraseñas (OBS-USR-01)
-          </p>
-        </div>
-
-        <button
-          onClick={() => {
-            setModalNuevo(true);
-            setModalError(null);
-            setFeedback(null);
-          }}
-          className="px-4 py-2 bg-indigo-600 hover:bg-indigo-700 text-white font-bold rounded-lg text-xs flex items-center gap-2 shadow-sm transition-all self-start sm:self-auto"
-        >
-          <UserPlus className="w-4 h-4" />
-          Nuevo Usuario
-        </button>
-      </div>
+      <PageHeader
+        title="Gestión Central de Usuarios"
+        description="Administración de cuentas, roles de acceso y restablecimiento seguro de contraseñas"
+        icon={<Users className="w-6 h-6" />}
+        breadcrumbs={[{ label: 'Gestión de Usuarios' }]}
+        actions={
+          <button
+            onClick={() => {
+              setModalNuevo(true);
+              setModalError(null);
+              setFeedback(null);
+            }}
+            className="px-4 py-2 bg-[#166534] hover:bg-[#14532D] text-white font-bold rounded-btn text-xs flex items-center gap-2 shadow-sm transition-all"
+          >
+            <UserPlus className="w-4 h-4" />
+            Nuevo Usuario
+          </button>
+        }
+      />
 
       {feedback && (
         <div
@@ -268,16 +265,13 @@ export const Usuarios: React.FC = () => {
           ))}
         </div>
 
-        <div className="relative sm:w-64">
-          <Search className="w-3.5 h-3.5 text-slate-400 absolute left-3 top-2.5" />
-          <input
-            type="text"
-            placeholder="Buscar por usuario o nombre..."
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            className="w-full pl-8 pr-3 py-1.5 text-xs border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 bg-white"
-          />
-        </div>
+        <SearchInput
+          value={busqueda}
+          onChange={setBusqueda}
+          placeholder="Buscar por usuario o nombre..."
+          ariaLabel="Buscar usuarios"
+          className="sm:w-64"
+        />
       </div>
 
       {/* Tabla de Usuarios */}
@@ -341,15 +335,7 @@ export const Usuarios: React.FC = () => {
                         </span>
                       </td>
                       <td className="px-4 py-3 text-center">
-                        <span
-                          className={`text-[10px] font-bold px-2 py-0.5 rounded ${
-                            u.activo
-                              ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
-                              : 'bg-rose-50 text-rose-700 border border-rose-200'
-                          }`}
-                        >
-                          {u.activo ? 'Activo' : 'Inactivo'}
-                        </span>
+                        <Badge status={u.activo ? 'activo' : 'inactivo'} />
                       </td>
                       <td className="px-4 py-3 text-right space-x-1.5 whitespace-nowrap">
                         {esPropietarioProtegido ? (
@@ -391,7 +377,9 @@ export const Usuarios: React.FC = () => {
                             </button>
 
                             <button
-                              onClick={() => handleAlternarEstado(u)}
+                              onClick={() =>
+                                u.activo ? setConfirmEstadoUser(u) : handleAlternarEstado(u)
+                              }
                               className={`px-2 py-1 text-[11px] font-medium rounded border transition-colors inline-flex items-center gap-1 ${
                                 u.activo
                                   ? 'text-rose-700 bg-rose-50 hover:bg-rose-100 border-rose-200'
@@ -451,16 +439,26 @@ export const Usuarios: React.FC = () => {
                 <label className="block text-slate-700 font-semibold mb-1">
                   Contraseña Inicial * (mínimo 8 caracteres)
                 </label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  maxLength={72}
-                  placeholder="••••••••"
-                  value={formNuevo.password}
-                  onChange={(e) => setFormNuevo({ ...formNuevo, password: e.target.value })}
-                  className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono"
-                />
+                <div className="relative">
+                  <input
+                    type={verPassNuevo ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    maxLength={72}
+                    placeholder="••••••••"
+                    value={formNuevo.password}
+                    onChange={(e) => setFormNuevo({ ...formNuevo, password: e.target.value })}
+                    className="w-full p-2 pr-9 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setVerPassNuevo((v) => !v)}
+                    aria-label={verPassNuevo ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-800"
+                  >
+                    {verPassNuevo ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
               </div>
 
               <div>
@@ -638,16 +636,26 @@ export const Usuarios: React.FC = () => {
                 <label className="block text-slate-700 font-semibold mb-1">
                   Nueva Contraseña (mínimo 8 caracteres)
                 </label>
-                <input
-                  type="password"
-                  required
-                  minLength={8}
-                  maxLength={72}
-                  placeholder="••••••••"
-                  value={nuevaPassword}
-                  onChange={(e) => setNuevaPassword(e.target.value)}
-                  className="w-full p-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono"
-                />
+                <div className="relative">
+                  <input
+                    type={verPassReset ? 'text' : 'password'}
+                    required
+                    minLength={8}
+                    maxLength={72}
+                    placeholder="••••••••"
+                    value={nuevaPassword}
+                    onChange={(e) => setNuevaPassword(e.target.value)}
+                    className="w-full p-2 pr-9 border border-slate-300 rounded-lg focus:outline-none focus:ring-1 focus:ring-indigo-500 font-mono"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setVerPassReset((v) => !v)}
+                    aria-label={verPassReset ? 'Ocultar contraseña' : 'Mostrar contraseña'}
+                    className="absolute right-2 top-1/2 -translate-y-1/2 p-1 text-slate-500 hover:text-slate-800"
+                  >
+                    {verPassReset ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                  </button>
+                </div>
               </div>
 
               <div className="pt-3 flex justify-end gap-2 border-t border-slate-100">
@@ -669,6 +677,19 @@ export const Usuarios: React.FC = () => {
           </div>
         </div>
       )}
+      <ConfirmDialog
+        isOpen={Boolean(confirmEstadoUser)}
+        onClose={() => setConfirmEstadoUser(null)}
+        onConfirm={() => confirmEstadoUser && handleAlternarEstado(confirmEstadoUser)}
+        title="Desactivar cuenta de usuario"
+        message={
+          confirmEstadoUser
+            ? `¿Confirmas desactivar a '${confirmEstadoUser.username}'? Sus sesiones activas se cerrarán de inmediato.`
+            : ''
+        }
+        confirmText="Sí, desactivar"
+        isDestructive
+      />
     </div>
   );
 };
