@@ -25,11 +25,11 @@ const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
     'bg-[#166534] hover:bg-[#14532D] active:bg-[#0f3f22] text-white border border-transparent shadow-sm',
   secondary:
-    'bg-[#F1F5F9] hover:bg-[#E2E8F0] active:bg-[#CBD5E1] text-[#0F172A] border border-[#E2E8F0]',
+    'bg-[#F1F5F9] dark:bg-slate-800 hover:bg-[#E2E8F0] dark:hover:bg-slate-700 active:bg-[#CBD5E1] text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700',
   outline:
-    'bg-white hover:bg-[#F8FAFC] active:bg-[#F1F5F9] text-[#0F172A] border border-[#CBD5E1]',
+    'bg-white dark:bg-slate-900 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 active:bg-[#F1F5F9] text-[#0F172A] dark:text-slate-100 border border-[#CBD5E1] dark:border-slate-700',
   ghost:
-    'bg-transparent hover:bg-[#F1F5F9] active:bg-[#E2E8F0] text-[#475569] border border-transparent',
+    'bg-transparent hover:bg-[#F1F5F9] dark:hover:bg-slate-800 active:bg-[#E2E8F0] text-[#475569] dark:text-slate-300 border border-transparent',
   danger:
     'bg-[#B91C1C] hover:bg-[#991B1B] active:bg-[#7F1D1D] text-white border border-transparent shadow-sm',
   warning:
