@@ -16,6 +16,7 @@ import {
   registrarIngresoSchema,
   registrarTrasladoSchema,
 } from '../src/routes/inventario';
+import { consultarKardexQuerySchema } from '../src/routes/kardex';
 import { ROLES, type AuthUser, type EnvBindings } from '../src/types/env';
 
 function createMockKv() {
@@ -343,6 +344,24 @@ describe('Bloque 2 (Dev 1) — Catálogo, Inventario, Kárdex y Configuración',
         env,
       );
       expect(ownerInvalidRuc.status).toBe(400);
+    });
+  });
+
+  describe('Kárdex — Filtro por usuario (RF-056) y validación UUID', () => {
+    it('acepta usuario_id con UUID sintético en consultarKardexQuerySchema y rechaza UUID inválido en GET /api/kardex', async () => {
+      const parsed = consultarKardexQuerySchema.parse({
+        usuario_id: ownerUser.id,
+        ubicacion_id: SEED_ALM_1,
+      });
+      expect(parsed.usuario_id).toBe(ownerUser.id);
+
+      const app = createApp();
+      const badRes = await app.request(
+        '/api/kardex?usuario_id=no-es-uuid',
+        { headers: { Authorization: `Bearer ${ownerToken}` } },
+        env,
+      );
+      expect(badRes.status).toBe(400);
     });
   });
 });

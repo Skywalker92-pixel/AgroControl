@@ -10,6 +10,7 @@ import { Login } from './pages/Login';
 
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Catalogo = lazy(() => import('./pages/Catalogo').then((m) => ({ default: m.Catalogo })));
+const Almacenes = lazy(() => import('./pages/Almacenes').then((m) => ({ default: m.Almacenes })));
 const StockKardex = lazy(() => import('./pages/StockKardex').then((m) => ({ default: m.StockKardex })));
 const Movimientos = lazy(() => import('./pages/Movimientos').then((m) => ({ default: m.Movimientos })));
 const Despacho = lazy(() => import('./pages/Despacho').then((m) => ({ default: m.Despacho })));
@@ -98,6 +99,20 @@ export const App: React.FC = () => {
             <Route element={<Layout />}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/catalogo" element={<Catalogo />} />
+              <Route
+                path="/almacenes"
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[
+                      'ADMINISTRADOR_PROPIETARIO',
+                      'ADMINISTRADOR_SECUNDARIO',
+                      'OPERADOR_ALMACEN',
+                    ]}
+                  />
+                }
+              >
+                <Route index element={<Almacenes />} />
+              </Route>
               <Route path="/stock" element={<StockKardex />} />
               <Route
                 path="/movimientos"
