@@ -18,3 +18,4 @@ export { SearchInput, type SearchInputProps } from './SearchInput';
 export { Stepper, type StepperProps, type StepItem } from './Stepper';
 export { DataTable, type DataTableProps, type DataTableColumn } from './DataTable';
 export { Pagination } from '../Pagination';
+export { ThemeToggle, type ThemeToggleProps } from './ThemeToggle';

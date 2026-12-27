@@ -5,6 +5,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { ProtectedRoute } from './components/ProtectedRoute';
 import { LoadingState } from './components/ui';
+import { useThemeStore } from './store/themeStore';
 
 // Superficie PC cargada bajo demanda (React.lazy — Fase 07 C6: APK < 150KB gzip)
 const Layout = lazy(() => import('./components/Layout').then((m) => ({ default: m.Layout })));
@@ -57,11 +58,12 @@ const queryClient = new QueryClient({
 
 export const App: React.FC = () => {
   const isNativeApk = Capacitor.isNativePlatform();
+  const theme = useThemeStore((s) => s.theme);
 
   return (
     <QueryClientProvider client={queryClient}>
       <MobileSplashScreen />
-      <Toaster richColors position="top-right" closeButton />
+      <Toaster theme={theme} richColors position="top-right" closeButton />
       <BrowserRouter>
         <Suspense fallback={<LoadingState label="Cargando módulo..." className="min-h-[60dvh]" />}>
           <Routes>
