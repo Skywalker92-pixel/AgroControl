@@ -87,6 +87,9 @@ kardexRoutes.get('/', async (c) => {
       conditions.push(eq(movimientoKardex.ubicacionId, ubicacionId));
       baseScopeConditions.push(eq(movimientoKardex.ubicacionId, ubicacionId));
     }
+    if (usuarioId) {
+      conditions.push(eq(movimientoKardex.usuarioId, usuarioId));
+    }
     if (query.tipo) {
       conditions.push(eq(movimientoKardex.tipo, query.tipo));
     }
@@ -158,6 +161,44 @@ kardexRoutes.get('/', async (c) => {
     const variacionPeriodo = Number(Number(aggPeriodo?.variacion ?? 0).toFixed(3));
     const saldoFinalPeriodo = Number((saldoInicialPeriodo + variacionPeriodo).toFixed(3));
 
+    // Cálculo exacto en SQL del saldo acumulado resultante después de cada movimiento (RF-054)
+    const saldoPorMovimiento = new Map<string, number>();
+    if (rows.length > 0) {
+      const uniqueProdIds = Array.from(new Set(rows.map((r) => r.mov.productoId)));
+      const uniqueUbicIds = Array.from(new Set(rows.map((r) => r.mov.ubicacionId)));
+      const pageRowIds = rows.map((r) => r.mov.id);
+
+      const runningRes = await db.execute<{ id: string; saldo_posterior: string }>(sql`
+        WITH running AS (
+          SELECT
+            id,
+            SUM(cantidad_base) OVER (
+              PARTITION BY producto_id, ubicacion_id
+              ORDER BY fecha_operacion ASC, fecha_registro ASC, id ASC
+            ) AS saldo_posterior
+          FROM movimiento_kardex
+          WHERE producto_id IN (${sql.join(
+            uniqueProdIds.map((id) => sql`${id}::uuid`),
+            sql`, `,
+          )})
+            AND ubicacion_id IN (${sql.join(
+              uniqueUbicIds.map((id) => sql`${id}::uuid`),
+              sql`, `,
+            )})
+        )
+        SELECT id, saldo_posterior
+        FROM running
+        WHERE id IN (${sql.join(
+          pageRowIds.map((id) => sql`${id}::uuid`),
+          sql`, `,
+        )})
+      `);
+
+      for (const r of runningRes.rows) {
+        saldoPorMovimiento.set(r.id, Number(Number(r.saldo_posterior).toFixed(3)));
+      }
+    }
+
     return {
       total,
       pagina: query.page,
@@ -166,21 +207,31 @@ kardexRoutes.get('/', async (c) => {
       saldo_inicial_periodo: saldoInicialPeriodo,
       variacion_periodo: variacionPeriodo,
       saldo_final_periodo: saldoFinalPeriodo,
-      items: rows.map(({ mov, prod, ubic, usr }) => ({
-        id: mov.id,
-        producto: prod,
-        ubicacion: ubic,
-        tipo: mov.tipo,
-        cantidad_base: Number(mov.cantidadBase),
-        costo_unitario: mov.costoUnitario !== null ? Number(mov.costoUnitario) : null,
-        documento_tipo: mov.documentoTipo,
-        documento_id: mov.documentoId,
-        movimiento_ref_id: mov.movimientoRefId,
-        motivo: mov.motivo,
-        usuario: usr,
-        fecha_operacion: mov.fechaOperacion,
-        fecha_registro: mov.fechaRegistro,
-      })),
+      items: rows.map(({ mov, prod, ubic, usr }) => {
+        const cantidadNum = Number(mov.cantidadBase);
+        const saldoPosterior = saldoPorMovimiento.get(mov.id);
+        const saldoPrevio =
+          saldoPosterior !== undefined
+            ? Number((saldoPosterior - cantidadNum).toFixed(3))
+            : undefined;
+        return {
+          id: mov.id,
+          producto: prod,
+          ubicacion: ubic,
+          tipo: mov.tipo,
+          cantidad_base: cantidadNum,
+          saldo_previo: saldoPrevio,
+          saldo_posterior: saldoPosterior,
+          costo_unitario: mov.costoUnitario !== null ? Number(mov.costoUnitario) : null,
+          documento_tipo: mov.documentoTipo,
+          documento_id: mov.documentoId,
+          movimiento_ref_id: mov.movimientoRefId,
+          motivo: mov.motivo,
+          usuario: usr,
+          fecha_operacion: mov.fechaOperacion,
+          fecha_registro: mov.fechaRegistro,
+        };
+      }),
     };
   });
 

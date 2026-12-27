@@ -15,247 +15,350 @@ import {
   ShieldAlert,
   FileSearch,
   Building2,
+  Warehouse,
   Wallet,
-  X
+  PanelLeftClose,
+  PanelLeftOpen,
+  X,
 } from 'lucide-react';
 import { useAuthStore } from '../store/authStore';
+import type { RolUsuario } from '../types';
 
-export const Sidebar: React.FC<{ onClose?: () => void }> = ({ onClose }) => {
+interface NavGroup {
+  titulo: string;
+  items: Array<{
+    to: string;
+    label: string;
+    icon: React.FC<{ className?: string }>;
+    roles: RolUsuario[];
+  }>;
+}
+
+const NAV_GROUPS: NavGroup[] = [
+  {
+    titulo: 'Inicio',
+    items: [
+      {
+        to: '/',
+        label: 'Panel Principal',
+        icon: LayoutDashboard,
+        roles: [
+          'ADMINISTRADOR_PROPIETARIO',
+          'ADMINISTRADOR_SECUNDARIO',
+          'OPERADOR_ALMACEN',
+          'VENDEDOR',
+        ],
+      },
+    ],
+  },
+  {
+    titulo: 'Inventario',
+    items: [
+      {
+        to: '/catalogo',
+        label: 'Catálogo & Precios',
+        icon: Boxes,
+        roles: [
+          'ADMINISTRADOR_PROPIETARIO',
+          'ADMINISTRADOR_SECUNDARIO',
+          'OPERADOR_ALMACEN',
+          'VENDEDOR',
+        ],
+      },
+      {
+        to: '/stock',
+        label: 'Stock & Kárdex',
+        icon: Layers,
+        roles: [
+          'ADMINISTRADOR_PROPIETARIO',
+          'ADMINISTRADOR_SECUNDARIO',
+          'OPERADOR_ALMACEN',
+          'VENDEDOR',
+        ],
+      },
+      {
+        to: '/movimientos',
+        label: 'Movimientos',
+        icon: ArrowLeftRight,
+        roles: [
+          'ADMINISTRADOR_PROPIETARIO',
+          'ADMINISTRADOR_SECUNDARIO',
+          'OPERADOR_ALMACEN',
+        ],
+      },
+      {
+        to: '/almacenes',
+        label: 'Almacenes y Zonas',
+        icon: Warehouse,
+        roles: [
+          'ADMINISTRADOR_PROPIETARIO',
+          'ADMINISTRADOR_SECUNDARIO',
+          'OPERADOR_ALMACEN',
+        ],
+      },
+    ],
+  },
+  {
+    titulo: 'Ventas',
+    items: [
+      {
+        to: '/despacho',
+        label: 'Pedidos & Despacho',
+        icon: ClipboardList,
+        roles: [
+          'ADMINISTRADOR_PROPIETARIO',
+          'ADMINISTRADOR_SECUNDARIO',
+          'OPERADOR_ALMACEN',
+          'VENDEDOR',
+        ],
+      },
+      {
+        to: '/clientes',
+        label: 'Clientes',
+        icon: Users,
+        roles: [
+          'ADMINISTRADOR_PROPIETARIO',
+          'ADMINISTRADOR_SECUNDARIO',
+          'OPERADOR_ALMACEN',
+          'VENDEDOR',
+        ],
+      },
+      {
+        to: '/creditos',
+        label: 'Cuentas por Cobrar',
+        icon: Wallet,
+        roles: [
+          'ADMINISTRADOR_PROPIETARIO',
+          'ADMINISTRADOR_SECUNDARIO',
+          'OPERADOR_ALMACEN',
+        ],
+      },
+    ],
+  },
+  {
+    titulo: 'Distribución',
+    items: [
+      {
+        to: '/distribucion',
+        label: 'Distribución y Rutas',
+        icon: Truck,
+        roles: [
+          'ADMINISTRADOR_PROPIETARIO',
+          'ADMINISTRADOR_SECUNDARIO',
+          'OPERADOR_ALMACEN',
+          'VENDEDOR',
+        ],
+      },
+    ],
+  },
+  {
+    titulo: 'Reportes',
+    items: [
+      {
+        to: '/reportes',
+        label: 'Reportes & Conciliación',
+        icon: FileText,
+        roles: [
+          'ADMINISTRADOR_PROPIETARIO',
+          'ADMINISTRADOR_SECUNDARIO',
+          'OPERADOR_ALMACEN',
+          'VENDEDOR',
+        ],
+      },
+    ],
+  },
+  {
+    titulo: 'Operaciones Móviles',
+    items: [
+      {
+        to: '/dispositivos',
+        label: 'Terminales Móviles',
+        icon: Smartphone,
+        roles: ['ADMINISTRADOR_PROPIETARIO', 'ADMINISTRADOR_SECUNDARIO'],
+      },
+      {
+        to: '/operaciones-observadas',
+        label: 'Operaciones Observadas',
+        icon: ShieldAlert,
+        roles: [
+          'ADMINISTRADOR_PROPIETARIO',
+          'ADMINISTRADOR_SECUNDARIO',
+          'OPERADOR_ALMACEN',
+        ],
+      },
+    ],
+  },
+  {
+    titulo: 'Administración',
+    items: [
+      {
+        to: '/usuarios',
+        label: 'Gestión de Usuarios',
+        icon: ShieldCheck,
+        roles: ['ADMINISTRADOR_PROPIETARIO', 'ADMINISTRADOR_SECUNDARIO'],
+      },
+      {
+        to: '/auditoria',
+        label: 'Auditoría',
+        icon: FileSearch,
+        roles: ['ADMINISTRADOR_PROPIETARIO', 'ADMINISTRADOR_SECUNDARIO'],
+      },
+      {
+        to: '/configuracion',
+        label: 'Configuración Empresa',
+        icon: Building2,
+        roles: ['ADMINISTRADOR_PROPIETARIO', 'ADMINISTRADOR_SECUNDARIO'],
+      },
+    ],
+  },
+];
+
+export interface SidebarProps {
+  onClose?: () => void;
+  collapsed?: boolean;
+  onToggleCollapse?: () => void;
+}
+
+export const Sidebar: React.FC<SidebarProps> = ({
+  onClose,
+  collapsed = false,
+  onToggleCollapse,
+}) => {
   const { usuario } = useAuthStore();
 
-  const navItems = [
-    {
-      to: '/',
-      label: 'Panel Principal',
-      icon: LayoutDashboard,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-        'OPERADOR_ALMACEN',
-        'VENDEDOR',
-      ],
-    },
-    {
-      to: '/catalogo',
-      label: 'Catálogo & Precios',
-      icon: Boxes,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-        'OPERADOR_ALMACEN',
-        'VENDEDOR',
-      ],
-    },
-    {
-      to: '/stock',
-      label: 'Stock & Kárdex',
-      icon: Layers,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-        'OPERADOR_ALMACEN',
-        'VENDEDOR',
-      ],
-    },
-    {
-      to: '/movimientos',
-      label: 'Movimientos (E/S/T/A)',
-      icon: ArrowLeftRight,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-        'OPERADOR_ALMACEN',
-      ],
-    },
-    {
-      to: '/despacho',
-      label: 'Pedidos & Despacho',
-      icon: ClipboardList,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-        'OPERADOR_ALMACEN',
-        'VENDEDOR',
-      ],
-    },
-    {
-      to: '/distribucion',
-      label: 'Distribución (Ruta)',
-      icon: Truck,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-        'OPERADOR_ALMACEN',
-        'VENDEDOR',
-      ],
-    },
-    {
-      to: '/clientes',
-      label: 'Directorio de Clientes',
-      icon: Users,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-        'OPERADOR_ALMACEN',
-        'VENDEDOR',
-      ],
-    },
-    {
-      to: '/creditos',
-      label: 'Cuentas por Cobrar',
-      icon: Wallet,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-        'OPERADOR_ALMACEN',
-      ],
-    },
-    {
-      to: '/reportes',
-      label: 'Reportes & Conciliación',
-      icon: FileText,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-        'OPERADOR_ALMACEN',
-        'VENDEDOR',
-      ],
-    },
-    {
-      to: '/operaciones-observadas',
-      label: 'Operaciones Observadas',
-      icon: ShieldAlert,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-        'OPERADOR_ALMACEN',
-      ],
-    },
-    {
-      to: '/dispositivos',
-      label: 'Terminales Móviles',
-      icon: Smartphone,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-      ],
-    },
-    {
-      to: '/usuarios',
-      label: 'Gestión de Usuarios',
-      icon: ShieldCheck,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-      ],
-    },
-    {
-      to: '/auditoria',
-      label: 'Auditoría del Sistema',
-      icon: FileSearch,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-      ],
-    },
-    {
-      to: '/configuracion',
-      label: 'Configuración Empresa',
-      icon: Building2,
-      roles: [
-        'ADMINISTRADOR_PROPIETARIO',
-        'ADMINISTRADOR_SECUNDARIO',
-      ],
-    },
-  ];
-
   return (
-    <aside className="w-[280px] bg-[#eef3ef] text-[#4a6352] flex flex-col flex-shrink-0 h-full relative z-20 shadow-[4px_0_24px_rgba(0,0,0,0.03)] border-r border-[#dce5df]/60">
-      {/* Botón cerrar para móvil */}
-      {onClose && (
-        <button 
-          onClick={onClose}
-          className="lg:hidden absolute top-4 right-4 p-2 bg-[#dce5df] text-[#3b5e47] rounded-full hover:bg-[#c8d6ce]"
-        >
-          <X className="w-5 h-5" />
-        </button>
-      )}
+    <aside
+      aria-label="Menú principal"
+      className={`${
+        collapsed ? 'w-[76px]' : 'w-[264px]'
+      } bg-[#F1F5F9] text-[#475569] flex flex-col flex-shrink-0 h-full border-r border-[#E2E8F0] transition-all duration-200 relative z-20`}
+    >
+      {/* Cabecera de marca + controles */}
+      <div
+        className={`h-16 px-4 flex items-center ${
+          collapsed ? 'justify-center' : 'justify-between'
+        } border-b border-[#E2E8F0] bg-white shrink-0`}
+      >
+        <div className="flex items-center gap-2.5 min-w-0">
+          <div className="w-9 h-9 rounded-lg bg-[#166534] flex items-center justify-center text-white shrink-0 shadow-sm">
+            <Sprout className="w-5 h-5" aria-hidden="true" />
+          </div>
+          {!collapsed && (
+            <div className="min-w-0">
+              <span className="font-bold text-[#0F172A] text-sm leading-none block truncate">
+                AgroControl <span className="text-[#166534]">Pro</span>
+              </span>
+              <span className="text-[11px] text-[#64748B] font-medium mt-0.5 block truncate">
+                Gestión Comercial
+              </span>
+            </div>
+          )}
+        </div>
 
-      {/* Logotipo del Sistema Central */}
-      <div className="h-24 px-8 flex items-center gap-4 bg-transparent pt-4">
-        <div className="w-11 h-11 rounded-[14px] bg-[#3b5e47] flex items-center justify-center text-white shadow-lg shadow-[#3b5e47]/30">
-          <Sprout className="w-6 h-6" />
-        </div>
-        <div>
-          <h1 className="font-black text-[#2d4735] text-[1.1rem] leading-none tracking-tight">
-            AgroControl <span className="text-[#529363]">Pro</span>
-          </h1>
-          <span className="text-[10px] text-[#7a9382] font-bold tracking-wide mt-1 block">
-            PC Local Comercial
-          </span>
-        </div>
+        {onClose && (
+          <button
+            type="button"
+            onClick={onClose}
+            aria-label="Cerrar menú lateral"
+            className="lg:hidden p-2 rounded-btn text-[#475569] hover:bg-[#F1F5F9]"
+          >
+            <X className="w-5 h-5" aria-hidden="true" />
+          </button>
+        )}
+
+        {onToggleCollapse && (
+          <button
+            type="button"
+            onClick={onToggleCollapse}
+            aria-label={collapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
+            title={collapsed ? 'Expandir menú' : 'Contraer menú'}
+            className="hidden lg:inline-flex p-1.5 rounded-btn text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
+          >
+            {collapsed ? (
+              <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
+            ) : (
+              <PanelLeftClose className="w-4 h-4" aria-hidden="true" />
+            )}
+          </button>
+        )}
       </div>
 
-      {/* Menú de Navegación */}
-      <nav className="flex-1 px-5 py-6 space-y-1.5 overflow-y-auto no-scrollbar">
-        {navItems
-          .filter((item) => usuario?.rol && item.roles.includes(usuario.rol))
-          .map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.to}
-                to={item.to}
-                end={item.to === '/'}
-                onClick={onClose}
-                className={({ isActive }) =>
-                  `flex items-center gap-3.5 px-4 py-3.5 rounded-full text-[13px] font-bold transition-all ${
-                    isActive
-                      ? 'bg-[#dce5df] text-[#2d4735] shadow-sm'
-                      : 'text-[#5a7563] hover:text-[#2d4735] hover:bg-[#dce5df]/50'
-                  }`
-                }
-              >
-                {({ isActive }) => (
-                  <>
-                    <Icon className={`w-[18px] h-[18px] flex-shrink-0 ${isActive ? 'text-[#3b5e47]' : 'text-[#7a9382]'}`} />
-                    <span>{item.label}</span>
-                  </>
-                )}
-              </NavLink>
-            );
-          })}
+      {/* Navegación agrupada con scroll independiente */}
+      <nav className="flex-1 min-h-0 px-3 py-4 space-y-5 overflow-y-auto">
+        {NAV_GROUPS.map((group) => {
+          const visibleItems = group.items.filter(
+            (item) => usuario?.rol && item.roles.includes(usuario.rol),
+          );
+          if (visibleItems.length === 0) return null;
+
+          return (
+            <div key={group.titulo} className="space-y-1">
+              {!collapsed && (
+                <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                  {group.titulo}
+                </p>
+              )}
+              {visibleItems.map((item) => {
+                const Icon = item.icon;
+                return (
+                  <NavLink
+                    key={item.to}
+                    to={item.to}
+                    end={item.to === '/'}
+                    onClick={onClose}
+                    title={collapsed ? item.label : undefined}
+                    className={({ isActive }) =>
+                      `flex items-center ${
+                        collapsed ? 'justify-center px-2' : 'gap-3 px-3'
+                      } min-h-[40px] py-2 rounded-btn text-[13px] font-semibold transition-colors ${
+                        isActive
+                          ? 'bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]'
+                          : 'text-[#475569] hover:text-[#0F172A] hover:bg-white'
+                      }`
+                    }
+                  >
+                    {({ isActive }) => (
+                      <>
+                        <Icon
+                          className={`w-4 h-4 shrink-0 ${
+                            isActive ? 'text-[#166534]' : 'text-[#64748B]'
+                          }`}
+                        />
+                        {!collapsed && <span className="truncate">{item.label}</span>}
+                      </>
+                    )}
+                  </NavLink>
+                );
+              })}
+            </div>
+          );
+        })}
       </nav>
 
-      {/* Botón de acceso directo a Terminal Móvil de Ruta */}
-      <div className="px-6 py-4">
+      {/* Acceso directo a App Móvil */}
+      <div className="p-3 border-t border-[#E2E8F0] bg-white shrink-0">
         <NavLink
           to="/movil"
           onClick={onClose}
-          className="flex items-center gap-3 px-4 py-4 rounded-[1.5rem] text-xs font-bold bg-white border border-[#dce5df] text-[#2d4735] hover:shadow-md transition-all shadow-sm group relative overflow-hidden"
+          title={collapsed ? 'App Móvil Ruta (Offline)' : undefined}
+          className={`flex items-center ${
+            collapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2.5'
+          } rounded-card border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#166534] transition-colors`}
         >
-          {/* Sutil fondo verde en el hover */}
-          <div className="absolute inset-0 bg-[#f4f8f5] opacity-0 group-hover:opacity-100 transition-opacity"></div>
-          
-          <div className="relative z-10 w-9 h-9 rounded-xl bg-[#3b5e47] text-white flex items-center justify-center group-hover:scale-105 transition-transform shadow-md shadow-[#3b5e47]/20">
-            <Smartphone className="w-4 h-4" />
+          <div className="w-8 h-8 rounded-btn bg-[#166534] text-white flex items-center justify-center shrink-0">
+            <Smartphone className="w-4 h-4" aria-hidden="true" />
           </div>
-          <div className="relative z-10 min-w-0">
-            <span className="block leading-tight text-[#2d4735] font-black">App Móvil Ruta</span>
-            <span className="text-[9px] text-[#529363] font-bold uppercase tracking-widest mt-0.5 block">Modo Offline-First</span>
-          </div>
+          {!collapsed && (
+            <div className="min-w-0">
+              <span className="block text-xs font-bold text-[#0F172A] truncate">
+                App Móvil Ruta
+              </span>
+              <span className="block text-[11px] text-[#166534] font-medium truncate">
+                Modo sin conexión
+              </span>
+            </div>
+          )}
         </NavLink>
-      </div>
-
-      {/* Footer del Sidebar */}
-      <div className="p-6 bg-transparent text-[10px] text-[#7a9382]">
-        <div className="flex items-center gap-2 mb-2">
-          <ShieldCheck className="w-4 h-4 text-[#529363]" />
-          <span className="font-extrabold text-[#4a6352] uppercase tracking-wider">Única Fuente de Verdad</span>
-        </div>
-        <p className="leading-relaxed font-medium">
-          Base de datos relacional local blindada con Kárdex inmutable y triple saldo.
-        </p>
       </div>
     </aside>
   );

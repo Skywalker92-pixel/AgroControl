@@ -46,6 +46,13 @@ export const authApi = {
     const { data } = await apiClient.get('/auth/perfil');
     return data;
   },
+  cambiarPassword: async (password_actual: string, password_nueva: string) => {
+    const { data } = await apiClient.patch('/auth/cambiar-password', {
+      password_actual,
+      password_nueva,
+    });
+    return data;
+  },
 };
 
 export const ubicacionesApi = {
@@ -111,22 +118,28 @@ export const catalogoApi = {
 };
 
 export const stockApi = {
-  consultar: async (ubicacionId?: string, productoId?: string): Promise<StockItem[]> => {
+  consultar: async (
+    ubicacionId?: string,
+    productoId?: string,
+    signal?: AbortSignal,
+  ): Promise<StockItem[]> => {
     const { data } = await apiClient.get<StockItem[]>('/stock', {
       params: { ubicacion_id: ubicacionId, producto_id: productoId },
+      signal,
     });
     return data;
   },
 };
 
 export const kardexApi = {
-  consultar: async (params: any) => {
-    const { data } = await apiClient.get('/kardex', { params });
+  consultar: async (params: any, signal?: AbortSignal) => {
+    const { data } = await apiClient.get('/kardex', { params, signal });
     return data;
   },
-  conciliar: async (productoId: string, ubicacionId: string) => {
+  conciliar: async (productoId: string, ubicacionId: string, signal?: AbortSignal) => {
     const { data } = await apiClient.get('/kardex/conciliacion', {
       params: { producto_id: productoId, ubicacion_id: ubicacionId },
+      signal,
     });
     return data;
   },
@@ -534,8 +547,33 @@ export const syncApi = {
 };
 
 export const almacenesApi = {
-  listar: async (params?: { tipo?: string; padreId?: string; soloActivos?: boolean }): Promise<Ubicacion[]> => {
+  listar: async (params?: {
+    tipo?: string;
+    padreId?: string;
+    soloActivos?: boolean;
+  }): Promise<Ubicacion[]> => {
     const { data } = await apiClient.get<Ubicacion[]>('/almacenes', { params });
+    return data;
+  },
+  crear: async (datos: {
+    tipo: 'ALMACEN' | 'ZONA';
+    codigo: string;
+    nombre: string;
+    padre_id?: string | null;
+  }): Promise<Ubicacion> => {
+    const { data } = await apiClient.post<Ubicacion>('/almacenes', datos);
+    return data;
+  },
+  actualizar: async (
+    id: string,
+    datos: {
+      codigo?: string;
+      nombre?: string;
+      padre_id?: string | null;
+      activo?: boolean;
+    },
+  ): Promise<Ubicacion> => {
+    const { data } = await apiClient.patch<Ubicacion>(`/almacenes/${id}`, datos);
     return data;
   },
 };

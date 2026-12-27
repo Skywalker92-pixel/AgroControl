@@ -4,16 +4,24 @@ import { Capacitor } from '@capacitor/core';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Toaster } from 'sonner';
 import { ProtectedRoute } from './components/ProtectedRoute';
+import { LoadingState } from './components/ui';
 
 // Superficie PC cargada bajo demanda (React.lazy — Fase 07 C6: APK < 150KB gzip)
 const Layout = lazy(() => import('./components/Layout').then((m) => ({ default: m.Layout })));
 const Login = lazy(() => import('./pages/Login').then((m) => ({ default: m.Login })));
 const Dashboard = lazy(() => import('./pages/Dashboard').then((m) => ({ default: m.Dashboard })));
 const Catalogo = lazy(() => import('./pages/Catalogo').then((m) => ({ default: m.Catalogo })));
+const Almacenes = lazy(() => import('./pages/Almacenes').then((m) => ({ default: m.Almacenes })));
 const StockKardex = lazy(() => import('./pages/StockKardex').then((m) => ({ default: m.StockKardex })));
 const Movimientos = lazy(() => import('./pages/Movimientos').then((m) => ({ default: m.Movimientos })));
 const Despacho = lazy(() => import('./pages/Despacho').then((m) => ({ default: m.Despacho })));
 const Clientes = lazy(() => import('./pages/Clientes').then((m) => ({ default: m.Clientes })));
+const CuentasPorCobrar = lazy(() =>
+  import('./pages/CuentasPorCobrar').then((m) => ({ default: m.CuentasPorCobrar })),
+);
+const DevRespaldos = lazy(() =>
+  import('./pages/DevRespaldos').then((m) => ({ default: m.DevRespaldos })),
+);
 const Reportes = lazy(() => import('./pages/Reportes').then((m) => ({ default: m.Reportes })));
 const Distribucion = lazy(() => import('./pages/Distribucion').then((m) => ({ default: m.Distribucion })));
 const OperacionesObservadas = lazy(() =>
@@ -27,14 +35,8 @@ const Auditoria = lazy(() => import('./pages/Auditoria').then((m) => ({ default:
 const ConfiguracionEmpresa = lazy(() =>
   import('./pages/ConfiguracionEmpresa').then((m) => ({ default: m.ConfiguracionEmpresa })),
 );
-const CuentasPorCobrar = lazy(() =>
-  import('./pages/CuentasPorCobrar').then((m) => ({ default: m.CuentasPorCobrar })),
-);
-const DevRespaldos = lazy(() =>
-  import('./pages/DevRespaldos').then((m) => ({ default: m.DevRespaldos })),
-);
 
-// Módulos Móviles Offline-First (HITO 12 - MOD-M01 al MOD-M07)
+// Módulos Móviles Offline-First (MOD-M01 al MOD-M07)
 import { MovilLayout } from './components/movil/MovilLayout';
 import { MobileSplashScreen } from './components/movil/MobileSplashScreen';
 import { MovilLogin } from './pages/movil/MovilLogin';
@@ -61,14 +63,8 @@ export const App: React.FC = () => {
       <MobileSplashScreen />
       <Toaster richColors position="top-right" closeButton />
       <BrowserRouter>
-        <Suspense
-          fallback={
-            <div className="min-h-screen bg-[#020B14] text-[#EEFAF6] flex items-center justify-center text-sm font-bold">
-              Cargando...
-            </div>
-          }
-        >
-        <Routes>
+        <Suspense fallback={<LoadingState label="Cargando módulo..." className="min-h-[60dvh]" />}>
+          <Routes>
           {/* Autenticación Web Central y Móvil */}
           <Route
             path="/login"
@@ -114,6 +110,20 @@ export const App: React.FC = () => {
             <Route element={<Layout />}>
               <Route path="/" element={<Dashboard />} />
               <Route path="/catalogo" element={<Catalogo />} />
+              <Route
+                path="/almacenes"
+                element={
+                  <ProtectedRoute
+                    allowedRoles={[
+                      'ADMINISTRADOR_PROPIETARIO',
+                      'ADMINISTRADOR_SECUNDARIO',
+                      'OPERADOR_ALMACEN',
+                    ]}
+                  />
+                }
+              >
+                <Route index element={<Almacenes />} />
+              </Route>
               <Route path="/stock" element={<StockKardex />} />
               <Route
                 path="/movimientos"
@@ -221,7 +231,7 @@ export const App: React.FC = () => {
             path="*"
             element={<Navigate to={isNativeApk ? '/movil/carga' : '/'} replace />}
           />
-        </Routes>
+          </Routes>
         </Suspense>
       </BrowserRouter>
     </QueryClientProvider>
