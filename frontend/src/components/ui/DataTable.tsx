@@ -64,7 +64,7 @@ export function DataTable<T>({
                       : col.align === 'center'
                       ? 'text-center'
                       : 'text-left'
-                  } ${col.stickyLeft ? 'sticky left-0 bg-[#F1F5F9] z-10' : ''} ${col.className || ''}`}
+                  } ${col.stickyLeft ? 'sticky left-0 bg-[#F1F5F9] dark:bg-slate-800 z-10' : ''} ${col.className || ''}`}
                 >
                   {col.header}
                 </th>
@@ -100,7 +100,7 @@ export function DataTable<T>({
                           : col.align === 'center'
                           ? 'text-center'
                           : 'text-left'
-                      } ${col.stickyLeft ? 'sticky left-0 bg-white z-10' : ''} ${col.className || ''}`}
+                      } ${col.stickyLeft ? 'sticky left-0 bg-white dark:bg-slate-900 z-10' : ''} ${col.className || ''}`}
                     >
                       {col.render(row)}
                     </td>

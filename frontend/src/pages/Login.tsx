@@ -12,7 +12,7 @@ import {
 import { useAuthStore } from '../store/authStore';
 import { authApi } from '../api/services';
 import { normalizeHttpError } from '../lib/httpError';
-import { Alert, Button } from '../components/ui';
+import { Alert, Button, ThemeToggle } from '../components/ui';
 
 const IS_DEV_MODE = import.meta.env.DEV;
 
@@ -59,8 +59,12 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F8FAFC] flex flex-col justify-center items-center p-4 font-sans">
-      <div className="w-full max-w-[420px] bg-white rounded-modal shadow-lg border border-[#E2E8F0] overflow-hidden">
+    <div className="min-h-dvh bg-[#F8FAFC] dark:bg-[#0B1120] flex flex-col justify-center items-center p-4 font-sans relative transition-colors">
+      <div className="fixed top-4 right-4 z-10">
+        <ThemeToggle showLabel />
+      </div>
+
+      <div className="w-full max-w-[420px] bg-white dark:bg-slate-900 rounded-modal shadow-lg border border-[#E2E8F0] dark:border-slate-800 overflow-hidden">
         {/* Encabezado limpio sin superposiciones */}
         <div className="bg-[#166534] px-6 py-7 text-center text-white">
           <div className="w-12 h-12 rounded-card bg-white/15 border border-white/20 flex items-center justify-center mx-auto mb-3">

@@ -14,20 +14,20 @@ export interface AlertProps {
 
 const ALERT_STYLES: Record<AlertVariant, { wrapper: string; icon: React.ReactNode }> = {
   success: {
-    wrapper: 'bg-[#DCFCE7] border-[#86EFAC] text-[#14532D]',
-    icon: <CheckCircle2 className="w-5 h-5 text-[#15803D] shrink-0" aria-hidden="true" />,
+    wrapper: 'bg-[#DCFCE7] dark:bg-emerald-950/60 border-[#86EFAC] dark:border-emerald-800 text-[#14532D] dark:text-emerald-200',
+    icon: <CheckCircle2 className="w-5 h-5 text-[#15803D] dark:text-emerald-400 shrink-0" aria-hidden="true" />,
   },
   info: {
-    wrapper: 'bg-[#DBEAFE] border-[#93C5FD] text-[#1E3A8A]',
-    icon: <Info className="w-5 h-5 text-[#1D4ED8] shrink-0" aria-hidden="true" />,
+    wrapper: 'bg-[#DBEAFE] dark:bg-blue-950/60 border-[#93C5FD] dark:border-blue-800 text-[#1E3A8A] dark:text-blue-200',
+    icon: <Info className="w-5 h-5 text-[#1D4ED8] dark:text-blue-400 shrink-0" aria-hidden="true" />,
   },
   warning: {
-    wrapper: 'bg-[#FEF3C7] border-[#FCD34D] text-[#78350F]',
-    icon: <AlertTriangle className="w-5 h-5 text-[#A16207] shrink-0" aria-hidden="true" />,
+    wrapper: 'bg-[#FEF3C7] dark:bg-amber-950/60 border-[#FCD34D] dark:border-amber-800 text-[#78350F] dark:text-amber-200',
+    icon: <AlertTriangle className="w-5 h-5 text-[#A16207] dark:text-amber-400 shrink-0" aria-hidden="true" />,
   },
   danger: {
-    wrapper: 'bg-[#FEE2E2] border-[#FCA5A5] text-[#7F1D1D]',
-    icon: <XCircle className="w-5 h-5 text-[#B91C1C] shrink-0" aria-hidden="true" />,
+    wrapper: 'bg-[#FEE2E2] dark:bg-red-950/60 border-[#FCA5A5] dark:border-red-800 text-[#7F1D1D] dark:text-red-200',
+    icon: <XCircle className="w-5 h-5 text-[#B91C1C] dark:text-red-400 shrink-0" aria-hidden="true" />,
   },
 };
 

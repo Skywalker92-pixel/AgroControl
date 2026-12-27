@@ -231,13 +231,13 @@ export const Sidebar: React.FC<SidebarProps> = ({
       aria-label="Menú principal"
       className={`${
         collapsed ? 'w-[76px]' : 'w-[264px]'
-      } bg-[#F1F5F9] text-[#475569] flex flex-col flex-shrink-0 h-full border-r border-[#E2E8F0] transition-all duration-200 relative z-20`}
+      } bg-[#F1F5F9] dark:bg-slate-900 text-[#475569] dark:text-slate-300 flex flex-col flex-shrink-0 h-full border-r border-[#E2E8F0] dark:border-slate-800 transition-all duration-200 relative z-20`}
     >
       {/* Cabecera de marca + controles */}
       <div
         className={`h-16 px-4 flex items-center ${
           collapsed ? 'justify-center' : 'justify-between'
-        } border-b border-[#E2E8F0] bg-white shrink-0`}
+        } border-b border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
           <div className="w-9 h-9 rounded-lg bg-[#166534] flex items-center justify-center text-white shrink-0 shadow-sm">
@@ -245,10 +245,10 @@ export const Sidebar: React.FC<SidebarProps> = ({
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <span className="font-bold text-[#0F172A] text-sm leading-none block truncate">
-                AgroControl <span className="text-[#166534]">Pro</span>
+              <span className="font-bold text-[#0F172A] dark:text-slate-100 text-sm leading-none block truncate">
+                AgroControl <span className="text-[#166534] dark:text-emerald-400">Pro</span>
               </span>
-              <span className="text-[11px] text-[#64748B] font-medium mt-0.5 block truncate">
+              <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium mt-0.5 block truncate">
                 Gestión Comercial
               </span>
             </div>
@@ -260,7 +260,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Cerrar menú lateral"
-            className="lg:hidden p-2 rounded-btn text-[#475569] hover:bg-[#F1F5F9]"
+            className="lg:hidden p-2 rounded-btn text-[#475569] dark:text-slate-300 hover:bg-[#F1F5F9] dark:hover:bg-slate-800"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -272,7 +272,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onToggleCollapse}
             aria-label={collapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
             title={collapsed ? 'Expandir menú' : 'Contraer menú'}
-            className="hidden lg:inline-flex p-1.5 rounded-btn text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors"
+            className="hidden lg:inline-flex p-1.5 rounded-btn text-[#64748B] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100 hover:bg-[#F1F5F9] dark:hover:bg-slate-800 transition-colors"
           >
             {collapsed ? (
               <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
@@ -294,7 +294,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           return (
             <div key={group.titulo} className="space-y-1">
               {!collapsed && (
-                <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#64748B]">
+                <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
                   {group.titulo}
                 </p>
               )}
@@ -312,8 +312,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         collapsed ? 'justify-center px-2' : 'gap-3 px-3'
                       } min-h-[40px] py-2 rounded-btn text-[13px] font-semibold transition-colors ${
                         isActive
-                          ? 'bg-[#DCFCE7] text-[#166534] border border-[#BBF7D0]'
-                          : 'text-[#475569] hover:text-[#0F172A] hover:bg-white'
+                          ? 'bg-[#DCFCE7] dark:bg-emerald-950/60 text-[#166534] dark:text-emerald-300 border border-[#BBF7D0] dark:border-emerald-800/60'
+                          : 'text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-slate-100 hover:bg-white dark:hover:bg-slate-800'
                       }`
                     }
                   >
@@ -321,7 +321,9 @@ export const Sidebar: React.FC<SidebarProps> = ({
                       <>
                         <Icon
                           className={`w-4 h-4 shrink-0 ${
-                            isActive ? 'text-[#166534]' : 'text-[#64748B]'
+                            isActive
+                              ? 'text-[#166534] dark:text-emerald-400'
+                              : 'text-[#64748B] dark:text-slate-400'
                           }`}
                         />
                         {!collapsed && <span className="truncate">{item.label}</span>}
@@ -336,24 +338,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* Acceso directo a App Móvil */}
-      <div className="p-3 border-t border-[#E2E8F0] bg-white shrink-0">
+      <div className="p-3 border-t border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
         <NavLink
           to="/movil"
           onClick={onClose}
           title={collapsed ? 'App Móvil Ruta (Offline)' : undefined}
           className={`flex items-center ${
             collapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2.5'
-          } rounded-card border border-[#E2E8F0] bg-[#F8FAFC] hover:border-[#166534] transition-colors`}
+          } rounded-card border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:border-[#166534] dark:hover:border-emerald-500 transition-colors`}
         >
           <div className="w-8 h-8 rounded-btn bg-[#166534] text-white flex items-center justify-center shrink-0">
             <Smartphone className="w-4 h-4" aria-hidden="true" />
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <span className="block text-xs font-bold text-[#0F172A] truncate">
+              <span className="block text-xs font-bold text-[#0F172A] dark:text-slate-100 truncate">
                 App Móvil Ruta
               </span>
-              <span className="block text-[11px] text-[#166534] font-medium truncate">
+              <span className="block text-[11px] text-[#166534] dark:text-emerald-400 font-medium truncate">
                 Modo sin conexión
               </span>
             </div>
