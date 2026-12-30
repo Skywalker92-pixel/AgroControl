@@ -20,7 +20,7 @@ export const Card: React.FC<CardProps> = ({
 }) => {
   return (
     <div
-      className={`bg-white rounded-card border border-[#E2E8F0] shadow-sm ${PADDING_MAP[padding]} ${className}`}
+      className={`bg-white dark:bg-slate-900 rounded-card border border-[#ECE8DF] dark:border-slate-800 shadow-[var(--shadow-card)] ${PADDING_MAP[padding]} ${className}`}
     >
       {children}
     </div>

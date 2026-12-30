@@ -19,16 +19,16 @@ export const PageHeader: React.FC<PageHeaderProps> = ({
   className = '',
 }) => {
   return (
-    <div className={`space-y-2 pb-4 border-b border-[#E2E8F0] ${className}`}>
+    <div className={`space-y-2 pb-4 border-b border-[#ECE8DF] dark:border-slate-800 ${className}`}>
       {breadcrumbs && breadcrumbs.length > 0 && <Breadcrumbs items={breadcrumbs} />}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
         <div className="min-w-0">
-          <h1 className="text-xl sm:text-2xl font-bold text-[#0F172A] flex items-center gap-2.5 leading-tight">
-            {icon && <span className="text-[#166534] shrink-0" aria-hidden="true">{icon}</span>}
+          <h1 className="text-xl sm:text-2xl font-bold text-[#0F291E] dark:text-slate-100 flex items-center gap-2.5 leading-tight">
+            {icon && <span className="text-[#155B34] dark:text-emerald-400 shrink-0" aria-hidden="true">{icon}</span>}
             <span>{title}</span>
           </h1>
           {description && (
-            <p className="text-xs sm:text-sm text-[#475569] mt-1 leading-relaxed">
+            <p className="text-xs sm:text-sm text-[#374151] dark:text-slate-300 mt-1 leading-relaxed">
               {description}
             </p>
           )}

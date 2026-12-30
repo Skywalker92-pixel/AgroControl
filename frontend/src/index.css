@@ -3,31 +3,73 @@
 @tailwind utilities;
 
 :root {
-  --color-primary: #166534;
-  --color-primary-hover: #14532D;
-  --color-primary-light: #DCFCE7;
+  /* Fondos y superficies (60%) */
+  --bg-canvas: #FBF8F1;
+  --bg-card: #FFFFFF;
+  --bg-subtle: #F4F1EA;
+  --border-default: #ECE8DF;
+  --border-strong: #DCD6C9;
 
-  --color-background: #F8FAFC;
-  --color-surface: #FFFFFF;
-  --color-surface-secondary: #F1F5F9;
+  /* Identidad Verde Bosque (30%) */
+  --brand-dark: #0E3F24;
+  --brand-mid: #155B34;
+  --brand-light: #1D7544;
+  --brand-gradient: linear-gradient(160deg, #0E3F24 0%, #155B34 55%, #1D7544 100%);
 
-  --color-text-primary: #0F172A;
-  --color-text-secondary: #475569;
-  --color-text-muted: #64748B;
+  /* Acciones y acentos (10%) */
+  --primary: #1B7A43;
+  --primary-hover: #145E33;
+  --primary-soft: #E6F4EC;
+  --primary-soft-border: #BBE3CB;
+  --accent-amber: #D97706;
+  --accent-amber-soft: #FFFBEB;
 
-  --color-border: #E2E8F0;
+  /* Tipografía */
+  --text-primary: #0F291E;
+  --text-secondary: #374151;
+  --text-muted: #5A6B62;
+  --text-on-brand: #FFFFFF;
+  --text-on-brand-muted: #CBE6D6;
 
-  --color-success: #15803D;
-  --color-success-light: #DCFCE7;
+  /* Estados semánticos */
+  --success: #166534;
+  --success-dot: #22C55E;
+  --info: #0284C7;
+  --danger: #DC2626;
+  --danger-text: #B91C1C;
+  --danger-soft: #FEF2F2;
+  --danger-border: #FECACA;
 
-  --color-information: #1D4ED8;
-  --color-information-light: #DBEAFE;
+  /* Sombras cálidas coherentes con la APK */
+  --shadow-card: 0 6px 22px rgba(19, 78, 46, 0.06);
+  --shadow-header: 0 8px 24px rgba(14, 63, 36, 0.14);
 
-  --color-warning: #A16207;
-  --color-warning-light: #FEF3C7;
+  /* Alias del sistema de diseño */
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-light: var(--primary-soft);
 
-  --color-danger: #B91C1C;
-  --color-danger-light: #FEE2E2;
+  --color-background: var(--bg-canvas);
+  --color-surface: var(--bg-card);
+  --color-surface-secondary: var(--bg-subtle);
+
+  --color-text-primary: var(--text-primary);
+  --color-text-secondary: var(--text-secondary);
+  --color-text-muted: var(--text-muted);
+
+  --color-border: var(--border-default);
+
+  --color-success: var(--success);
+  --color-success-light: var(--primary-soft);
+
+  --color-information: var(--info);
+  --color-information-light: #E0F2FE;
+
+  --color-warning: var(--accent-amber);
+  --color-warning-light: var(--accent-amber-soft);
+
+  --color-danger: var(--danger);
+  --color-danger-light: var(--danger-soft);
 
   --color-transfer: #6D28D9;
   --color-transfer-light: #EDE9FE;
@@ -80,6 +122,46 @@
   *:focus-visible {
     outline: 2px solid var(--color-primary);
     outline-offset: 2px;
+  }
+}
+
+/* Compatibilidad global en Modo Claro con la paleta oficial Crema Cálido + Verde Bosque
+   (excluye .movil-shell y @media print) */
+@media screen {
+  html:not(.dark) body :is(.bg-\[\#F8FAFC\], .bg-slate-50):not(.movil-shell):not(.movil-shell *) {
+    background-color: var(--bg-canvas);
+  }
+
+  html:not(.dark) body :is(.bg-\[\#F1F5F9\], .bg-slate-100):not(.movil-shell):not(.movil-shell *) {
+    background-color: var(--bg-subtle);
+  }
+
+  html:not(.dark) body :is(.hover\:bg-\[\#F8FAFC\], .hover\:bg-slate-50, .hover\:bg-\[\#F1F5F9\], .hover\:bg-slate-100):not(.movil-shell):not(.movil-shell *):hover {
+    background-color: var(--bg-subtle);
+  }
+
+  html:not(.dark) body :is(.text-\[\#0F172A\], .text-slate-900, .text-slate-800):not(.movil-shell):not(.movil-shell *) {
+    color: var(--text-primary);
+  }
+
+  html:not(.dark) body :is(.text-\[\#475569\], .text-slate-700, .text-slate-600):not(.movil-shell):not(.movil-shell *) {
+    color: var(--text-secondary);
+  }
+
+  html:not(.dark) body :is(.text-\[\#64748B\], .text-slate-500):not(.movil-shell):not(.movil-shell *) {
+    color: var(--text-muted);
+  }
+
+  html:not(.dark) body :is(.border-\[\#E2E8F0\], .border-slate-200):not(.movil-shell):not(.movil-shell *) {
+    border-color: var(--border-default);
+  }
+
+  html:not(.dark) body :is(.border-\[\#CBD5E1\], .border-slate-300):not(.movil-shell):not(.movil-shell *) {
+    border-color: var(--border-strong);
+  }
+
+  html:not(.dark) body :is(.divide-\[\#E2E8F0\], .divide-slate-200):not(.movil-shell):not(.movil-shell *) > :not([hidden]) ~ :not([hidden]) {
+    border-color: var(--border-default);
   }
 }
 

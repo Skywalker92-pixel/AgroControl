@@ -59,21 +59,21 @@ export const Login: React.FC = () => {
   };
 
   return (
-    <div className="min-h-dvh bg-[#F8FAFC] dark:bg-[#0B1120] flex flex-col justify-center items-center p-4 font-sans relative transition-colors">
+    <div className="min-h-dvh bg-[#FBF8F1] dark:bg-[#0B1120] flex flex-col justify-center items-center p-4 font-sans relative transition-colors">
       <div className="fixed top-4 right-4 z-10">
         <ThemeToggle showLabel />
       </div>
 
-      <div className="w-full max-w-[420px] bg-white dark:bg-slate-900 rounded-modal shadow-lg border border-[#E2E8F0] dark:border-slate-800 overflow-hidden">
+      <div className="w-full max-w-[420px] bg-white dark:bg-slate-900 rounded-modal shadow-[var(--shadow-header)] border border-[#ECE8DF] dark:border-slate-800 overflow-hidden">
         {/* Encabezado limpio sin superposiciones */}
-        <div className="bg-[#166534] px-6 py-7 text-center text-white">
+        <div className="bg-gradient-to-br from-[#0E3F24] via-[#155B34] to-[#1D7544] px-6 py-7 text-center text-white">
           <div className="w-12 h-12 rounded-card bg-white/15 border border-white/20 flex items-center justify-center mx-auto mb-3">
-            <Sprout className="w-6 h-6 text-[#DCFCE7]" aria-hidden="true" />
+            <Sprout className="w-6 h-6 text-[#E6F4EC]" aria-hidden="true" />
           </div>
           <h1 className="text-2xl font-bold tracking-tight leading-tight">
-            AgroControl <span className="text-[#BBF7D0]">Pro</span>
+            AgroControl <span className="text-[#CBE6D6]">Pro</span>
           </h1>
-          <p className="text-xs sm:text-[13px] text-[#DCFCE7] mt-1.5 leading-snug">
+          <p className="text-xs sm:text-[13px] text-[#CBE6D6] mt-1.5 leading-snug">
             Sistema Administrativo Central – Gestión Comercial &amp; Almacén
           </p>
         </div>
@@ -171,9 +171,9 @@ export const Login: React.FC = () => {
           )}
         </div>
 
-        <div className="px-6 py-3.5 bg-[#F1F5F9] border-t border-[#E2E8F0] flex items-center justify-center gap-2 text-center">
-          <ShieldCheck className="w-4 h-4 text-[#166534] shrink-0" aria-hidden="true" />
-          <span className="text-[11px] text-[#475569] font-medium">
+        <div className="px-6 py-3.5 bg-[#F4F1EA] dark:bg-slate-800/70 border-t border-[#ECE8DF] dark:border-slate-800 flex items-center justify-center gap-2 text-center">
+          <ShieldCheck className="w-4 h-4 text-[#166534] dark:text-emerald-400 shrink-0" aria-hidden="true" />
+          <span className="text-[11px] text-[#374151] dark:text-slate-300 font-medium">
             Acceso protegido con roles RBAC y sesiones verificadas
           </span>
         </div>

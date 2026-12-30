@@ -82,22 +82,22 @@ export const Modal: React.FC<ModalProps> = ({
         aria-modal="true"
         aria-labelledby={titleId}
         tabIndex={-1}
-        className={`bg-white rounded-modal shadow-2xl w-full border border-[#E2E8F0] overflow-hidden max-h-[90dvh] flex flex-col focus:outline-none ${SIZE_CLASSES[size]}`}
+        className={`bg-white dark:bg-slate-900 rounded-modal shadow-2xl w-full border border-[#ECE8DF] dark:border-slate-800 overflow-hidden max-h-[90dvh] flex flex-col focus:outline-none ${SIZE_CLASSES[size]}`}
       >
-        <div className="flex items-start justify-between gap-3 px-5 py-4 border-b border-[#E2E8F0] shrink-0">
+        <div className="flex items-start justify-between gap-3 px-5 py-4 bg-gradient-to-r from-[#0E3F24] via-[#155B34] to-[#1D7544] dark:from-slate-900 dark:via-slate-900 dark:to-slate-800 border-b border-[#0E3F24] dark:border-slate-800 shrink-0">
           <div className="min-w-0">
-            <h3 id={titleId} className="font-bold text-[#0F172A] text-base leading-snug">
+            <h3 id={titleId} className="font-bold text-white dark:text-slate-100 text-base leading-snug">
               {title}
             </h3>
             {subtitle && (
-              <p className="text-xs text-[#475569] mt-0.5 leading-relaxed">{subtitle}</p>
+              <p className="text-xs text-[#CBE6D6] dark:text-slate-400 mt-0.5 leading-relaxed">{subtitle}</p>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
             aria-label="Cerrar ventana"
-            className="p-1.5 rounded-btn text-[#64748B] hover:text-[#0F172A] hover:bg-[#F1F5F9] transition-colors shrink-0"
+            className="p-1.5 rounded-btn text-[#CBE6D6] hover:text-white hover:bg-white/10 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors shrink-0"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -106,7 +106,7 @@ export const Modal: React.FC<ModalProps> = ({
         <div className="p-5 overflow-y-auto flex-1">{children}</div>
 
         {footer && (
-          <div className="px-5 py-3.5 bg-[#F8FAFC] border-t border-[#E2E8F0] flex items-center justify-end gap-2.5 shrink-0">
+          <div className="px-5 py-3.5 bg-[#F4F1EA] dark:bg-slate-800/70 border-t border-[#ECE8DF] dark:border-slate-800 flex items-center justify-end gap-2.5 shrink-0">
             {footer}
           </div>
         )}

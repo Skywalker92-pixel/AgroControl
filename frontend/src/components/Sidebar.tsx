@@ -231,24 +231,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
       aria-label="Menú principal"
       className={`${
         collapsed ? 'w-[76px]' : 'w-[264px]'
-      } bg-[#F1F5F9] dark:bg-slate-900 text-[#475569] dark:text-slate-300 flex flex-col flex-shrink-0 h-full border-r border-[#E2E8F0] dark:border-slate-800 transition-all duration-200 relative z-20`}
+      } bg-gradient-to-b from-[#0E3F24] via-[#155B34] to-[#1D7544] dark:from-slate-900 dark:via-slate-900 dark:to-slate-900 text-[#CBE6D6] dark:text-slate-300 flex flex-col flex-shrink-0 h-full border-r border-[#0E3F24] dark:border-slate-800 shadow-[var(--shadow-header)] transition-all duration-200 relative z-20`}
     >
       {/* Cabecera de marca + controles */}
       <div
         className={`h-16 px-4 flex items-center ${
           collapsed ? 'justify-center' : 'justify-between'
-        } border-b border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0`}
+        } border-b border-white/15 dark:border-slate-800 shrink-0`}
       >
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-9 h-9 rounded-lg bg-[#166534] flex items-center justify-center text-white shrink-0 shadow-sm">
+          <div className="w-9 h-9 rounded-lg bg-white/15 border border-white/20 dark:bg-[#1B7A43] dark:border-transparent flex items-center justify-center text-white shrink-0 shadow-sm">
             <Sprout className="w-5 h-5" aria-hidden="true" />
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <span className="font-bold text-[#0F172A] dark:text-slate-100 text-sm leading-none block truncate">
-                AgroControl <span className="text-[#166534] dark:text-emerald-400">Pro</span>
+              <span className="font-bold text-white dark:text-slate-100 text-sm leading-none block truncate">
+                AgroControl <span className="text-[#CBE6D6] dark:text-emerald-400">Pro</span>
               </span>
-              <span className="text-[11px] text-[#64748B] dark:text-slate-400 font-medium mt-0.5 block truncate">
+              <span className="text-[11px] text-[#CBE6D6] dark:text-slate-400 font-medium mt-0.5 block truncate">
                 Gestión Comercial
               </span>
             </div>
@@ -260,7 +260,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             type="button"
             onClick={onClose}
             aria-label="Cerrar menú lateral"
-            className="lg:hidden p-2 rounded-btn text-[#475569] dark:text-slate-300 hover:bg-[#F1F5F9] dark:hover:bg-slate-800"
+            className="lg:hidden p-2 rounded-btn text-[#CBE6D6] hover:text-white hover:bg-white/10 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             <X className="w-5 h-5" aria-hidden="true" />
           </button>
@@ -272,7 +272,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
             onClick={onToggleCollapse}
             aria-label={collapsed ? 'Expandir menú lateral' : 'Contraer menú lateral'}
             title={collapsed ? 'Expandir menú' : 'Contraer menú'}
-            className="hidden lg:inline-flex p-1.5 rounded-btn text-[#64748B] dark:text-slate-400 hover:text-[#0F172A] dark:hover:text-slate-100 hover:bg-[#F1F5F9] dark:hover:bg-slate-800 transition-colors"
+            className="hidden lg:inline-flex p-1.5 rounded-btn text-[#CBE6D6] hover:text-white hover:bg-white/10 dark:text-slate-400 dark:hover:text-slate-100 dark:hover:bg-slate-800 transition-colors"
           >
             {collapsed ? (
               <PanelLeftOpen className="w-4 h-4" aria-hidden="true" />
@@ -294,7 +294,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
           return (
             <div key={group.titulo} className="space-y-1">
               {!collapsed && (
-                <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#64748B] dark:text-slate-400">
+                <p className="px-3 text-[11px] font-bold uppercase tracking-wider text-[#CBE6D6]/85 dark:text-slate-400">
                   {group.titulo}
                 </p>
               )}
@@ -312,8 +312,8 @@ export const Sidebar: React.FC<SidebarProps> = ({
                         collapsed ? 'justify-center px-2' : 'gap-3 px-3'
                       } min-h-[40px] py-2 rounded-btn text-[13px] font-semibold transition-colors ${
                         isActive
-                          ? 'bg-[#DCFCE7] dark:bg-emerald-950/60 text-[#166534] dark:text-emerald-300 border border-[#BBF7D0] dark:border-emerald-800/60'
-                          : 'text-[#475569] dark:text-slate-300 hover:text-[#0F172A] dark:hover:text-slate-100 hover:bg-white dark:hover:bg-slate-800'
+                          ? 'bg-[#E6F4EC] text-[#166534] border border-[#BBE3CB] shadow-sm dark:bg-emerald-950/60 dark:text-emerald-300 dark:border-emerald-800/60'
+                          : 'text-[#CBE6D6] hover:text-white hover:bg-white/10 dark:text-slate-300 dark:hover:text-slate-100 dark:hover:bg-slate-800'
                       }`
                     }
                   >
@@ -323,7 +323,7 @@ export const Sidebar: React.FC<SidebarProps> = ({
                           className={`w-4 h-4 shrink-0 ${
                             isActive
                               ? 'text-[#166534] dark:text-emerald-400'
-                              : 'text-[#64748B] dark:text-slate-400'
+                              : 'text-[#CBE6D6] dark:text-slate-400'
                           }`}
                         />
                         {!collapsed && <span className="truncate">{item.label}</span>}
@@ -338,24 +338,24 @@ export const Sidebar: React.FC<SidebarProps> = ({
       </nav>
 
       {/* Acceso directo a App Móvil */}
-      <div className="p-3 border-t border-[#E2E8F0] dark:border-slate-800 bg-white dark:bg-slate-900 shrink-0">
+      <div className="p-3 border-t border-white/15 dark:border-slate-800 shrink-0">
         <NavLink
           to="/movil"
           onClick={onClose}
           title={collapsed ? 'App Móvil Ruta (Offline)' : undefined}
           className={`flex items-center ${
             collapsed ? 'justify-center p-2' : 'gap-3 px-3 py-2.5'
-          } rounded-card border border-[#E2E8F0] dark:border-slate-700 bg-[#F8FAFC] dark:bg-slate-800 hover:border-[#166534] dark:hover:border-emerald-500 transition-colors`}
+          } rounded-card border border-white/20 dark:border-slate-700 bg-white/10 dark:bg-slate-800 hover:bg-white/15 hover:border-white/40 dark:hover:border-emerald-500 transition-colors`}
         >
-          <div className="w-8 h-8 rounded-btn bg-[#166534] text-white flex items-center justify-center shrink-0">
+          <div className="w-8 h-8 rounded-btn bg-[#1B7A43] border border-white/20 text-white flex items-center justify-center shrink-0">
             <Smartphone className="w-4 h-4" aria-hidden="true" />
           </div>
           {!collapsed && (
             <div className="min-w-0">
-              <span className="block text-xs font-bold text-[#0F172A] dark:text-slate-100 truncate">
+              <span className="block text-xs font-bold text-white dark:text-slate-100 truncate">
                 App Móvil Ruta
               </span>
-              <span className="block text-[11px] text-[#166534] dark:text-emerald-400 font-medium truncate">
+              <span className="block text-[11px] text-[#CBE6D6] dark:text-emerald-400 font-medium truncate">
                 Modo sin conexión
               </span>
             </div>
