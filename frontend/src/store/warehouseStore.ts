@@ -1,5 +1,6 @@
 import { create } from 'zustand';
 import { Ubicacion } from '../types';
+import { fixMojibake } from '../lib/textNormalize';
 
 interface WarehouseState {
   almacenActivo: Ubicacion | null;
@@ -14,7 +15,8 @@ export const useWarehouseStore = create<WarehouseState>((set) => {
   let almacenInicial: Ubicacion | null = null;
   if (almacenGuardado) {
     try {
-      almacenInicial = JSON.parse(almacenGuardado);
+      const parsed = JSON.parse(almacenGuardado);
+      almacenInicial = parsed ? { ...parsed, nombre: fixMojibake(parsed.nombre) } : null;
     } catch {
       almacenInicial = null;
     }
