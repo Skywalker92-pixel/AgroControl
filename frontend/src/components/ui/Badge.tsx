@@ -33,42 +33,42 @@ const STATUS_CONFIG: Record<
 > = {
   activo: {
     label: 'Activo',
-    classes: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
+    classes: 'bg-[#E6F4EC] text-[#166534] border-[#BBE3CB]',
     icon: <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   inactivo: {
     label: 'Inactivo',
-    classes: 'bg-[#F1F5F9] text-[#475569] border-[#CBD5E1]',
+    classes: 'bg-[#F4F1EA] text-[#374151] border-[#DCD6C9]',
     icon: <MinusCircle className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   pendiente: {
     label: 'Pendiente',
-    classes: 'bg-[#FEF3C7] text-[#A16207] border-[#FDE68A]',
+    classes: 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]',
     icon: <Clock className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   aprobado: {
     label: 'Aprobado',
-    classes: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
+    classes: 'bg-[#E6F4EC] text-[#166534] border-[#BBE3CB]',
     icon: <Check className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   rechazado: {
     label: 'Rechazado',
-    classes: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
+    classes: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
     icon: <XCircle className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   disponible: {
     label: 'Disponible',
-    classes: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
+    classes: 'bg-[#E6F4EC] text-[#166534] border-[#BBE3CB]',
     icon: <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   agotado: {
     label: 'Agotado',
-    classes: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
+    classes: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
     icon: <XCircle className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   stock_bajo: {
     label: 'Stock bajo',
-    classes: 'bg-[#FEF3C7] text-[#A16207] border-[#FDE68A]',
+    classes: 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]',
     icon: <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   observado: {
@@ -78,27 +78,27 @@ const STATUS_CONFIG: Record<
   },
   procesando: {
     label: 'Procesando',
-    classes: 'bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]',
+    classes: 'bg-[#E0F2FE] text-[#0284C7] border-[#BAE6FD]',
     icon: <Loader2 className="w-3.5 h-3.5 animate-spin" aria-hidden="true" />,
   },
   sincronizado: {
     label: 'Sincronizado',
-    classes: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
+    classes: 'bg-[#E6F4EC] text-[#166534] border-[#BBE3CB]',
     icon: <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   sin_conexion: {
     label: 'Sin conexión',
-    classes: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
+    classes: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
     icon: <WifiOff className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   conciliado: {
     label: 'Conciliado',
-    classes: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
+    classes: 'bg-[#E6F4EC] text-[#166534] border-[#BBE3CB]',
     icon: <CheckCircle2 className="w-3.5 h-3.5" aria-hidden="true" />,
   },
   discrepancia: {
     label: 'Discrepancia',
-    classes: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
+    classes: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
     icon: <AlertTriangle className="w-3.5 h-3.5" aria-hidden="true" />,
   },
 };
@@ -112,12 +112,12 @@ export interface BadgeProps {
 }
 
 const TONE_CLASSES: Record<NonNullable<BadgeProps['tone']>, string> = {
-  neutral: 'bg-[#F1F5F9] text-[#475569] border-[#E2E8F0]',
-  primary: 'bg-[#DCFCE7] text-[#166534] border-[#BBF7D0]',
-  success: 'bg-[#DCFCE7] text-[#15803D] border-[#BBF7D0]',
-  info: 'bg-[#DBEAFE] text-[#1D4ED8] border-[#BFDBFE]',
-  warning: 'bg-[#FEF3C7] text-[#A16207] border-[#FDE68A]',
-  danger: 'bg-[#FEE2E2] text-[#B91C1C] border-[#FECACA]',
+  neutral: 'bg-[#F4F1EA] text-[#374151] border-[#DCD6C9]',
+  primary: 'bg-[#E6F4EC] text-[#166534] border-[#BBE3CB]',
+  success: 'bg-[#E6F4EC] text-[#166534] border-[#BBE3CB]',
+  info: 'bg-[#E0F2FE] text-[#0284C7] border-[#BAE6FD]',
+  warning: 'bg-[#FFFBEB] text-[#D97706] border-[#FDE68A]',
+  danger: 'bg-[#FEF2F2] text-[#B91C1C] border-[#FECACA]',
   transfer: 'bg-[#EDE9FE] text-[#6D28D9] border-[#DDD6FE]',
   adjustment: 'bg-[#FFEDD5] text-[#C2410C] border-[#FED7AA]',
 };

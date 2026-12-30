@@ -3,7 +3,7 @@ import { create } from 'zustand';
 export type ThemeMode = 'light' | 'dark';
 
 export const THEME_STORAGE_KEY = 'agrocontrol_theme';
-const LIGHT_THEME_COLOR = '#166534';
+const LIGHT_THEME_COLOR = '#155B34';
 const DARK_THEME_COLOR = '#0B1120';
 
 function readStoredTheme(): ThemeMode {

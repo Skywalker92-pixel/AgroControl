@@ -42,7 +42,7 @@ export const Layout: React.FC = () => {
   };
 
   return (
-    <div className="flex h-dvh overflow-hidden bg-[#F8FAFC] dark:bg-[#0B1120] text-[#0F172A] dark:text-slate-100 font-sans transition-colors">
+    <div className="flex h-dvh overflow-hidden bg-[#FBF8F1] dark:bg-[#0B1120] text-[#0F291E] dark:text-slate-100 font-sans transition-colors">
       {/* Overlay móvil */}
       {isMobileMenuOpen && (
         <div

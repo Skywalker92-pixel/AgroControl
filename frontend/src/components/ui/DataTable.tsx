@@ -44,16 +44,16 @@ export function DataTable<T>({
   }
 
   return (
-    <div className="bg-white rounded-card border border-[#E2E8F0] shadow-sm overflow-hidden">
+    <div className="bg-white dark:bg-slate-900 rounded-card border border-[#ECE8DF] dark:border-slate-800 shadow-[var(--shadow-card)] overflow-hidden">
       {mobileHint && (
-        <div className="px-4 py-2 bg-[#F8FAFC] border-b border-[#E2E8F0] text-[11px] font-medium text-[#64748B] sm:hidden">
+        <div className="px-4 py-2 bg-[#F4F1EA] dark:bg-slate-800 border-b border-[#ECE8DF] dark:border-slate-700 text-[11px] font-medium text-[#5A6B62] dark:text-slate-400 sm:hidden">
           {mobileHint}
         </div>
       )}
 
       <div className="overflow-x-auto">
         <table className="w-full text-left text-xs sm:text-[13px]">
-          <thead className="bg-[#F1F5F9] text-[#475569] font-bold uppercase tracking-wider text-[11px] border-b border-[#E2E8F0]">
+          <thead className="bg-[#F4F1EA] dark:bg-slate-800 text-[#374151] dark:text-slate-300 font-bold uppercase tracking-wider text-[11px] border-b border-[#ECE8DF] dark:border-slate-700">
             <tr>
               {columns.map((col) => (
                 <th
@@ -64,14 +64,14 @@ export function DataTable<T>({
                       : col.align === 'center'
                       ? 'text-center'
                       : 'text-left'
-                  } ${col.stickyLeft ? 'sticky left-0 bg-[#F1F5F9] dark:bg-slate-800 z-10' : ''} ${col.className || ''}`}
+                  } ${col.stickyLeft ? 'sticky left-0 bg-[#F4F1EA] dark:bg-slate-800 z-10' : ''} ${col.className || ''}`}
                 >
                   {col.header}
                 </th>
               ))}
             </tr>
           </thead>
-          <tbody className="divide-y divide-[#E2E8F0] text-[#0F172A]">
+          <tbody className="divide-y divide-[#ECE8DF] dark:divide-slate-800 text-[#0F291E] dark:text-slate-100">
             {isLoading ? (
               <tr>
                 <td colSpan={columns.length} className="p-5">
@@ -90,7 +90,7 @@ export function DataTable<T>({
               </tr>
             ) : (
               data.map((row, index) => (
-                <tr key={rowKey(row, index)} className="hover:bg-[#F8FAFC] transition-colors">
+                <tr key={rowKey(row, index)} className="hover:bg-[#F4F1EA]/70 dark:hover:bg-slate-800/60 transition-colors">
                   {columns.map((col) => (
                     <td
                       key={col.key}

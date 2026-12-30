@@ -23,19 +23,19 @@ export interface ButtonProps extends React.ButtonHTMLAttributes<HTMLButtonElemen
 
 const VARIANT_CLASSES: Record<ButtonVariant, string> = {
   primary:
-    'bg-[#166534] hover:bg-[#14532D] active:bg-[#0f3f22] text-white border border-transparent shadow-sm',
+    'bg-[#1B7A43] hover:bg-[#145E33] active:bg-[#0E3F24] text-white border border-transparent shadow-sm',
   secondary:
-    'bg-[#F1F5F9] dark:bg-slate-800 hover:bg-[#E2E8F0] dark:hover:bg-slate-700 active:bg-[#CBD5E1] text-[#0F172A] dark:text-slate-100 border border-[#E2E8F0] dark:border-slate-700',
+    'bg-[#F4F1EA] dark:bg-slate-800 hover:bg-[#ECE8DF] dark:hover:bg-slate-700 active:bg-[#DCD6C9] text-[#0F291E] dark:text-slate-100 border border-[#DCD6C9] dark:border-slate-700',
   outline:
-    'bg-white dark:bg-slate-900 hover:bg-[#F8FAFC] dark:hover:bg-slate-800 active:bg-[#F1F5F9] text-[#0F172A] dark:text-slate-100 border border-[#CBD5E1] dark:border-slate-700',
+    'bg-white dark:bg-slate-900 hover:bg-[#F4F1EA] dark:hover:bg-slate-800 active:bg-[#ECE8DF] text-[#0F291E] dark:text-slate-100 border border-[#DCD6C9] dark:border-slate-700',
   ghost:
-    'bg-transparent hover:bg-[#F1F5F9] dark:hover:bg-slate-800 active:bg-[#E2E8F0] text-[#475569] dark:text-slate-300 border border-transparent',
+    'bg-transparent hover:bg-[#F4F1EA] dark:hover:bg-slate-800 active:bg-[#ECE8DF] text-[#374151] dark:text-slate-300 border border-transparent',
   danger:
-    'bg-[#B91C1C] hover:bg-[#991B1B] active:bg-[#7F1D1D] text-white border border-transparent shadow-sm',
+    'bg-[#DC2626] hover:bg-[#B91C1C] active:bg-[#991B1B] text-white border border-transparent shadow-sm',
   warning:
-    'bg-[#A16207] hover:bg-[#854D0E] active:bg-[#713F12] text-white border border-transparent shadow-sm',
+    'bg-[#D97706] hover:bg-[#B45309] active:bg-[#92400E] text-white border border-transparent shadow-sm',
   success:
-    'bg-[#15803D] hover:bg-[#166534] active:bg-[#14532D] text-white border border-transparent shadow-sm',
+    'bg-[#166534] hover:bg-[#145E33] active:bg-[#0E3F24] text-white border border-transparent shadow-sm',
 };
 
 const SIZE_CLASSES: Record<ButtonSize, string> = {
