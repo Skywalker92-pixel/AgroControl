@@ -1,4 +1,5 @@
 import { apiClient } from './client';
+import { fixMojibake } from '../lib/textNormalize';
 import {
   AuthResponse,
   Categoria,
@@ -60,7 +61,7 @@ export const ubicacionesApi = {
     const { data } = await apiClient.get<Ubicacion[]>('/almacenes', {
       params: { tipo, soloActivos: true },
     });
-    return data;
+    return data.map((u) => ({ ...u, nombre: fixMojibake(u.nombre) }));
   },
   crear: async (datos: Partial<Ubicacion>): Promise<Ubicacion> => {
     const { data } = await apiClient.post<Ubicacion>('/almacenes', datos);
@@ -300,8 +301,13 @@ export const reportesApi = {
     return data;
   },
   descargarCsv: async (endpoint: string, params: any = {}, nombreArchivo: string = 'reporte.csv') => {
+    const cleanParams = Object.fromEntries(
+      Object.entries(params || {}).filter(
+        ([, v]) => v !== '' && v !== undefined && v !== null,
+      ),
+    );
     const response = await apiClient.get(`/reportes/${endpoint}`, {
-      params: { ...params, formato: 'csv' },
+      params: { ...cleanParams, formato: 'csv' },
       responseType: 'blob',
     });
     const url = window.URL.createObjectURL(new Blob([response.data], { type: 'text/csv;charset=utf-8;' }));
@@ -553,7 +559,7 @@ export const almacenesApi = {
     soloActivos?: boolean;
   }): Promise<Ubicacion[]> => {
     const { data } = await apiClient.get<Ubicacion[]>('/almacenes', { params });
-    return data;
+    return data.map((u) => ({ ...u, nombre: fixMojibake(u.nombre) }));
   },
   crear: async (datos: {
     tipo: 'ALMACEN' | 'ZONA';
